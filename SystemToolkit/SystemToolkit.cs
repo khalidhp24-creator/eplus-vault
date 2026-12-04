@@ -9,18 +9,19 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("ePlus System Administration & Maintenance Toolkit")]
-[assembly: AssemblyDescription("All-in-One C# GUI Toolkit for Windows Administration, Network, Power, Security, Printer Sharing, and System Repair (32-bit & 64-bit).")]
+[assembly: AssemblyTitle("ePlus System Administration & Maintenance Toolkit v2.1")]
+[assembly: AssemblyDescription("All-in-One C# GUI Toolkit v2.1 for Windows Administration, Remote Viewers Management, Drag-and-Drop Job Queue, Network, Power, Security, Printer Sharing, and System Repair (32-bit & 64-bit).")]
 [assembly: AssemblyCompany("ePlus Utilities")]
 [assembly: AssemblyProduct("SystemToolkit")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyFileVersion("2.1.0.0")]
 
 namespace EPlusSystemToolkit
 {
@@ -109,9 +110,18 @@ namespace EPlusSystemToolkit
         }
 
         private readonly List<ToolActionItem> allActions = new List<ToolActionItem>();
+        private readonly List<ToolActionItem> selectedQueue = new List<ToolActionItem>();
         private readonly List<Button> categoryButtons = new List<Button>();
         private string activeCategory = "All";
         private bool isBusy;
+
+        // Ordered Drag-and-Drop Job Queue UI
+        private Panel queuePanel;
+        private Label lblQueueHeader;
+        private ListBox lstJobQueue;
+        private Button btnQueueRun;
+        private int dragSourceIndex = -1;
+        private Point dragStartPoint = Point.Empty;
 
         public MainForm()
         {
@@ -332,11 +342,11 @@ namespace EPlusSystemToolkit
                 Color.FromArgb(2, 132, 199),
                 ExecuteDisableFastStartupAsync));
 
-            // [28] Install Remote Support Tools
+            // [28] Remote Viewers Manager (Uninstall All & Install Chosen Set)
             allActions.Add(new ToolActionItem(
                 28, "System & Users",
-                "[28] Install Remote Support Tools (AnyDesk, RustDesk, UltraViewer, TightVNC)",
-                "Silently installs AnyDesk, RustDesk, UltraViewer, or TightVNC via winget or official silent setup.",
+                "[28] Remote Viewers Manager (Uninstall All & Install Chosen Set)",
+                "Uninstalls all remote tools (AnyDesk, TeamViewer, RustDesk, UltraViewer, TightVNC, etc.) and silently installs your chosen set.",
                 Color.FromArgb(124, 58, 237),
                 ExecuteInstallRemoteToolsAsync));
 
@@ -356,15 +366,23 @@ namespace EPlusSystemToolkit
                 Color.FromArgb(234, 88, 12),
                 () => { ExportFailureLogFile(); return Task.FromResult(0); },
                 false));
+
+            // [31] Clear AnyDesk Configurations & Saved Profiles (Without Uninstall)
+            allActions.Add(new ToolActionItem(
+                31, "System & Users",
+                "[31] Clear AnyDesk Configurations & Saved Profiles (Keep Installed)",
+                "Stops AnyDesk, removes all ProgramData & user AppData config/profile/favorites folders across all users, and restarts AnyDesk without uninstalling.",
+                Color.FromArgb(124, 58, 237),
+                ExecuteClearAnyDeskProfilesAsync));
         }
 
         private void InitializeUi()
         {
             Text = string.Format(
-                "ePlus Multi-Option System Administration Toolkit ({0}-bit Mode)",
+                "ePlus Multi-Option System Administration Toolkit v2.1 ({0}-bit Mode)",
                 IntPtr.Size == 8 ? "64" : "32");
-            Size = new Size(1100, 810);
-            MinimumSize = new Size(960, 700);
+            Size = new Size(1280, 840);
+            MinimumSize = new Size(1060, 720);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = BgWindow;
             ForeColor = TextPrimary;
@@ -413,7 +431,7 @@ namespace EPlusSystemToolkit
 
             Label lblTitle = new Label
             {
-                Text = "ePlus System Administration & Maintenance Center",
+                Text = "ePlus System Administration & Maintenance Center v2.1",
                 Font = new Font("Segoe UI Semibold", 15f, FontStyle.Bold),
                 ForeColor = TextPrimary,
                 AutoSize = true,
@@ -569,13 +587,14 @@ namespace EPlusSystemToolkit
             btnUnselectAll.Click += (s, e) =>
             {
                 foreach (ToolActionItem a in allActions) a.IsSelected = false;
+                selectedQueue.Clear();
                 RenderActionCards();
-                UpdateSelectedCountButton();
+                RefreshJobQueueUi();
             };
 
             Label lblBatchHint = new Label
             {
-                Text = "Tip: Click 'Run' on any card to execute immediately, or check multiple cards and click 'Run Selected'.",
+                Text = "Tip: Check multiple cards to add them to the Execution Queue on the right, then drag jobs to reorder before running.",
                 ForeColor = TextSecondary,
                 Font = new Font("Segoe UI", 8.75f, FontStyle.Italic),
                 AutoSize = true,
@@ -710,7 +729,147 @@ namespace EPlusSystemToolkit
             bottomPanel.Controls.Add(progressBar);
             bottomPanel.Controls.Add(txtLog);
 
-            // 5. Center Scrollable Grid of Tool Cards
+            // 5. Right-Side Ordered Execution Queue Panel (Drag-and-Drop Reorderable)
+            queuePanel = new Panel
+            {
+                Dock = DockStyle.Right,
+                Width = 325,
+                BackColor = Color.White,
+                Padding = new Padding(12, 10, 12, 10)
+            };
+            queuePanel.Controls.Add(new Panel { Dock = DockStyle.Left, Width = 1, BackColor = BorderColor });
+
+            lblQueueHeader = new Label
+            {
+                Text = "Execution Queue (0)",
+                Font = new Font("Segoe UI Semibold", 10.5f, FontStyle.Bold),
+                ForeColor = TextPrimary,
+                Location = new Point(14, 10),
+                Size = new Size(295, 22)
+            };
+
+            Label lblQueueSub = new Label
+            {
+                Text = "Drag & drop jobs below to set execution order",
+                Font = new Font("Segoe UI", 8.25f, FontStyle.Italic),
+                ForeColor = TextSecondary,
+                Location = new Point(14, 32),
+                Size = new Size(295, 18)
+            };
+
+            Panel queueToolStrip = new Panel
+            {
+                Location = new Point(14, 54),
+                Size = new Size(297, 30)
+            };
+
+            Button btnQueueUp = new Button
+            {
+                Text = "▲ Up",
+                Font = new Font("Segoe UI Semibold", 8.25f, FontStyle.Bold),
+                BackColor = BgWindow,
+                ForeColor = TextPrimary,
+                FlatStyle = FlatStyle.Flat,
+                Size = new Size(68, 26),
+                Location = new Point(0, 2),
+                Cursor = Cursors.Hand
+            };
+            btnQueueUp.FlatAppearance.BorderColor = BorderColor;
+            btnQueueUp.Click += (s, e) => MoveSelectedQueueItem(-1);
+
+            Button btnQueueDown = new Button
+            {
+                Text = "▼ Down",
+                Font = new Font("Segoe UI Semibold", 8.25f, FontStyle.Bold),
+                BackColor = BgWindow,
+                ForeColor = TextPrimary,
+                FlatStyle = FlatStyle.Flat,
+                Size = new Size(74, 26),
+                Location = new Point(73, 2),
+                Cursor = Cursors.Hand
+            };
+            btnQueueDown.FlatAppearance.BorderColor = BorderColor;
+            btnQueueDown.Click += (s, e) => MoveSelectedQueueItem(1);
+
+            Button btnQueueRemove = new Button
+            {
+                Text = "✕ Remove",
+                Font = new Font("Segoe UI Semibold", 8.25f, FontStyle.Bold),
+                BackColor = Color.FromArgb(254, 242, 242),
+                ForeColor = AccentRed,
+                FlatStyle = FlatStyle.Flat,
+                Size = new Size(82, 26),
+                Location = new Point(152, 2),
+                Cursor = Cursors.Hand
+            };
+            btnQueueRemove.FlatAppearance.BorderColor = Color.FromArgb(252, 165, 165);
+            btnQueueRemove.Click += (s, e) => RemoveSelectedQueueItem();
+
+            Button btnQueueClear = new Button
+            {
+                Text = "Clear",
+                Font = new Font("Segoe UI", 8.25f),
+                BackColor = BgWindow,
+                ForeColor = TextSecondary,
+                FlatStyle = FlatStyle.Flat,
+                Size = new Size(58, 26),
+                Location = new Point(239, 2),
+                Cursor = Cursors.Hand
+            };
+            btnQueueClear.FlatAppearance.BorderColor = BorderColor;
+            btnQueueClear.Click += (s, e) =>
+            {
+                foreach (ToolActionItem a in allActions) a.IsSelected = false;
+                selectedQueue.Clear();
+                RenderActionCards();
+                RefreshJobQueueUi();
+            };
+
+            queueToolStrip.Controls.Add(btnQueueUp);
+            queueToolStrip.Controls.Add(btnQueueDown);
+            queueToolStrip.Controls.Add(btnQueueRemove);
+            queueToolStrip.Controls.Add(btnQueueClear);
+
+            lstJobQueue = new ListBox
+            {
+                Location = new Point(14, 90),
+                Size = new Size(297, 300),
+                Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
+                BorderStyle = BorderStyle.FixedSingle,
+                BackColor = Color.FromArgb(248, 250, 252),
+                DrawMode = DrawMode.OwnerDrawFixed,
+                ItemHeight = 44,
+                AllowDrop = true,
+                IntegralHeight = false
+            };
+            lstJobQueue.DrawItem += LstJobQueue_DrawItem;
+            lstJobQueue.MouseDown += LstJobQueue_MouseDown;
+            lstJobQueue.MouseMove += LstJobQueue_MouseMove;
+            lstJobQueue.DragOver += LstJobQueue_DragOver;
+            lstJobQueue.DragDrop += LstJobQueue_DragDrop;
+
+            btnQueueRun = new Button
+            {
+                Text = "▶ Run Queue in Order (0)",
+                Font = new Font("Segoe UI Semibold", 9.5f, FontStyle.Bold),
+                BackColor = AccentRed,
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Size = new Size(297, 36),
+                Location = new Point(14, 398),
+                Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
+                Cursor = Cursors.Hand
+            };
+            btnQueueRun.FlatAppearance.BorderSize = 0;
+            btnQueueRun.Click += async (s, e) => await RunSelectedActionsBatchAsync();
+
+            queuePanel.Controls.Add(lblQueueHeader);
+            queuePanel.Controls.Add(lblQueueSub);
+            queuePanel.Controls.Add(queueToolStrip);
+            queuePanel.Controls.Add(lstJobQueue);
+            queuePanel.Controls.Add(btnQueueRun);
+
+            // 6. Center Scrollable Grid of Tool Cards
             cardsContainer = new Panel
             {
                 Dock = DockStyle.Fill,
@@ -721,6 +880,7 @@ namespace EPlusSystemToolkit
             cardsContainer.Resize += (s, e) => LayoutCardsGrid();
 
             Controls.Add(cardsContainer);
+            Controls.Add(queuePanel);
             Controls.Add(bottomPanel);
             Controls.Add(batchBar);
             Controls.Add(categoryBar);
@@ -742,16 +902,167 @@ namespace EPlusSystemToolkit
         {
             foreach (ToolActionItem item in GetFilteredActions())
             {
-                item.IsSelected = selected && item.Selectable;
+                bool shouldSelect = selected && item.Selectable;
+                item.IsSelected = shouldSelect;
+                if (shouldSelect)
+                {
+                    if (!selectedQueue.Contains(item)) selectedQueue.Add(item);
+                }
+                else
+                {
+                    selectedQueue.Remove(item);
+                }
             }
             RenderActionCards();
-            UpdateSelectedCountButton();
+            RefreshJobQueueUi();
         }
 
         private void UpdateSelectedCountButton()
         {
-            int count = allActions.Count(a => a.IsSelected);
+            int count = selectedQueue.Count;
             btnRunSelected.Text = string.Format("▶ Run Selected ({0})", count);
+            if (lblQueueHeader != null)
+                lblQueueHeader.Text = string.Format("Execution Queue ({0})", count);
+            if (btnQueueRun != null)
+                btnQueueRun.Text = string.Format("▶ Run Queue in Order ({0})", count);
+        }
+
+        private void RefreshJobQueueUi(int selectIndex = -1)
+        {
+            if (lstJobQueue == null) return;
+            lstJobQueue.BeginUpdate();
+            lstJobQueue.Items.Clear();
+            foreach (ToolActionItem item in selectedQueue)
+            {
+                lstJobQueue.Items.Add(item);
+            }
+            if (selectIndex >= 0 && selectIndex < lstJobQueue.Items.Count)
+            {
+                lstJobQueue.SelectedIndex = selectIndex;
+            }
+            lstJobQueue.EndUpdate();
+            UpdateSelectedCountButton();
+        }
+
+        private void MoveSelectedQueueItem(int delta)
+        {
+            if (lstJobQueue == null || lstJobQueue.SelectedIndex < 0) return;
+            int idx = lstJobQueue.SelectedIndex;
+            int target = idx + delta;
+            if (target < 0 || target >= selectedQueue.Count) return;
+
+            ToolActionItem item = selectedQueue[idx];
+            selectedQueue.RemoveAt(idx);
+            selectedQueue.Insert(target, item);
+            RefreshJobQueueUi(target);
+        }
+
+        private void RemoveSelectedQueueItem()
+        {
+            if (lstJobQueue == null || lstJobQueue.SelectedIndex < 0) return;
+            int idx = lstJobQueue.SelectedIndex;
+            ToolActionItem item = selectedQueue[idx];
+            item.IsSelected = false;
+            selectedQueue.RemoveAt(idx);
+            RenderActionCards();
+            RefreshJobQueueUi(Math.Min(idx, selectedQueue.Count - 1));
+        }
+
+        private void LstJobQueue_DrawItem(object sender, DrawItemEventArgs e)
+        {
+            if (e.Index < 0 || e.Index >= selectedQueue.Count) return;
+            ToolActionItem item = selectedQueue[e.Index];
+            bool isSelected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
+
+            Rectangle bounds = e.Bounds;
+            Color bg = isSelected ? BgCardSelected : Color.White;
+            using (SolidBrush bgBrush = new SolidBrush(bg))
+            {
+                e.Graphics.FillRectangle(bgBrush, bounds);
+            }
+
+            // Left accent bar
+            using (SolidBrush accentBrush = new SolidBrush(item.AccentColor))
+            {
+                e.Graphics.FillRectangle(accentBrush, bounds.X + 2, bounds.Y + 3, 4, bounds.Height - 6);
+            }
+
+            // Drag handle (≡)
+            using (Font handleFont = new Font("Segoe UI", 11f, FontStyle.Bold))
+            using (SolidBrush handleBrush = new SolidBrush(Color.FromArgb(148, 163, 184)))
+            {
+                e.Graphics.DrawString("≡", handleFont, handleBrush, bounds.X + 10, bounds.Y + 10);
+            }
+
+            // Step number badge
+            string stepNum = string.Format("{0}.", e.Index + 1);
+            using (Font numFont = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold))
+            using (SolidBrush numBrush = new SolidBrush(AccentBlue))
+            {
+                e.Graphics.DrawString(stepNum, numFont, numBrush, bounds.X + 28, bounds.Y + 5);
+            }
+
+            // Title & Category
+            Rectangle titleRect = new Rectangle(bounds.X + 48, bounds.Y + 4, bounds.Width - 54, 18);
+            TextRenderer.DrawText(e.Graphics, item.Title, new Font("Segoe UI Semibold", 8.5f, FontStyle.Bold),
+                titleRect, TextPrimary, TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
+
+            Rectangle catRect = new Rectangle(bounds.X + 48, bounds.Y + 23, bounds.Width - 54, 16);
+            TextRenderer.DrawText(e.Graphics, item.Category, new Font("Segoe UI", 7.75f, FontStyle.Regular),
+                catRect, TextSecondary, TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
+
+            // Bottom separator line
+            using (Pen sepPen = new Pen(Color.FromArgb(226, 232, 240)))
+            {
+                e.Graphics.DrawLine(sepPen, bounds.X, bounds.Bottom - 1, bounds.Right, bounds.Bottom - 1);
+            }
+        }
+
+        private void LstJobQueue_MouseDown(object sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left) return;
+            dragSourceIndex = lstJobQueue.IndexFromPoint(e.Location);
+            dragStartPoint = e.Location;
+        }
+
+        private void LstJobQueue_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left || dragSourceIndex < 0 || dragSourceIndex >= selectedQueue.Count) return;
+            if (Math.Abs(e.X - dragStartPoint.X) > 4 || Math.Abs(e.Y - dragStartPoint.Y) > 4)
+            {
+                ToolActionItem item = selectedQueue[dragSourceIndex];
+                lstJobQueue.DoDragDrop(item, DragDropEffects.Move);
+                dragSourceIndex = -1;
+            }
+        }
+
+        private void LstJobQueue_DragOver(object sender, DragEventArgs e)
+        {
+            e.Effect = DragDropEffects.Move;
+            Point pt = lstJobQueue.PointToClient(new Point(e.X, e.Y));
+            int hoverIdx = lstJobQueue.IndexFromPoint(pt);
+            if (hoverIdx >= 0 && hoverIdx < lstJobQueue.Items.Count)
+            {
+                lstJobQueue.SelectedIndex = hoverIdx;
+            }
+        }
+
+        private void LstJobQueue_DragDrop(object sender, DragEventArgs e)
+        {
+            ToolActionItem droppedItem = e.Data.GetData(typeof(ToolActionItem)) as ToolActionItem;
+            if (droppedItem == null) return;
+
+            Point pt = lstJobQueue.PointToClient(new Point(e.X, e.Y));
+            int targetIndex = lstJobQueue.IndexFromPoint(pt);
+            if (targetIndex < 0 || targetIndex >= selectedQueue.Count)
+                targetIndex = selectedQueue.Count - 1;
+
+            int oldIndex = selectedQueue.IndexOf(droppedItem);
+            if (oldIndex < 0 || oldIndex == targetIndex) return;
+
+            selectedQueue.RemoveAt(oldIndex);
+            selectedQueue.Insert(targetIndex, droppedItem);
+            RefreshJobQueueUi(targetIndex);
         }
 
         private List<ToolActionItem> GetFilteredActions()
@@ -856,7 +1167,15 @@ namespace EPlusSystemToolkit
             {
                 item.IsSelected = chkSelect.Checked;
                 card.BackColor = item.IsSelected ? BgCardSelected : BgCard;
-                UpdateSelectedCountButton();
+                if (item.IsSelected)
+                {
+                    if (!selectedQueue.Contains(item)) selectedQueue.Add(item);
+                }
+                else
+                {
+                    selectedQueue.Remove(item);
+                }
+                RefreshJobQueueUi();
             };
 
             lblCardTitle.Click += (s, e) => { if (item.Selectable) chkSelect.Checked = !chkSelect.Checked; };
@@ -951,12 +1270,12 @@ namespace EPlusSystemToolkit
                 return;
             }
 
-            List<ToolActionItem> selected = allActions.Where(a => a.IsSelected && a.Selectable).OrderBy(a => a.Id).ToList();
+            List<ToolActionItem> selected = selectedQueue.Where(a => a.IsSelected && a.Selectable).ToList();
             if (selected.Count == 0)
             {
                 MessageBox.Show(
-                    "Please check one or more cards first, or click the 'Run' button on an individual card.",
-                    "No Tasks Selected",
+                    "Please check one or more cards to add them to the Execution Queue (you can drag to reorder them), or click 'Run' on an individual card.",
+                    "No Tasks in Queue",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
                 return;
@@ -2026,32 +2345,430 @@ namespace EPlusSystemToolkit
         // [28] Install Remote Support Tools (AnyDesk, RustDesk, UltraViewer, TightVNC)
         private async Task ExecuteInstallRemoteToolsAsync()
         {
-            int choice = ShowOptionModal(
-                "[28] Install Remote Support Tools",
-                "Choose a remote support tool to install silently (via winget or direct download):",
-                new[]
-                {
-                    "1. Install AnyDesk",
-                    "2. Install RustDesk",
-                    "3. Install UltraViewer",
-                    "4. Install TightVNC",
-                    "5. Install ALL 4 Tools (AnyDesk, RustDesk, UltraViewer, TightVNC)",
-                    "Cancel / Back"
-                });
-
-            if (choice == -1 || choice == 5)
+            string[] allToolNames = new[]
             {
-                AppendLog("Installation cancelled.\n", Color.FromArgb(251, 191, 36));
+                "AnyDesk",
+                "RustDesk",
+                "TeamViewer",
+                "UltraViewer",
+                "TightVNC",
+                "UltraVNC",
+                "RealVNC Viewer",
+                "Chrome Remote Desktop"
+            };
+
+            bool doUninstallAll = false;
+            bool doDeepClean = true;
+            string vncPrePassword = "";
+            List<string> chosenToInstall = new List<string>();
+            bool confirmed = false;
+
+            using (Form dlg = new Form())
+            {
+                dlg.Text = "[28] Remote Viewers Manager — Uninstall All & Install Chosen";
+                dlg.Size = new Size(560, 540);
+                dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
+                dlg.MaximizeBox = false;
+                dlg.MinimizeBox = false;
+                dlg.StartPosition = FormStartPosition.CenterParent;
+                dlg.BackColor = Color.White;
+                dlg.Font = new Font("Segoe UI", 9.25f);
+
+                Label lblIntro = new Label
+                {
+                    Text = "Choose which remote viewer tools to install, and whether to uninstall all existing remote tools first:",
+                    Location = new Point(18, 16),
+                    Size = new Size(510, 36),
+                    ForeColor = TextPrimary,
+                    Font = new Font("Segoe UI Semibold", 9.5f, FontStyle.Bold)
+                };
+
+                CheckBox chkUninstallFirst = new CheckBox
+                {
+                    Text = "Step 1: Uninstall ALL existing remote viewer tools first (AnyDesk, TeamViewer, RustDesk, UltraViewer, VNC, Supremo, AeroAdmin)",
+                    Checked = true,
+                    Location = new Point(20, 58),
+                    Size = new Size(510, 36),
+                    ForeColor = AccentRed,
+                    Font = new Font("Segoe UI Semibold", 8.75f, FontStyle.Bold),
+                    Cursor = Cursors.Hand
+                };
+
+                CheckBox chkDeep = new CheckBox
+                {
+                    Text = "Deep clean leftover config & Program Files folders on uninstall",
+                    Checked = true,
+                    Location = new Point(38, 96),
+                    AutoSize = true,
+                    ForeColor = TextSecondary,
+                    Cursor = Cursors.Hand
+                };
+
+                Label lblStep2 = new Label
+                {
+                    Text = "Step 2: Select Remote Viewer Tools to Install:",
+                    Location = new Point(20, 128),
+                    AutoSize = true,
+                    ForeColor = AccentBlue,
+                    Font = new Font("Segoe UI Semibold", 9.25f, FontStyle.Bold)
+                };
+
+                CheckedListBox clbTools = new CheckedListBox
+                {
+                    Location = new Point(20, 152),
+                    Size = new Size(504, 195),
+                    CheckOnClick = true,
+                    BorderStyle = BorderStyle.FixedSingle,
+                    Font = new Font("Segoe UI", 9.5f)
+                };
+                for (int i = 0; i < allToolNames.Length; i++)
+                {
+                    bool def = (allToolNames[i] == "AnyDesk" || allToolNames[i] == "RustDesk");
+                    clbTools.Items.Add(allToolNames[i], def);
+                }
+
+                CheckBox chkVncPwd = new CheckBox
+                {
+                    Text = "Pre-set VNC password for TightVNC / UltraVNC (max 8 chars):",
+                    Checked = false,
+                    Location = new Point(20, 356),
+                    AutoSize = true,
+                    ForeColor = Color.FromArgb(124, 58, 237),
+                    Font = new Font("Segoe UI Semibold", 8.75f, FontStyle.Bold),
+                    Cursor = Cursors.Hand
+                };
+
+                TextBox txtVncPwd = new TextBox
+                {
+                    Location = new Point(20, 382),
+                    Size = new Size(210, 24),
+                    MaxLength = 8,
+                    UseSystemPasswordChar = true,
+                    Enabled = false
+                };
+
+                TextBox txtVncConfirm = new TextBox
+                {
+                    Location = new Point(240, 382),
+                    Size = new Size(210, 24),
+                    MaxLength = 8,
+                    UseSystemPasswordChar = true,
+                    Enabled = false
+                };
+
+                CheckBox chkShowVncPwd = new CheckBox
+                {
+                    Text = "Show",
+                    Location = new Point(458, 384),
+                    AutoSize = true,
+                    Enabled = false,
+                    Cursor = Cursors.Hand
+                };
+                chkShowVncPwd.CheckedChanged += (s, e) =>
+                {
+                    txtVncPwd.UseSystemPasswordChar = !chkShowVncPwd.Checked;
+                    txtVncConfirm.UseSystemPasswordChar = !chkShowVncPwd.Checked;
+                };
+                chkVncPwd.CheckedChanged += (s, e) =>
+                {
+                    txtVncPwd.Enabled = chkVncPwd.Checked;
+                    txtVncConfirm.Enabled = chkVncPwd.Checked;
+                    chkShowVncPwd.Enabled = chkVncPwd.Checked;
+                };
+
+                Button btnRun = new Button
+                {
+                    Text = "Execute Remote Viewers Plan",
+                    BackColor = AccentRed,
+                    ForeColor = Color.White,
+                    FlatStyle = FlatStyle.Flat,
+                    Font = new Font("Segoe UI Semibold", 9.5f, FontStyle.Bold),
+                    Size = new Size(220, 36),
+                    Location = new Point(20, 424),
+                    Cursor = Cursors.Hand
+                };
+                btnRun.FlatAppearance.BorderSize = 0;
+                btnRun.Click += (s, e) =>
+                {
+                    if (chkVncPwd.Checked)
+                    {
+                        if (string.IsNullOrEmpty(txtVncPwd.Text) || txtVncPwd.Text != txtVncConfirm.Text)
+                        {
+                            MessageBox.Show("Please enter matching VNC passwords (1-8 characters).", "VNC Password", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            return;
+                        }
+                        vncPrePassword = txtVncPwd.Text;
+                    }
+                    doUninstallAll = chkUninstallFirst.Checked;
+                    doDeepClean = chkDeep.Checked;
+                    foreach (object item in clbTools.CheckedItems)
+                        chosenToInstall.Add(item.ToString());
+                    confirmed = true;
+                    dlg.DialogResult = DialogResult.OK;
+                    dlg.Close();
+                };
+
+                Button btnCancel = new Button
+                {
+                    Text = "Cancel",
+                    BackColor = BgWindow,
+                    ForeColor = TextPrimary,
+                    FlatStyle = FlatStyle.Flat,
+                    Size = new Size(100, 36),
+                    Location = new Point(424, 424),
+                    Cursor = Cursors.Hand
+                };
+                btnCancel.FlatAppearance.BorderColor = BorderColor;
+                btnCancel.Click += (s, e) => dlg.Close();
+
+                dlg.Controls.Add(lblIntro);
+                dlg.Controls.Add(chkUninstallFirst);
+                dlg.Controls.Add(chkDeep);
+                dlg.Controls.Add(lblStep2);
+                dlg.Controls.Add(clbTools);
+                dlg.Controls.Add(chkVncPwd);
+                dlg.Controls.Add(txtVncPwd);
+                dlg.Controls.Add(txtVncConfirm);
+                dlg.Controls.Add(chkShowVncPwd);
+                dlg.Controls.Add(btnRun);
+                dlg.Controls.Add(btnCancel);
+                dlg.ShowDialog(this);
+            }
+
+            if (!confirmed)
+            {
+                AppendLog("Remote Viewers operation cancelled.\n", Color.FromArgb(251, 191, 36));
                 return;
             }
 
-            if (choice == 0 || choice == 4) await InstallSingleRemoteToolAsync("AnyDesk");
-            if (choice == 1 || choice == 4) await InstallSingleRemoteToolAsync("RustDesk");
-            if (choice == 2 || choice == 4) await InstallSingleRemoteToolAsync("UltraViewer");
-            if (choice == 3 || choice == 4) await InstallSingleRemoteToolAsync("TightVNC");
+            if (doUninstallAll)
+            {
+                AppendLog("Uninstalling all detected remote viewer tools...\n", Color.FromArgb(248, 113, 113));
+                await UninstallAllRemoteToolsToolkitAsync(doDeepClean);
+            }
+
+            foreach (string tool in chosenToInstall)
+            {
+                await InstallSingleRemoteToolAsync(tool, vncPrePassword);
+            }
         }
 
-        private async Task InstallSingleRemoteToolAsync(string tool)
+        private async Task UninstallAllRemoteToolsToolkitAsync(bool deepClean)
+        {
+            string[] services = new[] { "AnyDesk", "TeamViewer", "RustDesk", "UltraViewerService", "tvnserver", "uvnc_service", "vncserver", "chromoting", "SupremoService", "AeroAdminService" };
+            string[] procs = new[] { "AnyDesk", "TeamViewer", "TeamViewer_Service", "rustdesk", "UltraViewer_Desktop", "UltraViewer_Service", "tvnserver", "tvnviewer", "winvnc", "vncviewer", "vncserver", "remoting_host", "Supremo", "AeroAdmin" };
+            string[] wingetIds = new[] { "AnyDesk.AnyDesk", "TeamViewer.TeamViewer", "RustDesk.RustDesk", "UltraViewer.UltraViewer", "GlavSoft.TightVNC", "uvncbvba.UltraVNC", "RealVNC.VNCViewer", "Google.ChromeRemoteDesktopHost" };
+            string[] keywords = new[] { "AnyDesk", "TeamViewer", "RustDesk", "UltraViewer", "TightVNC", "UltraVNC", "VNC Viewer", "VNC Server", "RealVNC", "Chrome Remote Desktop", "Supremo", "AeroAdmin" };
+
+            foreach (string svc in services)
+                await RunProcessAsync("sc.exe", "stop \"" + svc + "\"");
+            foreach (string proc in procs)
+                await RunProcessAsync("taskkill.exe", "/F /IM \"" + proc + ".exe\"");
+
+            foreach (string id in wingetIds)
+                await RunProcessAsync("cmd.exe", string.Format("/c winget uninstall --id {0} -e --silent --accept-source-agreements", id));
+
+            string[] regPaths = new[]
+            {
+                @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
+                @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"
+            };
+            RegistryKey[] roots = new[] { Registry.LocalMachine, Registry.CurrentUser };
+            foreach (RegistryKey root in roots)
+            {
+                foreach (string path in regPaths)
+                {
+                    try
+                    {
+                        using (RegistryKey key = root.OpenSubKey(path))
+                        {
+                            if (key == null) continue;
+                            foreach (string subName in key.GetSubKeyNames())
+                            {
+                                try
+                                {
+                                    using (RegistryKey sub = key.OpenSubKey(subName))
+                                    {
+                                        if (sub == null) continue;
+                                        string dn = sub.GetValue("DisplayName") as string;
+                                        if (string.IsNullOrEmpty(dn)) continue;
+                                        if (!keywords.Any(kw => dn.IndexOf(kw, StringComparison.OrdinalIgnoreCase) >= 0)) continue;
+
+                                        string quiet = sub.GetValue("QuietUninstallString") as string;
+                                        string uninst = sub.GetValue("UninstallString") as string;
+                                        string cmd = !string.IsNullOrEmpty(quiet) ? quiet : uninst;
+                                        if (string.IsNullOrEmpty(cmd)) continue;
+
+                                        AppendLog(string.Format("Removing '{0}'...\n", dn), Color.FromArgb(250, 204, 21));
+                                        string trimmed = cmd.Trim();
+                                        if (trimmed.IndexOf("msiexec", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            trimmed = trimmed.Replace("/I", "/X").Replace("/i", "/X");
+                                            if (trimmed.IndexOf("/q", StringComparison.OrdinalIgnoreCase) < 0) trimmed += " /qn /norestart";
+                                        }
+                                        else if (trimmed.IndexOf("anydesk", StringComparison.OrdinalIgnoreCase) >= 0 && trimmed.IndexOf("--silent", StringComparison.OrdinalIgnoreCase) < 0)
+                                            trimmed += " --silent --remove";
+                                        else if (trimmed.IndexOf("unins", StringComparison.OrdinalIgnoreCase) >= 0 && trimmed.IndexOf("SILENT", StringComparison.OrdinalIgnoreCase) < 0)
+                                            trimmed += " /VERYSILENT /SUPPRESSMSGBOXES /NORESTART";
+                                        else if (trimmed.IndexOf("/S", StringComparison.Ordinal) < 0 && trimmed.IndexOf("--silent", StringComparison.OrdinalIgnoreCase) < 0)
+                                            trimmed += " /S";
+
+                                        await RunProcessAsync("cmd.exe", "/c " + trimmed);
+                                    }
+                                }
+                                catch { }
+                            }
+                        }
+                    }
+                    catch { }
+                }
+            }
+
+            if (deepClean)
+            {
+                foreach (string svc in services)
+                    await RunProcessAsync("sc.exe", "delete \"" + svc + "\"");
+                string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+                string pfx86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+                string pd = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+                string ad = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                string[] dirs = new[]
+                {
+                    Path.Combine(pfx86, "AnyDesk"), Path.Combine(pf, "AnyDesk"), Path.Combine(pd, "AnyDesk"), Path.Combine(ad, "AnyDesk"),
+                    Path.Combine(pf, "TeamViewer"), Path.Combine(pfx86, "TeamViewer"), Path.Combine(ad, "TeamViewer"),
+                    Path.Combine(pf, "RustDesk"), Path.Combine(pfx86, "RustDesk"), Path.Combine(ad, "RustDesk"),
+                    Path.Combine(pfx86, "UltraViewer"), Path.Combine(pf, "UltraViewer"),
+                    Path.Combine(pf, "TightVNC"), Path.Combine(pfx86, "TightVNC"),
+                    Path.Combine(pf, "RealVNC"), Path.Combine(pfx86, "RealVNC")
+                };
+                foreach (string d in dirs)
+                {
+                    try { if (Directory.Exists(d)) { Directory.Delete(d, true); AppendLog("Cleaned: " + d + "\n", Color.FromArgb(148, 163, 184)); } }
+                    catch { }
+                }
+            }
+            AppendLog("Finished uninstalling existing remote viewer tools.\n", Color.FromArgb(74, 222, 128));
+        }
+
+        // [31] Clear AnyDesk Configurations & Saved Profiles (Without Uninstall)
+        private async Task ExecuteClearAnyDeskProfilesAsync()
+        {
+            AppendLog("Stopping AnyDesk service and processes...\n", Color.FromArgb(56, 189, 248));
+            await RunProcessAsync("sc.exe", "stop AnyDesk");
+            await RunProcessAsync("taskkill.exe", "/F /IM AnyDesk.exe");
+
+            List<string> configDirs = new List<string>();
+            string pd = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+            string ad = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            configDirs.Add(Path.Combine(pd, "AnyDesk"));
+            configDirs.Add(Path.Combine(ad, "AnyDesk"));
+
+            try
+            {
+                string usersRoot = Path.GetDirectoryName(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+                if (!string.IsNullOrEmpty(usersRoot) && Directory.Exists(usersRoot))
+                {
+                    foreach (string userDir in Directory.GetDirectories(usersRoot))
+                    {
+                        string p = Path.Combine(userDir, @"AppData\Roaming\AnyDesk");
+                        if (!configDirs.Contains(p, StringComparer.OrdinalIgnoreCase))
+                            configDirs.Add(p);
+                    }
+                }
+            }
+            catch { }
+
+            int removed = 0;
+            foreach (string dir in configDirs)
+            {
+                try
+                {
+                    if (Directory.Exists(dir))
+                    {
+                        Directory.Delete(dir, true);
+                        AppendLog("Removed AnyDesk config/profile folder: " + dir + "\n", Color.FromArgb(74, 222, 128));
+                        removed++;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    AppendLog("Could not remove " + dir + ": " + ex.Message + "\n", Color.FromArgb(251, 191, 36));
+                }
+            }
+
+            if (removed == 0)
+                AppendLog("No AnyDesk configuration or saved profile folders were found.\n", Color.FromArgb(148, 163, 184));
+
+            await RunProcessAsync("sc.exe", "start AnyDesk");
+            AppendLog("AnyDesk configurations & saved profiles cleared (AnyDesk remains installed).\n", Color.FromArgb(74, 222, 128));
+        }
+
+        private static string ComputeVncDesHexToolkit(string password)
+        {
+            byte[] key = new byte[] { 0xE8, 0x4A, 0xD6, 0x60, 0xC4, 0x72, 0x1A, 0xE0 };
+            byte[] padded = new byte[8];
+            byte[] raw = Encoding.ASCII.GetBytes(password ?? "");
+            Array.Copy(raw, padded, Math.Min(8, raw.Length));
+
+            using (DESCryptoServiceProvider des = new DESCryptoServiceProvider())
+            {
+                des.Mode = CipherMode.ECB;
+                des.Padding = PaddingMode.None;
+                des.Key = key;
+                using (ICryptoTransform enc = des.CreateEncryptor())
+                {
+                    byte[] encrypted = enc.TransformFinalBlock(padded, 0, 8);
+                    StringBuilder hex = new StringBuilder(16);
+                    foreach (byte b in encrypted)
+                        hex.Append(b.ToString("X2"));
+                    return hex.ToString();
+                }
+            }
+        }
+
+        private async Task ApplyUltraVncPasswordToolkitAsync(string password)
+        {
+            if (string.IsNullOrEmpty(password)) return;
+            AppendLog("Applying encrypted pre-set VNC password (********) to UltraVNC...\n", Color.FromArgb(167, 139, 250));
+
+            string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            string pfx86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+            string[] candidates = new[]
+            {
+                Path.Combine(pf, @"uvnc bvba\UltraVNC"),
+                Path.Combine(pfx86, @"uvnc bvba\UltraVNC"),
+                Path.Combine(pf, "UltraVNC"),
+                Path.Combine(pfx86, "UltraVNC")
+            };
+            string installDir = candidates.FirstOrDefault(d => Directory.Exists(d));
+            if (string.IsNullOrEmpty(installDir)) return;
+
+            string setPasswdExe = Path.Combine(installDir, "setpasswd.exe");
+            if (File.Exists(setPasswdExe))
+            {
+                await RunProcessAsync(setPasswdExe, password);
+            }
+            else
+            {
+                string iniPath = Path.Combine(installDir, "ultravnc.ini");
+                string encHex = ComputeVncDesHexToolkit(password);
+                List<string> lines = File.Exists(iniPath) ? File.ReadAllLines(iniPath).ToList() : new List<string> { "[ultravnc]" };
+                int idx = lines.FindIndex(l => l.TrimStart().StartsWith("passwd=", StringComparison.OrdinalIgnoreCase));
+                if (idx >= 0) lines[idx] = "passwd=" + encHex;
+                else
+                {
+                    int secIdx = lines.FindIndex(l => l.Trim().Equals("[ultravnc]", StringComparison.OrdinalIgnoreCase));
+                    if (secIdx >= 0) lines.Insert(secIdx + 1, "passwd=" + encHex);
+                    else { lines.Add("[ultravnc]"); lines.Add("passwd=" + encHex); }
+                }
+                File.WriteAllLines(iniPath, lines.ToArray(), Encoding.ASCII);
+            }
+            await RunProcessAsync("sc.exe", "stop uvnc_service");
+            await RunProcessAsync("sc.exe", "start uvnc_service");
+            AppendLog("UltraVNC encrypted password applied and service restarted.\n", Color.FromArgb(74, 222, 128));
+        }
+
+        private async Task InstallSingleRemoteToolAsync(string tool, string vncPassword = "")
         {
             AppendLog(string.Format("Starting installation of {0}...\n", tool), Color.FromArgb(56, 189, 248));
 
@@ -2060,39 +2777,82 @@ namespace EPlusSystemToolkit
 
             if (tool == "AnyDesk")
             {
-                wingetId = "AnyDeskSoftwareGmbH.AnyDesk";
+                wingetId = "AnyDesk.AnyDesk";
                 fallbackPsScript =
                     "$u='https://download.anydesk.com/AnyDesk.exe'; " +
                     "$dest=Join-Path $env:TEMP 'AnyDeskSetup.exe'; " +
+                    "$dir=Join-Path ${env:ProgramFiles(x86)} 'AnyDesk'; " +
+                    "if (-not $dir -or $dir -eq 'AnyDesk') { $dir='C:\\Program Files (x86)\\AnyDesk' }; " +
+                    "New-Item -ItemType Directory -Force -Path $dir | Out-Null; " +
                     "Write-Host 'Downloading AnyDesk...'; " +
                     "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " +
                     "(New-Object System.Net.WebClient).DownloadFile($u, $dest); " +
                     "Write-Host 'Running silent installation...'; " +
-                    "Start-Process $dest -ArgumentList '--install \"\"C:\\Program Files (x86)\\AnyDesk\"\" --start-with-win --silent' -Wait";
+                    "Start-Process -FilePath $dest -ArgumentList @('--install', $dir, '--start-with-win', '--create-shortcuts', '--create-desktop-icon', '--silent') -Wait";
             }
             else if (tool == "RustDesk")
             {
                 wingetId = "RustDesk.RustDesk";
                 fallbackPsScript =
-                    "$u='https://github.com/rustdesk/rustdesk/releases/latest/download/rustdesk-x86_64.exe'; " +
-                    "$dest=Join-Path $env:TEMP 'rustdesk_setup.exe'; " +
-                    "Write-Host 'Downloading RustDesk...'; " +
+                    "$ErrorActionPreference='Stop'; " +
                     "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " +
-                    "(New-Object System.Net.WebClient).DownloadFile($u, $dest); " +
-                    "Write-Host 'Running silent installation...'; " +
-                    "Start-Process $dest -ArgumentList '--silent-install' -Wait";
+                    "$rel = Invoke-RestMethod -Uri 'https://api.github.com/repos/rustdesk/rustdesk/releases/latest' -Headers @{'User-Agent'='ePlusSystemToolkit'}; " +
+                    "$asset = $rel.assets | Where-Object { $_.name -match 'x86_64\\.exe$' -and $_.name -notmatch 'sciter' } | Select-Object -First 1; " +
+                    "if (-not $asset) { $asset = $rel.assets | Where-Object { $_.name -match 'x86_64\\.exe$' } | Select-Object -First 1 }; " +
+                    "$dest = Join-Path $env:TEMP $asset.name; " +
+                    "Write-Host ('Downloading ' + $asset.browser_download_url); " +
+                    "curl.exe -fSL $asset.browser_download_url -o $dest; " +
+                    "if ($LASTEXITCODE -ne 0 -or -not (Test-Path $dest)) { (New-Object System.Net.WebClient).DownloadFile($asset.browser_download_url, $dest) }; " +
+                    "Start-Process -FilePath $dest -ArgumentList '--silent-install' -Wait";
             }
             else if (tool == "UltraViewer")
             {
                 wingetId = "UltraViewer.UltraViewer";
                 fallbackPsScript =
-                    "$u='https://www.ultraviewer.net/en/UltraViewer_setup_en.exe'; " +
-                    "$dest=Join-Path $env:TEMP 'UltraViewer_setup.exe'; " +
-                    "Write-Host 'Downloading UltraViewer...'; " +
+                    "$ErrorActionPreference='Stop'; " +
+                    "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " +
+                    "$u = 'https://www.ultraviewer.net/en/UltraViewer_setup_6.6_en.exe'; " +
+                    "try { $html = (Invoke-WebRequest -Uri 'https://www.ultraviewer.net/en/download.html' -UseBasicParsing -Headers @{'User-Agent'='Mozilla/5.0'}).Content; " +
+                    "if ($html -match 'UltraViewer_setup_[0-9\\.]+_en\\.exe') { $u = 'https://www.ultraviewer.net/en/' + $Matches[0] } } catch {}; " +
+                    "$dest = Join-Path $env:TEMP 'UltraViewer_setup.exe'; " +
+                    "Write-Host ('Downloading ' + $u); " +
+                    "curl.exe -fSL -A 'Mozilla/5.0' $u -o $dest; " +
+                    "if ($LASTEXITCODE -ne 0 -or -not (Test-Path $dest)) { $wc = New-Object System.Net.WebClient; $wc.Headers.Add('User-Agent','Mozilla/5.0'); $wc.DownloadFile($u, $dest) }; " +
+                    "Start-Process -FilePath $dest -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait";
+            }
+            else if (tool == "TeamViewer")
+            {
+                wingetId = "TeamViewer.TeamViewer";
+                fallbackPsScript =
+                    "$u='https://download.teamviewer.com/download/TeamViewer_Setup_x64.exe'; " +
+                    "$dest=Join-Path $env:TEMP 'TeamViewer_Setup.exe'; " +
+                    "Write-Host 'Downloading TeamViewer...'; " +
                     "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " +
                     "(New-Object System.Net.WebClient).DownloadFile($u, $dest); " +
                     "Write-Host 'Running silent installation...'; " +
-                    "Start-Process $dest -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait";
+                    "Start-Process $dest -ArgumentList '/S' -Wait";
+            }
+            else if (tool == "UltraVNC")
+            {
+                wingetId = "uvncbvba.UltraVNC";
+                fallbackPsScript =
+                    "$ErrorActionPreference='Stop'; " +
+                    "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " +
+                    "$arch = if ([IntPtr]::Size -eq 8) {'X64'} else {'X86'}; " +
+                    "$u = \"https://uvnc.com/component/jdownloads/send/0-/UltraVNC_1_4_3_6_$arch_Setup.exe\"; " +
+                    "$dest = Join-Path $env:TEMP 'UltraVNC_Setup.exe'; " +
+                    "Write-Host ('Downloading ' + $u); " +
+                    "curl.exe -fSL -A 'Mozilla/5.0' $u -o $dest; " +
+                    "if ($LASTEXITCODE -ne 0 -or -not (Test-Path $dest)) { $wc = New-Object System.Net.WebClient; $wc.Headers.Add('User-Agent','Mozilla/5.0'); $wc.DownloadFile($u, $dest) }; " +
+                    "Start-Process -FilePath $dest -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait";
+            }
+            else if (tool == "RealVNC Viewer")
+            {
+                wingetId = "RealVNC.VNCViewer";
+            }
+            else if (tool == "Chrome Remote Desktop")
+            {
+                wingetId = "Google.ChromeRemoteDesktopHost";
             }
             else if (tool == "TightVNC")
             {
@@ -2109,21 +2869,38 @@ namespace EPlusSystemToolkit
             }
 
             AppendLog(string.Format("Checking winget for {0}...\n", wingetId), Color.FromArgb(148, 163, 184));
-            int wingetCode = await RunProcessAsync("cmd.exe",
-                string.Format("/c winget install --id {0} -e --silent --accept-source-agreements --accept-package-agreements", wingetId));
+            string wgArgs = string.Format("/c winget install --id {0} -e --silent --accept-source-agreements --accept-package-agreements", wingetId);
+            if (tool == "TightVNC" && !string.IsNullOrEmpty(vncPassword))
+            {
+                AppendLog("Applying TightVNC pre-set password (********) via MSI properties...\n", Color.FromArgb(167, 139, 250));
+                wgArgs += string.Format(" --override \"/quiet /norestart SET_USEVNCAUTHENTICATION=1 VALUE_OF_USEVNCAUTHENTICATION=1 SET_PASSWORD=1 VALUE_OF_PASSWORD=\\\"{0}\\\"\"", vncPassword.Replace("\"", ""));
+            }
+
+            int wingetCode = await RunProcessAsync("cmd.exe", wgArgs);
 
             if (wingetCode == 0)
             {
                 AppendLog(string.Format("{0} installed successfully via winget.\n", tool), Color.FromArgb(74, 222, 128));
+                if (tool == "UltraVNC" && !string.IsNullOrEmpty(vncPassword))
+                    await ApplyUltraVncPasswordToolkitAsync(vncPassword);
                 return;
             }
 
             AppendLog("winget unavailable or failed. Falling back to direct PowerShell silent installer...\n", Color.FromArgb(250, 204, 21));
+            if (tool == "TightVNC" && !string.IsNullOrEmpty(vncPassword))
+            {
+                AppendLog("Applying TightVNC pre-set password (********) via MSI properties...\n", Color.FromArgb(167, 139, 250));
+                string safePwd = vncPassword.Replace("\"", "").Replace("'", "");
+                fallbackPsScript = fallbackPsScript.Replace("/quiet /norestart", "/quiet /norestart SET_USEVNCAUTHENTICATION=1 VALUE_OF_USEVNCAUTHENTICATION=1 SET_PASSWORD=1 VALUE_OF_PASSWORD=" + safePwd);
+            }
+
             int psCode = await RunProcessAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + fallbackPsScript + "\"");
 
             if (psCode == 0)
             {
                 AppendLog(string.Format("{0} installed successfully via direct silent installer.\n", tool), Color.FromArgb(74, 222, 128));
+                if (tool == "UltraVNC" && !string.IsNullOrEmpty(vncPassword))
+                    await ApplyUltraVncPasswordToolkitAsync(vncPassword);
             }
             else
             {

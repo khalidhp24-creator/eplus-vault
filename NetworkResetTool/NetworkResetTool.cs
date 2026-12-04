@@ -3,18 +3,21 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Security.Principal;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
-[assembly: AssemblyTitle("Windows Network Reset Utility")]
-[assembly: AssemblyDescription("GUI utility to reset Winsock, TCP/IP stack, flush DNS cache, and manage system reboot on 32-bit & 64-bit Windows.")]
+[assembly: AssemblyTitle("Windows Network & Shared Printer Quick-Connect Utility v2.3")]
+[assembly: AssemblyDescription("GUI utility v2.3 to easily discover, fix, and connect network shared printers (0x0000011b / 0x00000709 / 0x00000bcb) and reset Winsock, TCP/IP stack, and DNS cache.")]
 [assembly: AssemblyCompany("Network Utilities")]
 [assembly: AssemblyProduct("NetworkResetTool")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
+[assembly: AssemblyFileVersion("2.3.0.0")]
 
 namespace NetworkResetUtility
 {
@@ -79,6 +82,42 @@ namespace NetworkResetUtility
         private Button btnAbortRestart;
         private Button btnClearLog;
 
+        // Theme Switcher & Dynamic Controls
+        private ComboBox cmbTheme;
+        private Panel headerPanelRef;
+        private Panel headerAccentRef;
+        private Panel navBarRef;
+        private Panel bodyPanelRef;
+        private Panel bottomLogPanelRef;
+        private Panel logHeaderRowRef;
+        private Panel logSpacerRef;
+        private Panel grpConnectRef;
+        private Panel grpConnectBarRef;
+        private Panel grpFixesRef;
+        private Panel grpFixesBarRef;
+        private GroupBox grpTasksRef;
+        private Label lblTitleRef;
+        private Label lblFixesTitleRef;
+        private Button btnOpenPrintersRef;
+
+        // Shared Printer Quick-Connect Controls
+        private Panel pnlTabPrinters;
+        private Panel pnlTabReset;
+        private Button btnNavPrinters;
+        private Button btnNavReset;
+        private TextBox txtPrinterHost;
+        private TextBox txtPrinterUser;
+        private TextBox txtPrinterPass;
+        private CheckBox chkSaveCreds;
+        private ListBox lstPrinters;
+        private TextBox txtManualShare;
+        private Button btnDiscoverPrinters;
+        private Button btnConnectPrinter;
+        private Button btnSetDefaultPrinter;
+        private Button btnFixClientPrinter;
+        private Button btnFixHostPrinter;
+        private Button btnRestartSpooler;
+
         private ProgressBar progressBar;
         private Label lblStatus;
         private RichTextBox txtLog;
@@ -96,14 +135,14 @@ namespace NetworkResetUtility
         private void InitializeUi()
         {
             Text = string.Format(
-                "Windows Network Reset Utility ({0}-bit Mode)",
+                "Windows Network & Shared Printer Quick-Connect v2.3 ({0}-bit Mode)",
                 IntPtr.Size == 8 ? "64" : "32");
-            Size = new Size(760, 620);
-            MinimumSize = new Size(720, 580);
+            Size = new Size(860, 760);
+            MinimumSize = new Size(800, 680);
             StartPosition = FormStartPosition.CenterScreen;
-            BackColor = Color.FromArgb(15, 23, 42);
-            ForeColor = Color.FromArgb(241, 245, 249);
-            Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
+            BackColor = Color.FromArgb(241, 245, 249);
+            ForeColor = Color.FromArgb(15, 23, 42);
+            Font = new Font("Segoe UI", 9.25f, FontStyle.Regular);
 
             try
             {
@@ -114,14 +153,18 @@ namespace NetworkResetUtility
                 Icon = CreateRuntimeIcon();
             }
 
-            // Header Panel
+            // Header Panel (Themed)
             Panel headerPanel = new Panel
             {
                 Dock = DockStyle.Top,
                 Height = 76,
-                BackColor = Color.FromArgb(30, 41, 59),
+                BackColor = Color.FromArgb(248, 246, 242),
                 Padding = new Padding(18, 12, 18, 12)
             };
+            headerPanelRef = headerPanel;
+            headerAccentRef = new Panel { Dock = DockStyle.Top, Height = 4, BackColor = Color.FromArgb(74, 107, 98) };
+            headerPanel.Controls.Add(headerAccentRef);
+            headerPanel.Controls.Add(new Panel { Dock = DockStyle.Bottom, Height = 1, BackColor = Color.FromArgb(214, 209, 199) });
 
             PictureBox picIcon = new PictureBox
             {
@@ -133,12 +176,47 @@ namespace NetworkResetUtility
 
             Label lblTitle = new Label
             {
-                Text = "Windows Network Configuration Reset",
+                Text = "Network & Shared Printer Quick-Connect v2.3",
                 Font = new Font("Segoe UI Semibold", 14.5f, FontStyle.Bold),
-                ForeColor = Color.White,
+                ForeColor = Color.FromArgb(44, 42, 38),
                 AutoSize = true,
                 Location = new Point(78, 12)
             };
+            lblTitleRef = lblTitle;
+
+            Panel themeBox = new Panel
+            {
+                Dock = DockStyle.Right,
+                Width = 225,
+                BackColor = Color.Transparent
+            };
+
+            Label lblTheme = new Label
+            {
+                Text = "Theme:",
+                Font = new Font("Segoe UI Semibold", 8.75f, FontStyle.Bold),
+                ForeColor = Color.FromArgb(107, 102, 94),
+                AutoSize = true,
+                Location = new Point(4, 26)
+            };
+
+            cmbTheme = new ComboBox
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Font = new Font("Segoe UI", 8.75f),
+                Location = new Point(58, 22),
+                Size = new Size(156, 24)
+            };
+            cmbTheme.Items.AddRange(new object[]
+            {
+                "Warm Paper & Sage",
+                "Nord Frost Dark",
+                "Soft Slate Mist"
+            });
+            cmbTheme.SelectedIndex = 0;
+            cmbTheme.SelectedIndexChanged += (s, e) => ApplyTheme(cmbTheme.SelectedIndex);
+            themeBox.Controls.Add(lblTheme);
+            themeBox.Controls.Add(cmbTheme);
 
             string adminStatus = Program.IsAdministrator() ? "Administrator" : "Standard User (Elevation Required)";
             string osArch = Environment.Is64BitOperatingSystem ? "64-bit OS" : "32-bit OS";
@@ -146,34 +224,326 @@ namespace NetworkResetUtility
 
             Label lblSubtitle = new Label
             {
-                Text = string.Format("Winsock  |  TCP/IP Stack  |  DNS Resolver Cache    [{0} • {1} • {2}]", osArch, procArch, adminStatus),
-                Font = new Font("Segoe UI", 9.0f, FontStyle.Regular),
-                ForeColor = Program.IsAdministrator() ? Color.FromArgb(56, 189, 248) : Color.FromArgb(251, 191, 36),
+                Text = string.Format("Shared Printers (0x11b/0x709/0xbcb Fix)  |  SMB/SMB2  |  Network Reset   [{0} • {1}]", osArch, adminStatus),
+                Font = new Font("Segoe UI Semibold", 8.75f, FontStyle.Bold),
+                ForeColor = Program.IsAdministrator() ? Color.FromArgb(74, 107, 98) : Color.FromArgb(185, 28, 28),
                 AutoSize = true,
                 Location = new Point(80, 42)
             };
 
+            headerPanel.Controls.Add(themeBox);
             headerPanel.Controls.Add(picIcon);
             headerPanel.Controls.Add(lblTitle);
             headerPanel.Controls.Add(lblSubtitle);
+
+            // Modern Pill Navigation Bar (replaces classic TabControl)
+            Panel navBar = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 46,
+                BackColor = Color.FromArgb(248, 246, 242),
+                Padding = new Padding(16, 7, 16, 7)
+            };
+            navBarRef = navBar;
+            navBar.Controls.Add(new Panel { Dock = DockStyle.Bottom, Height = 1, BackColor = Color.FromArgb(203, 213, 225) });
+
+            btnNavPrinters = new Button
+            {
+                Text = "Shared Printers && SMB/SMB2 Fixes",
+                Font = new Font("Segoe UI Semibold", 9.25f, FontStyle.Bold),
+                BackColor = Color.FromArgb(37, 99, 235),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Location = new Point(16, 7),
+                Size = new Size(255, 32),
+                Cursor = Cursors.Hand
+            };
+            btnNavPrinters.FlatAppearance.BorderSize = 0;
+
+            btnNavReset = new Button
+            {
+                Text = "Network Reset (Winsock / TCP/IP / DNS)",
+                Font = new Font("Segoe UI Semibold", 9.25f, FontStyle.Bold),
+                BackColor = Color.White,
+                ForeColor = Color.FromArgb(71, 85, 105),
+                FlatStyle = FlatStyle.Flat,
+                Location = new Point(280, 7),
+                Size = new Size(275, 32),
+                Cursor = Cursors.Hand
+            };
+            btnNavReset.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
+
+            navBar.Controls.Add(btnNavPrinters);
+            navBar.Controls.Add(btnNavReset);
 
             // Main Container
             Panel bodyPanel = new Panel
             {
                 Dock = DockStyle.Fill,
-                Padding = new Padding(18, 14, 18, 14)
+                BackColor = Color.FromArgb(239, 236, 230),
+                Padding = new Padding(16, 10, 16, 12)
+            };
+            bodyPanelRef = bodyPanel;
+
+            // =================================================================
+            // VIEW 1: Shared Printers & SMB / SMB2 Fixes
+            // =================================================================
+            pnlTabPrinters = new Panel
+            {
+                Location = new Point(16, 10),
+                Size = new Size(812, 336),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+                BackColor = Color.Transparent
+            };
+
+            Panel grpConnect = new Panel
+            {
+                BackColor = Color.FromArgb(248, 246, 242),
+                BorderStyle = BorderStyle.FixedSingle,
+                Location = new Point(0, 0),
+                Size = new Size(812, 226),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            };
+            grpConnectRef = grpConnect;
+            grpConnectBarRef = new Panel { Dock = DockStyle.Left, Width = 5, BackColor = Color.FromArgb(74, 107, 98) };
+            grpConnect.Controls.Add(grpConnectBarRef);
+
+            Label lblHost = new Label { Text = "Host PC / IP:", ForeColor = Color.FromArgb(15, 23, 42), Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold), Location = new Point(18, 18), AutoSize = true };
+            txtPrinterHost = new TextBox
+            {
+                Location = new Point(122, 15),
+                Size = new Size(158, 24),
+                BackColor = Color.FromArgb(248, 250, 252),
+                ForeColor = Color.FromArgb(15, 23, 42),
+                BorderStyle = BorderStyle.FixedSingle,
+                Text = "192.168.1."
+            };
+
+            Label lblUser = new Label { Text = "User (opt):", ForeColor = Color.FromArgb(71, 85, 105), Location = new Point(292, 18), AutoSize = true };
+            txtPrinterUser = new TextBox
+            {
+                Location = new Point(392, 15),
+                Size = new Size(110, 24),
+                BackColor = Color.FromArgb(248, 250, 252),
+                ForeColor = Color.FromArgb(15, 23, 42),
+                BorderStyle = BorderStyle.FixedSingle
+            };
+
+            Label lblPass = new Label { Text = "Pass:", ForeColor = Color.FromArgb(71, 85, 105), Location = new Point(514, 18), AutoSize = true };
+            txtPrinterPass = new TextBox
+            {
+                Location = new Point(568, 15),
+                Size = new Size(114, 24),
+                BackColor = Color.FromArgb(248, 250, 252),
+                ForeColor = Color.FromArgb(15, 23, 42),
+                BorderStyle = BorderStyle.FixedSingle,
+                UseSystemPasswordChar = true
+            };
+
+            btnDiscoverPrinters = new Button
+            {
+                Text = "Discover",
+                BackColor = Color.FromArgb(37, 99, 235),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold),
+                Location = new Point(694, 13),
+                Size = new Size(100, 28),
+                Cursor = Cursors.Hand
+            };
+            btnDiscoverPrinters.FlatAppearance.BorderSize = 0;
+            btnDiscoverPrinters.Click += async (s, e) => await DiscoverSharedPrintersAsync();
+
+            chkSaveCreds = new CheckBox
+            {
+                Text = "Save host credentials in Windows Credential Manager (persists after reboot)",
+                Checked = true,
+                AutoSize = true,
+                ForeColor = Color.FromArgb(71, 85, 105),
+                Font = new Font("Segoe UI", 8.5f),
+                Location = new Point(18, 46)
+            };
+
+            lstPrinters = new ListBox
+            {
+                Location = new Point(18, 70),
+                Size = new Size(515, 106),
+                BackColor = Color.FromArgb(248, 250, 252),
+                ForeColor = Color.FromArgb(15, 23, 42),
+                BorderStyle = BorderStyle.FixedSingle,
+                Font = new Font("Consolas", 9.5f)
+            };
+            lstPrinters.SelectedIndexChanged += (s, e) =>
+            {
+                if (lstPrinters.SelectedItem != null)
+                    txtManualShare.Text = lstPrinters.SelectedItem.ToString();
+            };
+
+            btnConnectPrinter = new Button
+            {
+                Text = "Connect Selected Printer",
+                BackColor = Color.FromArgb(5, 150, 105),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI Semibold", 9.25f, FontStyle.Bold),
+                Location = new Point(546, 70),
+                Size = new Size(250, 34),
+                Cursor = Cursors.Hand
+            };
+            btnConnectPrinter.FlatAppearance.BorderSize = 0;
+            btnConnectPrinter.Click += async (s, e) => await ConnectSelectedPrinterAsync(false);
+
+            btnSetDefaultPrinter = new Button
+            {
+                Text = "Connect && Set as Default",
+                BackColor = Color.FromArgb(37, 99, 235),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI Semibold", 9.25f, FontStyle.Bold),
+                Location = new Point(546, 110),
+                Size = new Size(250, 32),
+                Cursor = Cursors.Hand
+            };
+            btnSetDefaultPrinter.FlatAppearance.BorderSize = 0;
+            btnSetDefaultPrinter.Click += async (s, e) => await ConnectSelectedPrinterAsync(true);
+
+            Button btnOpenPrinters = new Button
+            {
+                Text = "Open Devices && Printers",
+                BackColor = Color.FromArgb(239, 236, 230),
+                ForeColor = Color.FromArgb(44, 42, 38),
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI Semibold", 8.75f, FontStyle.Bold),
+                Location = new Point(546, 148),
+                Size = new Size(250, 28),
+                Cursor = Cursors.Hand
+            };
+            btnOpenPrintersRef = btnOpenPrinters;
+            btnOpenPrinters.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
+            btnOpenPrinters.Click += (s, e) => { try { Process.Start("control", "printers"); } catch { } };
+
+            Label lblManual = new Label { Text = "UNC Path:", ForeColor = Color.FromArgb(71, 85, 105), Font = new Font("Segoe UI Semibold", 8.75f, FontStyle.Bold), Location = new Point(18, 189), AutoSize = true };
+            txtManualShare = new TextBox
+            {
+                Location = new Point(100, 185),
+                Size = new Size(433, 24),
+                BackColor = Color.FromArgb(248, 250, 252),
+                ForeColor = Color.FromArgb(15, 23, 42),
+                BorderStyle = BorderStyle.FixedSingle,
+                Text = @"\\192.168.1.10\PrinterShareName"
+            };
+
+            grpConnect.Controls.Add(lblHost);
+            grpConnect.Controls.Add(txtPrinterHost);
+            grpConnect.Controls.Add(lblUser);
+            grpConnect.Controls.Add(txtPrinterUser);
+            grpConnect.Controls.Add(lblPass);
+            grpConnect.Controls.Add(txtPrinterPass);
+            grpConnect.Controls.Add(btnDiscoverPrinters);
+            grpConnect.Controls.Add(chkSaveCreds);
+            grpConnect.Controls.Add(lstPrinters);
+            grpConnect.Controls.Add(btnConnectPrinter);
+            grpConnect.Controls.Add(btnSetDefaultPrinter);
+            grpConnect.Controls.Add(btnOpenPrinters);
+            grpConnect.Controls.Add(lblManual);
+            grpConnect.Controls.Add(txtManualShare);
+
+            // One-Click SMB / SMB2 & Shared Printer Fixes Card
+            Panel grpFixes = new Panel
+            {
+                BackColor = Color.FromArgb(248, 246, 242),
+                BorderStyle = BorderStyle.FixedSingle,
+                Location = new Point(0, 238),
+                Size = new Size(812, 92),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            };
+            grpFixesRef = grpFixes;
+            grpFixesBarRef = new Panel { Dock = DockStyle.Left, Width = 5, BackColor = Color.FromArgb(156, 107, 59) };
+            grpFixes.Controls.Add(grpFixesBarRef);
+
+            Label lblFixesTitle = new Label
+            {
+                Text = "One-Click SMB / SMB2 & Shared Printer Fixes (Win 10/11 0x0000011b / 0x00000709 / 0x00000bcb)",
+                Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold),
+                ForeColor = Color.FromArgb(44, 42, 38),
+                Location = new Point(18, 10),
+                AutoSize = true
+            };
+            lblFixesTitleRef = lblFixesTitle;
+
+            btnFixClientPrinter = new Button
+            {
+                Text = "Fix Client PC + SMB/SMB2 Sharing",
+                BackColor = Color.FromArgb(124, 58, 237),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold),
+                Location = new Point(18, 36),
+                Size = new Size(264, 42),
+                Cursor = Cursors.Hand
+            };
+            btnFixClientPrinter.FlatAppearance.BorderSize = 0;
+            btnFixClientPrinter.Click += async (s, e) => await FixClientPrinterAndSmbAsync();
+
+            btnFixHostPrinter = new Button
+            {
+                Text = "Fix Host / Server PC + SMB2",
+                BackColor = Color.FromArgb(13, 148, 136),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold),
+                Location = new Point(294, 36),
+                Size = new Size(244, 42),
+                Cursor = Cursors.Hand
+            };
+            btnFixHostPrinter.FlatAppearance.BorderSize = 0;
+            btnFixHostPrinter.Click += async (s, e) => await FixHostPrinterSharingAsync();
+
+            btnRestartSpooler = new Button
+            {
+                Text = "Restart Spooler && Clear Queue",
+                BackColor = Color.FromArgb(217, 119, 6),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold),
+                Location = new Point(550, 36),
+                Size = new Size(246, 42),
+                Cursor = Cursors.Hand
+            };
+            btnRestartSpooler.FlatAppearance.BorderSize = 0;
+            btnRestartSpooler.Click += async (s, e) => await RestartSpoolerAndClearQueueAsync();
+
+            grpFixes.Controls.Add(lblFixesTitle);
+            grpFixes.Controls.Add(btnFixClientPrinter);
+            grpFixes.Controls.Add(btnFixHostPrinter);
+            grpFixes.Controls.Add(btnRestartSpooler);
+
+            pnlTabPrinters.Controls.Add(grpConnect);
+            pnlTabPrinters.Controls.Add(grpFixes);
+
+            // =================================================================
+            // VIEW 2: Network Reset (Winsock, TCP/IP, DNS)
+            // =================================================================
+            pnlTabReset = new Panel
+            {
+                Location = new Point(16, 10),
+                Size = new Size(812, 336),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+                BackColor = Color.Transparent,
+                Visible = false
             };
 
             // GroupBox: Operations
             GroupBox grpTasks = new GroupBox
             {
                 Text = " Network Reset Operations ",
-                ForeColor = Color.FromArgb(148, 163, 184),
-                BackColor = Color.FromArgb(30, 41, 59),
-                Location = new Point(18, 10),
-                Size = new Size(706, 192),
+                ForeColor = Color.FromArgb(44, 42, 38),
+                BackColor = Color.FromArgb(248, 246, 242),
+                Location = new Point(0, 4),
+                Size = new Size(812, 196),
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
             };
+            grpTasksRef = grpTasks;
 
             chkWinsock = CreateTaskCheckBox(
                 "1. Reset Winsock Catalog  (netsh winsock reset)",
@@ -206,14 +576,16 @@ namespace NetworkResetUtility
                 "4. Automatically restart computer after full reset",
                 new Point(18, 144),
                 true);
-            chkRestart.ForeColor = Color.FromArgb(253, 224, 71);
+            chkRestart.ForeColor = Color.FromArgb(180, 83, 9);
+            chkRestart.Font = new Font("Segoe UI Semibold", 9.5f, FontStyle.Bold);
 
             Label lblDelay = new Label
             {
                 Text = "Delay (sec):",
-                ForeColor = Color.FromArgb(203, 213, 225),
+                ForeColor = Color.FromArgb(15, 23, 42),
+                Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold),
                 AutoSize = true,
-                Location = new Point(435, 147)
+                Location = new Point(430, 147)
             };
 
             numRestartSeconds = new NumericUpDown
@@ -221,10 +593,10 @@ namespace NetworkResetUtility
                 Minimum = 5,
                 Maximum = 3600,
                 Value = 15,
-                Location = new Point(518, 144),
-                Size = new Size(64, 24),
-                BackColor = Color.FromArgb(15, 23, 42),
-                ForeColor = Color.White
+                Location = new Point(526, 144),
+                Size = new Size(72, 24),
+                BackColor = Color.FromArgb(248, 250, 252),
+                ForeColor = Color.FromArgb(15, 23, 42)
             };
 
             grpTasks.Controls.Add(chkWinsock);
@@ -286,51 +658,542 @@ namespace NetworkResetUtility
                 AppendBanner();
             };
 
-            // Status & Progress
+            // Bottom Docked Log Panel (guarantees clean right boundary + vertical scroll + auto-scroll)
+            Panel bottomLogPanel = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 232,
+                BackColor = Color.FromArgb(248, 246, 242),
+                Padding = new Padding(16, 8, 16, 12)
+            };
+            bottomLogPanelRef = bottomLogPanel;
+            bottomLogPanel.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 1, BackColor = Color.FromArgb(214, 209, 199) });
+
+            Panel logHeaderRow = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 30,
+                BackColor = Color.FromArgb(248, 246, 242)
+            };
+            logHeaderRowRef = logHeaderRow;
+
             lblStatus = new Label
             {
-                Text = "Ready. Select the desired network reset options and click Run.",
-                ForeColor = Color.FromArgb(148, 163, 184),
-                AutoSize = false,
-                Location = new Point(18, 266),
-                Size = new Size(706, 22),
-                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+                Text = "Ready. Discover & connect shared printers, apply SMB/SMB2 fixes, or run Network Reset.",
+                ForeColor = Color.FromArgb(15, 23, 42),
+                Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold),
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft
             };
+
+            btnClearLog.Dock = DockStyle.Right;
+            btnClearLog.Width = 104;
+            btnClearLog.BackColor = Color.FromArgb(241, 245, 249);
+            btnClearLog.ForeColor = Color.FromArgb(15, 23, 42);
+            btnClearLog.FlatAppearance.BorderSize = 1;
+            btnClearLog.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
+
+            logHeaderRow.Controls.Add(lblStatus);
+            logHeaderRow.Controls.Add(btnClearLog);
 
             progressBar = new ProgressBar
             {
-                Location = new Point(18, 290),
-                Size = new Size(706, 14),
-                Style = ProgressBarStyle.Continuous,
-                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+                Dock = DockStyle.Top,
+                Height = 10,
+                Style = ProgressBarStyle.Continuous
             };
 
-            // Console Output RichTextBox
+            Panel logSpacer = new Panel { Dock = DockStyle.Top, Height = 6, BackColor = Color.FromArgb(248, 246, 242) };
+            logSpacerRef = logSpacer;
+
             txtLog = new RichTextBox
             {
-                Location = new Point(18, 314),
-                Size = new Size(706, 172),
-                BackColor = Color.FromArgb(9, 14, 26),
-                ForeColor = Color.FromArgb(226, 232, 240),
+                Dock = DockStyle.Fill,
+                BackColor = Color.FromArgb(15, 23, 42),
+                ForeColor = Color.FromArgb(241, 245, 249),
                 Font = new Font("Consolas", 9.5f, FontStyle.Regular),
                 ReadOnly = true,
                 BorderStyle = BorderStyle.FixedSingle,
-                Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
+                ScrollBars = RichTextBoxScrollBars.Vertical,
+                WordWrap = true,
+                HideSelection = false
             };
+
+            bottomLogPanel.Controls.Add(txtLog);
+            bottomLogPanel.Controls.Add(logSpacer);
+            bottomLogPanel.Controls.Add(progressBar);
+            bottomLogPanel.Controls.Add(logHeaderRow);
 
             countdownTimer = new Timer { Interval = 1000 };
             countdownTimer.Tick += CountdownTimer_Tick;
 
-            bodyPanel.Controls.Add(grpTasks);
-            bodyPanel.Controls.Add(btnRunSelected);
-            bodyPanel.Controls.Add(btnAbortRestart);
-            bodyPanel.Controls.Add(btnClearLog);
-            bodyPanel.Controls.Add(lblStatus);
-            bodyPanel.Controls.Add(progressBar);
-            bodyPanel.Controls.Add(txtLog);
+            pnlTabReset.Controls.Add(grpTasks);
+            pnlTabReset.Controls.Add(btnRunSelected);
+            pnlTabReset.Controls.Add(btnAbortRestart);
+
+            btnNavPrinters.Click += (s, e) =>
+            {
+                pnlTabPrinters.Visible = true;
+                pnlTabReset.Visible = false;
+                ApplyTheme(cmbTheme != null ? cmbTheme.SelectedIndex : 0);
+            };
+            btnNavReset.Click += (s, e) =>
+            {
+                pnlTabPrinters.Visible = false;
+                pnlTabReset.Visible = true;
+                ApplyTheme(cmbTheme != null ? cmbTheme.SelectedIndex : 0);
+            };
+
+            bodyPanel.Controls.Add(pnlTabPrinters);
+            bodyPanel.Controls.Add(pnlTabReset);
 
             Controls.Add(bodyPanel);
+            Controls.Add(bottomLogPanel);
+            Controls.Add(navBar);
             Controls.Add(headerPanel);
+
+            ApplyTheme(0);
+        }
+
+        private void ApplyTheme(int index)
+        {
+            Color cBg, cCard, cInput, cBorder, cText, cSub, cBtn1, cBtn2, cBtn3, cLog, cLogText;
+
+            if (index == 1)
+            {
+                // Option 2: Nord Frost Dark (lighter dark-gray background)
+                cBg = Color.FromArgb(53, 59, 69);        // #353B45 lighter dark gray
+                cCard = Color.FromArgb(63, 71, 84);      // #3F4754 elevated card
+                cInput = Color.FromArgb(44, 50, 59);     // #2C323B input
+                cBorder = Color.FromArgb(82, 92, 108);   // #525C6C border
+                cText = Color.FromArgb(236, 239, 244);   // #ECEFF4 snow text
+                cSub = Color.FromArgb(182, 193, 209);    // #B6C1D1 cool silver
+                cBtn1 = Color.FromArgb(94, 129, 172);    // #5E81AC frost blue
+                cBtn2 = Color.FromArgb(107, 144, 128);   // #6B9080 muted pine
+                cBtn3 = Color.FromArgb(139, 109, 138);   // #8B6D8A muted plum
+                cLog = Color.FromArgb(42, 47, 55);       // #2A2F37 semi-dark log
+                cLogText = Color.FromArgb(229, 233, 240);
+            }
+            else if (index == 2)
+            {
+                // Option 3: Soft Slate Mist (+10% contrast between elements)
+                cBg = Color.FromArgb(207, 216, 225);     // #CFD8E1 deeper mist gray
+                cCard = Color.FromArgb(238, 242, 246);   // #EEF2F6 crisp cloud card
+                cInput = Color.FromArgb(248, 250, 252);  // #F8FAFC input
+                cBorder = Color.FromArgb(159, 176, 194); // #9FB0C2 stronger border
+                cText = Color.FromArgb(15, 23, 42);      // #0F172A deep slate
+                cSub = Color.FromArgb(71, 85, 105);      // #475569 steel
+                cBtn1 = Color.FromArgb(47, 94, 109);     // #2F5E6D ocean slate
+                cBtn2 = Color.FromArgb(66, 107, 89);     // #426B59 calm eucalyptus
+                cBtn3 = Color.FromArgb(97, 79, 114);     // #614F72 muted lavender
+                cLog = Color.FromArgb(46, 54, 66);       // #2E3642 semi-dark gray log
+                cLogText = Color.FromArgb(232, 236, 242);
+            }
+            else
+            {
+                // Option 1 (Default): Warm Paper & Sage (with semi-dark gray log)
+                cBg = Color.FromArgb(239, 236, 230);     // #EFECE6 warm sand
+                cCard = Color.FromArgb(248, 246, 242);   // #F8F6F2 soft linen
+                cInput = Color.FromArgb(253, 252, 250);  // #FDFCFA input
+                cBorder = Color.FromArgb(214, 209, 199); // #D6D1C7 warm stone
+                cText = Color.FromArgb(44, 42, 38);      // #2C2A26 warm charcoal
+                cSub = Color.FromArgb(107, 102, 94);     // #6B665E muted taupe
+                cBtn1 = Color.FromArgb(74, 107, 98);     // #4A6B62 muted forest sage
+                cBtn2 = Color.FromArgb(92, 111, 130);    // #5C6F82 dusty slate blue
+                cBtn3 = Color.FromArgb(156, 107, 59);    // #9C6B3B soft terracotta
+                cLog = Color.FromArgb(52, 56, 61);       // #34383D semi-dark gray log
+                cLogText = Color.FromArgb(232, 236, 239);
+            }
+
+            BackColor = cBg;
+            ForeColor = cText;
+            if (bodyPanelRef != null) bodyPanelRef.BackColor = cBg;
+            if (headerPanelRef != null) headerPanelRef.BackColor = cCard;
+            if (headerAccentRef != null) headerAccentRef.BackColor = cBtn1;
+            if (navBarRef != null) navBarRef.BackColor = cCard;
+            if (lblTitleRef != null) lblTitleRef.ForeColor = cText;
+
+            if (grpConnectRef != null) { grpConnectRef.BackColor = cCard; ApplyTextColors(grpConnectRef, cText, cSub, cInput); }
+            if (grpConnectBarRef != null) grpConnectBarRef.BackColor = cBtn1;
+            if (grpFixesRef != null) { grpFixesRef.BackColor = cCard; ApplyTextColors(grpFixesRef, cText, cSub, cInput); }
+            if (grpFixesBarRef != null) grpFixesBarRef.BackColor = cBtn3;
+            if (lblFixesTitleRef != null) lblFixesTitleRef.ForeColor = cText;
+            if (grpTasksRef != null) { grpTasksRef.BackColor = cCard; grpTasksRef.ForeColor = cText; ApplyTextColors(grpTasksRef, cText, cSub, cInput); }
+
+            if (bottomLogPanelRef != null) bottomLogPanelRef.BackColor = cCard;
+            if (logHeaderRowRef != null) logHeaderRowRef.BackColor = cCard;
+            if (logSpacerRef != null) logSpacerRef.BackColor = cCard;
+            if (lblStatus != null) lblStatus.ForeColor = cText;
+            if (txtLog != null) { txtLog.BackColor = cLog; txtLog.ForeColor = cLogText; }
+
+            // Active pill nav styling
+            bool onPrinters = pnlTabPrinters != null && pnlTabPrinters.Visible;
+            if (btnNavPrinters != null)
+            {
+                btnNavPrinters.BackColor = onPrinters ? cBtn1 : cBg;
+                btnNavPrinters.ForeColor = onPrinters ? Color.White : cSub;
+                btnNavPrinters.FlatAppearance.BorderSize = onPrinters ? 0 : 1;
+                btnNavPrinters.FlatAppearance.BorderColor = cBorder;
+            }
+            if (btnNavReset != null)
+            {
+                btnNavReset.BackColor = !onPrinters ? cBtn1 : cBg;
+                btnNavReset.ForeColor = !onPrinters ? Color.White : cSub;
+                btnNavReset.FlatAppearance.BorderSize = !onPrinters ? 0 : 1;
+                btnNavReset.FlatAppearance.BorderColor = cBorder;
+            }
+
+            // Action buttons
+            if (btnDiscoverPrinters != null) btnDiscoverPrinters.BackColor = cBtn1;
+            if (btnConnectPrinter != null) btnConnectPrinter.BackColor = cBtn2;
+            if (btnSetDefaultPrinter != null) btnSetDefaultPrinter.BackColor = cBtn1;
+            if (btnOpenPrintersRef != null) { btnOpenPrintersRef.BackColor = cBg; btnOpenPrintersRef.ForeColor = cText; btnOpenPrintersRef.FlatAppearance.BorderColor = cBorder; }
+            if (btnFixClientPrinter != null) btnFixClientPrinter.BackColor = cBtn3;
+            if (btnFixHostPrinter != null) btnFixHostPrinter.BackColor = cBtn2;
+            if (btnRestartSpooler != null) btnRestartSpooler.BackColor = cBtn1;
+            if (btnRunSelected != null) btnRunSelected.BackColor = cBtn1;
+            if (btnClearLog != null) { btnClearLog.BackColor = cBg; btnClearLog.ForeColor = cText; btnClearLog.FlatAppearance.BorderColor = cBorder; }
+            if (chkRestart != null) chkRestart.ForeColor = index == 1 ? Color.FromArgb(235, 203, 139) : Color.FromArgb(156, 107, 59);
+        }
+
+        private void ApplyTextColors(Control container, Color cText, Color cSub, Color cInput)
+        {
+            foreach (Control c in container.Controls)
+            {
+                if (c is Label) c.ForeColor = cText;
+                else if (c is CheckBox) c.ForeColor = cText;
+                else if (c is TextBox || c is ListBox || c is NumericUpDown)
+                {
+                    c.BackColor = cInput;
+                    c.ForeColor = cText;
+                }
+            }
+        }
+
+        // =====================================================================
+        // SHARED PRINTER QUICK-CONNECT & SMB / SMB2 FIXES
+        // =====================================================================
+        private async Task DiscoverSharedPrintersAsync()
+        {
+            if (isBusy) return;
+            string host = (txtPrinterHost.Text ?? "").Trim().TrimStart('\\');
+            if (string.IsNullOrEmpty(host))
+            {
+                MessageBox.Show("Please enter a Host PC name or IP address (e.g. 192.168.1.10).", "Host Required", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            try
+            {
+                isBusy = true;
+                progressBar.Style = ProgressBarStyle.Marquee;
+                lblStatus.Text = "Discovering shared printers on \\\\" + host + "...";
+                lstPrinters.Items.Clear();
+                AppendLog(string.Format("\n--- Discovering shared printers on \\\\{0} ---\n", host), Color.FromArgb(56, 189, 248));
+
+                string user = (txtPrinterUser.Text ?? "").Trim();
+                string pass = txtPrinterPass.Text ?? "";
+                if (!string.IsNullOrEmpty(user))
+                {
+                    if (chkSaveCreds.Checked)
+                    {
+                        AppendLog(string.Format("Saving credentials for {0} (user: {1}) in Windows Credential Manager...\n", host, user), Color.FromArgb(148, 163, 184));
+                        await RunProcessSilentOutputAsync("cmdkey.exe", string.Format("/add:{0} /user:{1} /pass:{2}", host, user, pass));
+                    }
+                    await RunProcessSilentOutputAsync("net.exe", string.Format("use \\\\{0}\\IPC$ \"{1}\" /user:\"{2}\"", host, pass, user));
+                }
+
+                string output = await RunProcessCaptureAsync("net.exe", "view \\\\" + host + " /all");
+                int found = 0;
+                foreach (string rawLine in output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (rawLine.IndexOf(" Print ", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        int idx = rawLine.IndexOf(" Print ", StringComparison.OrdinalIgnoreCase);
+                        string shareName = rawLine.Substring(0, idx).Trim();
+                        if (!string.IsNullOrEmpty(shareName))
+                        {
+                            string unc = string.Format("\\\\{0}\\{1}", host, shareName);
+                            lstPrinters.Items.Add(unc);
+                            found++;
+                        }
+                    }
+                }
+
+                if (found > 0)
+                {
+                    lstPrinters.SelectedIndex = 0;
+                    AppendLog(string.Format("Found {0} shared printer(s) on \\\\{1}.\n", found, host), Color.FromArgb(74, 222, 128));
+                    lblStatus.Text = string.Format("Found {0} shared printer(s). Click 'Connect Selected Printer'.", found);
+                }
+                else
+                {
+                    AppendLog("No shared printers returned by 'net view'. Raw output:\n" + output + "\n", Color.FromArgb(250, 204, 21));
+                    AppendLog("Tip: If you see Access Denied / System Error 5 or 53, click 'Fix Client PC + SMB/SMB2 Sharing' first.\n", Color.FromArgb(56, 189, 248));
+                    lblStatus.Text = "No shared printers found (check SMB/SMB2 fixes or credentials).";
+                }
+            }
+            catch (Exception ex)
+            {
+                AppendLog("[Error] " + ex.Message + "\n", Color.FromArgb(248, 113, 113));
+            }
+            finally
+            {
+                progressBar.Style = ProgressBarStyle.Continuous;
+                progressBar.Value = 100;
+                isBusy = false;
+            }
+        }
+
+        private async Task ConnectSelectedPrinterAsync(bool setDefault)
+        {
+            if (isBusy) return;
+            string unc = (txtManualShare.Text ?? "").Trim();
+            if (string.IsNullOrEmpty(unc) && lstPrinters.SelectedItem != null)
+                unc = lstPrinters.SelectedItem.ToString();
+
+            if (string.IsNullOrEmpty(unc) || !unc.StartsWith(@"\\"))
+            {
+                MessageBox.Show("Please select a discovered printer or enter a valid UNC path (e.g. \\\\192.168.1.10\\HPPrinter).", "Printer Path Required", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            try
+            {
+                isBusy = true;
+                progressBar.Style = ProgressBarStyle.Marquee;
+                lblStatus.Text = "Connecting to " + unc + "...";
+                AppendLog("\n--- Connecting Shared Printer: " + unc + " ---\n", Color.FromArgb(56, 189, 248));
+
+                CommandResult res = await RunCommandAsync("rundll32.exe", string.Format("printui.dll,PrintUIEntry /in /n \"{0}\"", unc));
+                int code = res != null ? res.ExitCode : -1;
+                if (code == 0)
+                {
+                    AppendLog("Connected printer successfully: " + unc + "\n", Color.FromArgb(74, 222, 128));
+                    if (setDefault)
+                    {
+                        await RunCommandAsync("rundll32.exe", string.Format("printui.dll,PrintUIEntry /y /n \"{0}\"", unc));
+                        AppendLog("Set as default printer: " + unc + "\n", Color.FromArgb(74, 222, 128));
+                    }
+                    lblStatus.Text = "Connected: " + unc;
+                }
+                else
+                {
+                    AppendLog(string.Format("Connection returned exit code {0}. Try clicking 'Fix Client PC + SMB/SMB2 Sharing' first.\n", code), Color.FromArgb(250, 204, 21));
+                    lblStatus.Text = "Printer connection failed (try SMB/SMB2 & Client Fix).";
+                }
+            }
+            catch (Exception ex)
+            {
+                AppendLog("[Error] " + ex.Message + "\n", Color.FromArgb(248, 113, 113));
+            }
+            finally
+            {
+                progressBar.Style = ProgressBarStyle.Continuous;
+                progressBar.Value = 100;
+                isBusy = false;
+            }
+        }
+
+        private async Task FixClientPrinterAndSmbAsync()
+        {
+            if (isBusy) return;
+            try
+            {
+                isBusy = true;
+                progressBar.Style = ProgressBarStyle.Marquee;
+                lblStatus.Text = "Applying Client Printer & SMB/SMB2 sharing fixes...";
+                AppendLog("\n=== Applying Client Printer (0x11b/0x709/0xbcb) & SMB / SMB2 Sharing Fixes ===\n", Color.FromArgb(167, 139, 250));
+
+                // 1. PointAndPrint & RPC Named Pipes (Windows 10/11 0x0000011b / 0x00000709 / 0x00000bcb)
+                SetRegDword(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows NT\Printers\PointAndPrint", "RestrictDriverInstallationToAdministrators", 0);
+                SetRegDword(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC", "RpcUseNamedPipeProtocol", 1);
+                SetRegDword(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC", "RpcProtocols", 7);
+                SetRegDword(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Print", "RpcAuthnLevelPrivacyEnabled", 0);
+
+                // 2. SMB / SMB2 Client & Guest Logon Fixes (Windows 11 24H2+ sharing issues)
+                SetRegDword(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Policies\Microsoft\Windows\LanmanWorkstation", "AllowInsecureGuestAuth", 1);
+                SetRegDword(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters", "AllowInsecureGuestAuth", 1);
+                SetRegDword(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters", "RequireSecuritySignature", 0);
+                SetRegDword(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters", "EnableSecuritySignature", 0);
+                SetRegDword(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters", "SMB2", 1);
+
+                await RunCommandAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"Set-SmbClientConfiguration -EnableInsecureGuestLogons $true -RequireSecuritySignature $false -Force -ErrorAction SilentlyContinue; Set-SmbServerConfiguration -EnableSMB2Protocol $true -Force -ErrorAction SilentlyContinue\"");
+
+                // 3. Firewall rules & Network Discovery services
+                await RunCommandAsync("netsh.exe", "advfirewall firewall set rule group=\"File and Printer Sharing\" new enable=Yes");
+                await RunCommandAsync("netsh.exe", "advfirewall firewall set rule group=\"Network Discovery\" new enable=Yes");
+                foreach (string svc in new[] { "FDResPub", "fdPHost", "SSDPSRV", "upnphost", "LanmanWorkstation", "LanmanServer" })
+                {
+                    await RunProcessSilentOutputAsync("sc.exe", "config " + svc + " start= auto");
+                    await RunProcessSilentOutputAsync("sc.exe", "start " + svc);
+                }
+
+                // 4. Restart Print Spooler
+                await RunCommandAsync("net.exe", "stop spooler");
+                await RunCommandAsync("net.exe", "start spooler");
+
+                AppendLog("[OK] Client Printer & SMB/SMB2 sharing fixes applied successfully.\n", Color.FromArgb(74, 222, 128));
+                lblStatus.Text = "Client Printer & SMB/SMB2 fixes complete.";
+            }
+            catch (Exception ex)
+            {
+                AppendLog("[Error] " + ex.Message + "\n", Color.FromArgb(248, 113, 113));
+            }
+            finally
+            {
+                progressBar.Style = ProgressBarStyle.Continuous;
+                progressBar.Value = 100;
+                isBusy = false;
+            }
+        }
+
+        private async Task FixHostPrinterSharingAsync()
+        {
+            if (isBusy) return;
+            try
+            {
+                isBusy = true;
+                progressBar.Style = ProgressBarStyle.Marquee;
+                lblStatus.Text = "Applying Host / Server Printer & SMB2 sharing fixes...";
+                AppendLog("\n=== Applying Host / Server PC Printer & SMB2 Sharing Fixes ===\n", Color.FromArgb(45, 212, 191));
+
+                SetRegDword(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Print", "RpcAuthnLevelPrivacyEnabled", 0);
+                SetRegDword(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters", "SMB2", 1);
+                SetRegDword(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters", "RequireSecuritySignature", 0);
+                await RunCommandAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"Set-SmbServerConfiguration -EnableSMB2Protocol $true -RequireSecuritySignature $false -Force -ErrorAction SilentlyContinue\"");
+                await RunCommandAsync("netsh.exe", "advfirewall firewall set rule group=\"File and Printer Sharing\" new enable=Yes");
+                await RunCommandAsync("netsh.exe", "advfirewall firewall set rule group=\"Network Discovery\" new enable=Yes");
+                foreach (string svc in new[] { "FDResPub", "fdPHost", "SSDPSRV", "upnphost", "LanmanWorkstation", "LanmanServer" })
+                {
+                    await RunProcessSilentOutputAsync("sc.exe", "config " + svc + " start= auto");
+                    await RunProcessSilentOutputAsync("sc.exe", "start " + svc);
+                }
+                await RunCommandAsync("net.exe", "stop spooler");
+                await RunCommandAsync("net.exe", "start spooler");
+
+                AppendLog("[OK] Host / Server Printer & SMB2 sharing fixes applied successfully.\n", Color.FromArgb(74, 222, 128));
+                lblStatus.Text = "Host / Server Printer & SMB2 fixes complete.";
+            }
+            catch (Exception ex)
+            {
+                AppendLog("[Error] " + ex.Message + "\n", Color.FromArgb(248, 113, 113));
+            }
+            finally
+            {
+                progressBar.Style = ProgressBarStyle.Continuous;
+                progressBar.Value = 100;
+                isBusy = false;
+            }
+        }
+
+        private async Task RestartSpoolerAndClearQueueAsync()
+        {
+            if (isBusy) return;
+            try
+            {
+                isBusy = true;
+                progressBar.Style = ProgressBarStyle.Marquee;
+                lblStatus.Text = "Restarting Print Spooler & clearing stuck print queue...";
+                AppendLog("\n=== Restarting Print Spooler & Clearing Queue ===\n", Color.FromArgb(250, 204, 21));
+
+                await RunCommandAsync("net.exe", "stop spooler");
+                string spoolDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"spool\PRINTERS");
+                if (Directory.Exists(spoolDir))
+                {
+                    foreach (string f in Directory.GetFiles(spoolDir))
+                    {
+                        try { File.Delete(f); } catch { }
+                    }
+                    AppendLog("Cleared stuck print jobs in " + spoolDir + "\n", Color.FromArgb(148, 163, 184));
+                }
+                await RunCommandAsync("net.exe", "start spooler");
+                AppendLog("[OK] Print Spooler restarted cleanly.\n", Color.FromArgb(74, 222, 128));
+                lblStatus.Text = "Print Spooler restarted and queue cleared.";
+            }
+            catch (Exception ex)
+            {
+                AppendLog("[Error] " + ex.Message + "\n", Color.FromArgb(248, 113, 113));
+            }
+            finally
+            {
+                progressBar.Style = ProgressBarStyle.Continuous;
+                progressBar.Value = 100;
+                isBusy = false;
+            }
+        }
+
+        private void SetRegDword(RegistryKey root, string subKeyPath, string name, int value)
+        {
+            try
+            {
+                using (RegistryKey key = root.CreateSubKey(subKeyPath))
+                {
+                    if (key != null)
+                    {
+                        key.SetValue(name, value, RegistryValueKind.DWord);
+                        AppendLog(string.Format("Registry set: {0}\\{1} = {2}\n", subKeyPath, name, value), Color.FromArgb(148, 163, 184));
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                AppendLog(string.Format("[Registry Warning] {0}\\{1}: {2}\n", subKeyPath, name, ex.Message), Color.FromArgb(251, 191, 36));
+            }
+        }
+
+        private Task<int> RunProcessSilentOutputAsync(string fileName, string arguments)
+        {
+            return Task.Run(() =>
+            {
+                try
+                {
+                    ProcessStartInfo psi = new ProcessStartInfo
+                    {
+                        FileName = fileName,
+                        Arguments = arguments,
+                        UseShellExecute = false,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                        CreateNoWindow = true
+                    };
+                    using (Process p = Process.Start(psi))
+                    {
+                        if (p == null) return -1;
+                        p.WaitForExit(30000);
+                        return p.HasExited ? p.ExitCode : -1;
+                    }
+                }
+                catch { return -1; }
+            });
+        }
+
+        private Task<string> RunProcessCaptureAsync(string fileName, string arguments)
+        {
+            return Task.Run(() =>
+            {
+                try
+                {
+                    ProcessStartInfo psi = new ProcessStartInfo
+                    {
+                        FileName = fileName,
+                        Arguments = arguments,
+                        UseShellExecute = false,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                        CreateNoWindow = true
+                    };
+                    using (Process p = Process.Start(psi))
+                    {
+                        if (p == null) return "";
+                        string stdout = p.StandardOutput.ReadToEnd();
+                        string stderr = p.StandardError.ReadToEnd();
+                        p.WaitForExit(30000);
+                        return stdout + "\n" + stderr;
+                    }
+                }
+                catch (Exception ex) { return ex.Message; }
+            });
         }
 
         private CheckBox CreateTaskCheckBox(string text, Point location, bool isChecked)
@@ -341,8 +1204,8 @@ namespace NetworkResetUtility
                 Checked = isChecked,
                 AutoSize = true,
                 Location = location,
-                ForeColor = Color.FromArgb(241, 245, 249),
-                Font = new Font("Segoe UI", 9.75f, FontStyle.Regular)
+                ForeColor = Color.FromArgb(15, 23, 42),
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Regular)
             };
         }
 

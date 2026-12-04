@@ -1,5 +1,6 @@
 $ErrorActionPreference = "Stop"
-$OutDir = "c:\Users\K\Desktop\Work2\MediaFireSite\SystemToolkit"
+$OutDir = $PSScriptRoot
+$RootDir = Split-Path -Parent $OutDir
 Add-Type -AssemblyName System.Drawing
 
 function New-ToolkitIconFile([string]$IconPath) {
@@ -108,5 +109,9 @@ $ExePath = Join-Path $OutDir "SystemToolkit.exe"
     "/r:System.dll,System.Core.dll,System.Drawing.dll,System.Windows.Forms.dll" `
     "$CsPath"
 
-Copy-Item $ExePath "c:\Users\K\Desktop\Work2\MediaFireSite\SystemToolkit.exe" -Force
+if ($LASTEXITCODE -ne 0) {
+    throw "csc.exe failed with exit code $LASTEXITCODE"
+}
+
+Copy-Item $ExePath (Join-Path $RootDir "SystemToolkit.exe") -Force
 Write-Host "Build succeeded: $ExePath"
