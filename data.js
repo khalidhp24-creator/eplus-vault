@@ -6793,6 +6793,406 @@ window.SITE_CONFIG = {
       "mirrors": [],
       "password": "",
       "checksum": "9035106ee0e3aa4a4b82f57be94f2a0a285b85c9aa0bb856b3461ad8d7222ff5"
-    }
+    },
+{
+    "id":  "mf-ap4yzi4c7fmo5zw",
+    "name":  "B2B",
+    "filename":  "B2B.doc",
+    "description":  "Arabic user guide \u0026 documentation from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "User Guide",
+    "size":  "1.84 MB",
+    "url":  "https://www.mediafire.com/file_premium/ap4yzi4c7fmo5zw/B2B.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-14x8wi6du3aupvn",
+    "name":  "CODE dxxx",
+    "filename":  "CODE dxxx.txt",
+    "description":  "New file synced from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "Utility",
+    "size":  "104 B",
+    "url":  "https://www.mediafire.com/file_premium/14x8wi6du3aupvn/CODE_dxxx.txt/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-0d28c7252g1jsrh",
+    "name":  "en_sql_server_2008_r2_enterprise_x86_x64",
+    "filename":  "en_sql_server_2008_r2_enterprise_x86_x64.iso",
+    "description":  "New file synced from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "SQL ISO",
+    "size":  "1.43 GB",
+    "url":  "https://www.mediafire.com/file_premium/0d28c7252g1jsrh/en_sql_server_2008_r2_enterprise_x86_x64.iso/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-b1mrs0wktf6qzd9",
+    "name":  "fdm_x64_setup",
+    "filename":  "fdm_x64_setup.exe",
+    "description":  "New file synced from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "Utility",
+    "size":  "49.73 MB",
+    "url":  "https://www.mediafire.com/file_premium/b1mrs0wktf6qzd9/fdm_x64_setup.exe/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-pqu9m9th4vlim1e",
+    "name":  "PrinterShareFixer",
+    "filename":  "PrinterShareFixer.exe",
+    "description":  "New file synced from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "Utility",
+    "size":  "83.0 KB",
+    "url":  "https://www.mediafire.com/file_premium/pqu9m9th4vlim1e/PrinterShareFixer.exe/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-cgfikpvgudy5kim",
+    "name":  "إطار \u0026 مساعدة",
+    "filename":  "إطار \u0026 مساعدة.doc",
+    "description":  "Arabic user guide \u0026 documentation from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "User Guide",
+    "size":  "451.5 KB",
+    "url":  "https://www.mediafire.com/file_premium/cgfikpvgudy5kim/%25D8%25A5%25D8%25B7%25D8%25A7%25D8%25B1_%2526_%25D9%2585%25D8%25B3%25D8%25A7%25D8%25B9%25D8%25AF%25D8%25A9.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-jzwb9gpxesybtkd",
+    "name":  "الموردين",
+    "filename":  "الموردين.doc",
+    "description":  "Arabic user guide \u0026 documentation from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "User Guide",
+    "size":  "1.58 MB",
+    "url":  "https://www.mediafire.com/file_premium/jzwb9gpxesybtkd/%25D8%25A7%25D9%2584%25D9%2585%25D9%2588%25D8%25B1%25D8%25AF%25D9%258A%25D9%2586.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-5ecjsicumwokz6y",
+    "name":  "المبيعات",
+    "filename":  "المبيعات.doc",
+    "description":  "Arabic user guide \u0026 documentation from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "User Guide",
+    "size":  "2.11 MB",
+    "url":  "https://www.mediafire.com/file_premium/5ecjsicumwokz6y/%25D8%25A7%25D9%2584%25D9%2585%25D8%25A8%25D9%258A%25D8%25B9%25D8%25A7%25D8%25AA.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-0gyevjw9ox2hwnd",
+    "name":  "المخازن",
+    "filename":  "المخازن.doc",
+    "description":  "Arabic user guide \u0026 documentation from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "User Guide",
+    "size":  "8.61 MB",
+    "url":  "https://www.mediafire.com/file_premium/0gyevjw9ox2hwnd/%25D8%25A7%25D9%2584%25D9%2585%25D8%25AE%25D8%25A7%25D8%25B2%25D9%2586.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-ygilr87567cee6g",
+    "name":  "المشتريات",
+    "filename":  "المشتريات.doc",
+    "description":  "Arabic user guide \u0026 documentation from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "User Guide",
+    "size":  "2.04 MB",
+    "url":  "https://www.mediafire.com/file_premium/ygilr87567cee6g/%25D8%25A7%25D9%2584%25D9%2585%25D8%25B4%25D8%25AA%25D8%25B1%25D9%258A%25D8%25A7%25D8%25AA.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-f59ucg1n5ikd8to",
+    "name":  "العملاء",
+    "filename":  "العملاء.doc",
+    "description":  "Arabic user guide \u0026 documentation from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "User Guide",
+    "size":  "1.61 MB",
+    "url":  "https://www.mediafire.com/file_premium/f59ucg1n5ikd8to/%25D8%25A7%25D9%2584%25D8%25B9%25D9%2585%25D9%2584%25D8%25A7%25D8%25A1.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-q4x5cv0qeyhubdj",
+    "name":  "بيانات عامة",
+    "filename":  "بيانات عامة.doc",
+    "description":  "Arabic user guide \u0026 documentation from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "User Guide",
+    "size":  "2.38 MB",
+    "url":  "https://www.mediafire.com/file_premium/q4x5cv0qeyhubdj/%25D8%25A8%25D9%258A%25D8%25A7%25D9%2586%25D8%25A7%25D8%25AA_%25D8%25B9%25D8%25A7%25D9%2585%25D8%25A9.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-96vx5tujas5gyix",
+    "name":  "شئون عاملين",
+    "filename":  "شئون عاملين.doc",
+    "description":  "Arabic user guide \u0026 documentation from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "User Guide",
+    "size":  "1.55 MB",
+    "url":  "https://www.mediafire.com/file_premium/96vx5tujas5gyix/%25D8%25B4%25D8%25A6%25D9%2588%25D9%2586_%25D8%25B9%25D8%25A7%25D9%2585%25D9%2584%25D9%258A%25D9%2586.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-htc38n01srrs180",
+    "name":  "شاشـة الأصنــاف",
+    "filename":  "شاشـة الأصنــاف.doc",
+    "description":  "Arabic user guide \u0026 documentation from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "User Guide",
+    "size":  "1,018.0 KB",
+    "url":  "https://www.mediafire.com/file_premium/htc38n01srrs180/%25D8%25B4%25D8%25A7%25D8%25B4%25D9%2580%25D8%25A9_%25D8%25A7%25D9%2584%25D8%25A3%25D8%25B5%25D9%2586%25D9%2580%25D9%2580%25D8%25A7%25D9%2581.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-j6z8dvy3x7nsk89",
+    "name":  "شاشة فواتير البيع المعلقه",
+    "filename":  "شاشة فواتير البيع المعلقه.doc",
+    "description":  "Arabic user guide \u0026 documentation from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "User Guide",
+    "size":  "232.5 KB",
+    "url":  "https://www.mediafire.com/file_premium/j6z8dvy3x7nsk89/%25D8%25B4%25D8%25A7%25D8%25B4%25D8%25A9_%25D9%2581%25D9%2588%25D8%25A7%25D8%25AA%25D9%258A%25D8%25B1_%25D8%25A7%25D9%2584%25D8%25A8%25D9%258A%25D8%25B9_%25D8%25A7%25D9%2584%25D9%2585%25D8%25B9%25D9%2584%25D9%2582%25D9%2587.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-1dg81fzlrnkeid6",
+    "name":  "شاشة مرتجع البيع العام",
+    "filename":  "شاشة مرتجع البيع العام.doc",
+    "description":  "Arabic user guide \u0026 documentation from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "User Guide",
+    "size":  "427.5 KB",
+    "url":  "https://www.mediafire.com/file_premium/1dg81fzlrnkeid6/%25D8%25B4%25D8%25A7%25D8%25B4%25D8%25A9_%25D9%2585%25D8%25B1%25D8%25AA%25D8%25AC%25D8%25B9_%25D8%25A7%25D9%2584%25D8%25A8%25D9%258A%25D8%25B9_%25D8%25A7%25D9%2584%25D8%25B9%25D8%25A7%25D9%2585.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-r8n6zgdgyzfbvj6",
+    "name":  "شاشة مرتجع البيع",
+    "filename":  "شاشة مرتجع البيع.doc",
+    "description":  "Arabic user guide \u0026 documentation from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "User Guide",
+    "size":  "396.5 KB",
+    "url":  "https://www.mediafire.com/file_premium/r8n6zgdgyzfbvj6/%25D8%25B4%25D8%25A7%25D8%25B4%25D8%25A9_%25D9%2585%25D8%25B1%25D8%25AA%25D8%25AC%25D8%25B9_%25D8%25A7%25D9%2584%25D8%25A8%25D9%258A%25D8%25B9.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-v2p5cdjlrbipoik",
+    "name":  "شاشة مرتجع الشراء العام",
+    "filename":  "شاشة مرتجع الشراء العام.doc",
+    "description":  "Arabic user guide \u0026 documentation from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "User Guide",
+    "size":  "437.5 KB",
+    "url":  "https://www.mediafire.com/file_premium/v2p5cdjlrbipoik/%25D8%25B4%25D8%25A7%25D8%25B4%25D8%25A9_%25D9%2585%25D8%25B1%25D8%25AA%25D8%25AC%25D8%25B9_%25D8%25A7%25D9%2584%25D8%25B4%25D8%25B1%25D8%25A7%25D8%25A1_%25D8%25A7%25D9%2584%25D8%25B9%25D8%25A7%25D9%2585.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-xcdx2p0y9qoc38j",
+    "name":  "شاشة مرتجع الشراء على فاتوره",
+    "filename":  "شاشة مرتجع الشراء على فاتوره.doc",
+    "description":  "Arabic user guide \u0026 documentation from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "User Guide",
+    "size":  "328.5 KB",
+    "url":  "https://www.mediafire.com/file_premium/xcdx2p0y9qoc38j/%25D8%25B4%25D8%25A7%25D8%25B4%25D8%25A9_%25D9%2585%25D8%25B1%25D8%25AA%25D8%25AC%25D8%25B9_%25D8%25A7%25D9%2584%25D8%25B4%25D8%25B1%25D8%25A7%25D8%25A1_%25D8%25B9%25D9%2584%25D9%2589_%25D9%2581%25D8%25A7%25D8%25AA%25D9%2588%25D8%25B1%25D9%2587.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-gehelcrjwv2c0qb",
+    "name":  "شاشة المبيعات",
+    "filename":  "شاشة المبيعات.doc",
+    "description":  "Arabic user guide \u0026 documentation from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "User Guide",
+    "size":  "950.0 KB",
+    "url":  "https://www.mediafire.com/file_premium/gehelcrjwv2c0qb/%25D8%25B4%25D8%25A7%25D8%25B4%25D8%25A9_%25D8%25A7%25D9%2584%25D9%2585%25D8%25A8%25D9%258A%25D8%25B9%25D8%25A7%25D8%25AA.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-fwumqhjvp7al9vu",
+    "name":  "شاشة المشتريات",
+    "filename":  "شاشة المشتريات.doc",
+    "description":  "Arabic user guide \u0026 documentation from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "User Guide",
+    "size":  "808.5 KB",
+    "url":  "https://www.mediafire.com/file_premium/fwumqhjvp7al9vu/%25D8%25B4%25D8%25A7%25D8%25B4%25D8%25A9_%25D8%25A7%25D9%2584%25D9%2585%25D8%25B4%25D8%25AA%25D8%25B1%25D9%258A%25D8%25A7%25D8%25AA.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-64zivhu0wmvjyh2",
+    "name":  "شاشة العملاء",
+    "filename":  "شاشة العملاء.doc",
+    "description":  "Arabic user guide \u0026 documentation from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "User Guide",
+    "size":  "912.5 KB",
+    "url":  "https://www.mediafire.com/file_premium/64zivhu0wmvjyh2/%25D8%25B4%25D8%25A7%25D8%25B4%25D8%25A9_%25D8%25A7%25D9%2584%25D8%25B9%25D9%2585%25D9%2584%25D8%25A7%25D8%25A1.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-pl0t1elxsgdqfpc",
+    "name":  "شاشة تسليم الدرج",
+    "filename":  "شاشة تسليم الدرج.doc",
+    "description":  "Arabic user guide \u0026 documentation from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "User Guide",
+    "size":  "162.5 KB",
+    "url":  "https://www.mediafire.com/file_premium/pl0t1elxsgdqfpc/%25D8%25B4%25D8%25A7%25D8%25B4%25D8%25A9_%25D8%25AA%25D8%25B3%25D9%2584%25D9%258A%25D9%2585_%25D8%25A7%25D9%2584%25D8%25AF%25D8%25B1%25D8%25AC.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-0nqimw604ti3nq4",
+    "name":  "شاشة تسوية الكميات",
+    "filename":  "شاشة تسوية الكميات.doc",
+    "description":  "Arabic user guide \u0026 documentation from MediaFire (#EPLUS/OTHER).",
+    "category":  "other-tools",
+    "tag":  "User Guide",
+    "size":  "583.5 KB",
+    "url":  "https://www.mediafire.com/file_premium/0nqimw604ti3nq4/%25D8%25B4%25D8%25A7%25D8%25B4%25D8%25A9_%25D8%25AA%25D8%25B3%25D9%2588%25D9%258A%25D8%25A9_%25D8%25A7%25D9%2584%25D9%2583%25D9%2585%25D9%258A%25D8%25A7%25D8%25AA.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-81qchjzwo7qmdxg",
+    "name":  "eplus 13.0.119",
+    "filename":  "eplus 13.0.119.7z",
+    "description":  "New file synced from MediaFire (#EPLUS/ver.rar).",
+    "category":  "eplus-db",
+    "tag":  "EPLUS Release",
+    "size":  "36.64 MB",
+    "url":  "https://www.mediafire.com/file_premium/81qchjzwo7qmdxg/eplus_13.0.119.7z/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+}
   ]
 };

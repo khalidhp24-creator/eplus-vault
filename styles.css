@@ -1,78 +1,78 @@
 /* ============================================================================
-   #EPLUS DIRECTORY — VERCEL / LINEAR / RAYCAST MINIMALIST DESIGN SYSTEM
+   #EPLUS DIRECTORY — EMERALD VAULT EDITION (MAJOR UPDATE THEME)
    ============================================================================ */
 
 :root,
 [data-theme="light"] {
-  --bg-page: #fafafa;
-  --bg-subtle: #f4f4f5;
+  --bg-page: #f3f7f5;
+  --bg-subtle: #e9f1ed;
   --bg-card: #ffffff;
-  --bg-card-hover: #fcfcfd;
-  --bg-elevated: #f4f4f5;
-  --bg-header: rgba(250, 250, 250, 0.86);
+  --bg-card-hover: #f7fbf9;
+  --bg-elevated: #e6f0ec;
+  --bg-header: rgba(243, 247, 245, 0.88);
 
-  --text-primary: #09090b;
-  --text-secondary: #52525b;
-  --text-muted: #71717a;
+  --text-primary: #0c1f1c;
+  --text-secondary: #3b5853;
+  --text-muted: #64827c;
 
-  --border-subtle: #e4e4e7;
-  --border-default: #e4e4e7;
-  --border-hover: #a1a1aa;
+  --border-subtle: #dce9e3;
+  --border-default: #cde0d7;
+  --border-hover: #0f766e;
 
-  --accent-bg: #18181b;
-  --accent-text: #fafafa;
-  --accent-hover: #27272a;
+  --accent-bg: #0f766e;
+  --accent-text: #f0fdfa;
+  --accent-hover: #115e59;
 
-  --badge-bg: #f4f4f5;
-  --badge-border: #e4e4e7;
-  --badge-text: #3f3f46;
+  --badge-bg: #e6f4f1;
+  --badge-border: #b8dfd7;
+  --badge-text: #0f5f58;
 
-  --pw-bg: rgba(217, 119, 6, 0.08);
-  --pw-border: rgba(217, 119, 6, 0.25);
+  --pw-bg: rgba(217, 119, 6, 0.09);
+  --pw-border: rgba(217, 119, 6, 0.28);
   --pw-text: #b45309;
 
-  --folder-accent: #0284c7;
-  --folder-bg: rgba(2, 132, 199, 0.07);
-  --folder-border: rgba(2, 132, 199, 0.2);
+  --folder-accent: #0f766e;
+  --folder-bg: rgba(15, 118, 110, 0.08);
+  --folder-border: rgba(15, 118, 110, 0.24);
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-hover: 0 6px 20px -4px rgba(0, 0, 0, 0.08);
+  --shadow-card: 0 2px 6px rgba(12, 31, 28, 0.05);
+  --shadow-hover: 0 10px 26px -6px rgba(15, 118, 110, 0.16);
 }
 
 [data-theme="dark"] {
-  --bg-page: #09090b;
-  --bg-subtle: #111114;
-  --bg-card: #121215;
-  --bg-card-hover: #17171b;
-  --bg-elevated: #1c1c21;
-  --bg-header: rgba(9, 9, 11, 0.82);
+  --bg-page: #061110;
+  --bg-subtle: #091816;
+  --bg-card: #0c1e1c;
+  --bg-card-hover: #102724;
+  --bg-elevated: #132e2a;
+  --bg-header: rgba(6, 17, 16, 0.85);
 
-  --text-primary: #fafafa;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
+  --text-primary: #ecfdf5;
+  --text-secondary: #99bfb8;
+  --text-muted: #638c85;
 
-  --border-subtle: #1f1f23;
-  --border-default: #27272a;
-  --border-hover: #3f3f46;
+  --border-subtle: #142c29;
+  --border-default: #1c3b36;
+  --border-hover: #2dd4bf;
 
-  --accent-bg: #fafafa;
-  --accent-text: #09090b;
-  --accent-hover: #e4e4e7;
+  --accent-bg: #14b8a6;
+  --accent-text: #042f2e;
+  --accent-hover: #2dd4bf;
 
-  --badge-bg: #18181b;
-  --badge-border: #27272a;
-  --badge-text: #d4d4d8;
+  --badge-bg: #0f2926;
+  --badge-border: #1d443e;
+  --badge-text: #5eead4;
 
-  --pw-bg: rgba(245, 158, 11, 0.1);
-  --pw-border: rgba(245, 158, 11, 0.28);
+  --pw-bg: rgba(245, 158, 11, 0.12);
+  --pw-border: rgba(245, 158, 11, 0.32);
   --pw-text: #fbbf24;
 
-  --folder-accent: #38bdf8;
-  --folder-bg: rgba(56, 189, 248, 0.08);
-  --folder-border: rgba(56, 189, 248, 0.22);
+  --folder-accent: #2dd4bf;
+  --folder-bg: rgba(45, 212, 191, 0.1);
+  --folder-border: rgba(45, 212, 191, 0.26);
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --shadow-hover: 0 8px 24px -4px rgba(0, 0, 0, 0.55);
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.5);
+  --shadow-hover: 0 12px 28px -6px rgba(20, 184, 166, 0.22);
 }
 
 /* ============================================================================
