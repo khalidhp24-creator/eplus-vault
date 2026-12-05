@@ -426,34 +426,6 @@ window.SITE_CONFIG = {
       "checksum": ""
     },
     {
-      "id": "eplus-admin-3-30-pw1",
-      "name": "e-Plus Admin Support v3.30 (PW: 1)",
-      "filename": "e-Plus_Admin3.30_pw_1.zip",
-      "description": "Latest e-Plus Admin Support utility v3.30 (ZIP Archive, Password: 1) for database administration, maintenance, and support.",
-      "category": "eplus-db",
-      "tag": "Admin Tool",
-      "size": "1.77 MB",
-      "url": "downloads/e-Plus_Admin3.30_pw_1.zip",
-      "urlLabel": "Direct Download",
-      "mirrors": [],
-      "password": "1",
-      "checksum": "abe1a57fc1330970ce805708e432c917f82815771e0fc570972a3b4e571ce26d"
-    },
-    {
-      "id": "eplus-replication-14-7-46",
-      "name": "ePlus Replication 14.7.46",
-      "filename": "ePlus_Replication14.7.46.rar",
-      "description": "Latest ePlus Replication synchronization package v14.7.46 (RAR Archive) for multi-branch pharmacy database sync.",
-      "category": "eplus-db",
-      "tag": "Replication",
-      "size": "744 KB",
-      "url": "downloads/ePlus_Replication14.7.46.rar",
-      "urlLabel": "Direct Download",
-      "mirrors": [],
-      "password": "",
-      "checksum": "563d0d342549bb9c40c8a131c30d23825b1e6fb7ac7cfd7a59a9f65b4498a988"
-    },
-    {
       "id": "eplus-admin-3-30",
       "name": "e-Plus Admin Support v3.30",
       "filename": "e-Plus Admin3.30.rar",
