@@ -13,11 +13,17 @@
     return;
   }
 
-  // Supabase Live Catalog Sync Endpoint (Public Read-Only Anon Key)
+  // Supabase Live Catalog Sync & Disabled Links Endpoints (Public Read-Only Anon Key)
   const SUPABASE_CATALOG_URL =
     "https://urdyjiatqzdvkjwiruop.supabase.co/rest/v1/eplus_vault_config?id=eq.main&select=payload";
+  const SUPABASE_DISABLED_URL =
+    "https://urdyjiatqzdvkjwiruop.supabase.co/rest/v1/eplus_vault_config?id=eq.disabled_links&select=payload";
+  const SUPABASE_SAVE_DISABLED_RPC =
+    "https://urdyjiatqzdvkjwiruop.supabase.co/rest/v1/rpc/save_eplus_disabled_links";
   const SUPABASE_ANON_KEY =
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyZHlqaWF0cXpkdmtqd2lydW9wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg1ODM1OTAsImV4cCI6MjEwNDE1OTU5MH0.Agbn6e-iyygekRCHhqDklHnt_svgePv5pnAwQEOb0dA";
+  const DISABLED_STORAGE_KEY = "eplus_disabled_links_v1";
+  const ADMIN_PASS_SESSION_KEY = "eplus_admin_pass_session";
 
   // State
   let activeCategory = "all";
@@ -26,6 +32,20 @@
   let currentTheme = localStorage.getItem("eplus_theme_v2") || config.site.defaultTheme || "light";
   let currentLang = localStorage.getItem("eplus_lang_v1") || "en";
   let toastTimeout = null;
+  let disabledFiles = new Set();
+  let disabledPermanent = new Set();
+  let pendingOpenControlPanel = false;
+  let cpSearchQuery = "";
+  let cpFilter = "all";
+  let cpCategory = "all";
+  let cpSaveTimer = null;
+  let cpSyncState = "synced";
+  let sizeFilterOp = ">";
+  let sizeFilterValue = "";
+  let sizeFilterUnit = "MB";
+  let cpSizeFilterOp = ">";
+  let cpSizeFilterValue = "";
+  let cpSizeFilterUnit = "MB";
 
   // Bilingual UI Dictionary (en / ar)
   const I18N = {
@@ -98,6 +118,52 @@
       themeToDark: "Switch to dark mode",
       catScrollLeft: "Scroll left",
       catScrollRight: "Scroll right",
+      controlPanelBtn: "Control Panel",
+      controlPanelTitle: "Open Link Control Panel (Enable / Disable Links)",
+      cpTitle: "Link Control Panel",
+      cpSubtitle: "Search and enable or disable download links across the site.",
+      cpStatTotal: (n) => `${n} Total`,
+      cpStatActive: (n) => `${n} Active`,
+      cpStatDisabled: (n) => `${n} Disabled`,
+      cpSyncSynced: "Cloud Synced",
+      cpSyncSaving: "Syncing...",
+      cpSyncLocal: "Local Only (Unlock to Sync)",
+      cpSyncError: "Sync Error",
+      cpUnlockBannerText: "Enter admin passcode to sync disabled link changes globally to the cloud:",
+      cpUnlockPlaceholder: "Admin passcode",
+      cpUnlockBtn: "Unlock Cloud Sync",
+      cpUnlockSuccess: "Cloud sync unlocked and synced!",
+      cpUnlockInvalid: "Invalid passcode — cloud sync not unlocked.",
+      cpSearchPlaceholder: "Search links by name, filename, category, or URL...",
+      cpFilterAll: "All",
+      cpFilterPerm: "Permanent",
+      cpFilterCatalog: "Catalog",
+      cpFilterActive: "Active",
+      cpFilterDisabled: "Disabled",
+      cpAllCategories: "All Categories",
+      cpDisableShown: "Disable Shown",
+      cpEnableShown: "Enable Shown",
+      cpEnableAll: "Enable All",
+      cpSyncNow: "Sync to Cloud",
+      cpDone: "Done",
+      cpKindPerm: "Permanent",
+      cpKindCatalog: "Catalog",
+      cpBadgeDisabled: "Disabled",
+      cpBadgeActive: "Active",
+      cpToggleTitle: (enabled) => (enabled ? "Click to disable this link" : "Click to enable this link"),
+      cpEmpty: "No links match your current search or filter.",
+      cpFooterSummary: (shown, total) => `Showing ${shown} of ${total} links`,
+      cpLinkDisabledToast: (name) => `Disabled "${name}"`,
+      cpLinkEnabledToast: (name) => `Enabled "${name}"`,
+      cpBulkDisabledToast: (n) => `Disabled ${n} shown link(s)`,
+      cpBulkEnabledToast: (n) => `Enabled ${n} shown link(s)`,
+      cpEnableAllToast: "All links enabled",
+      cpCloudSyncedToast: "Link settings saved to cloud!",
+      cpCloudSyncErrToast: "Saved locally. Unlock cloud sync or check connection.",
+      sizePlaceholder: "Size",
+      sizeFilterTitle: "Filter by file size (> larger than, < smaller than)",
+      sizeOpTitle: "Comparison: > greater than, < less than",
+      sizeClearTitle: "Clear size filter",
       categories: {}
     },
     ar: {
@@ -169,6 +235,52 @@
       themeToDark: "التبديل إلى الوضع الداكن",
       catScrollLeft: "تمرير لليسار",
       catScrollRight: "تمرير لليمين",
+      controlPanelBtn: "لوحة التحكم",
+      controlPanelTitle: "فتح لوحة التحكم في الروابط (تفعيل / تعطيل الروابط)",
+      cpTitle: "لوحة التحكم في الروابط",
+      cpSubtitle: "ابحث وقم بتفعيل أو تعطيل روابط التحميل في الموقع بالكامل.",
+      cpStatTotal: (n) => `${n} إجمالي`,
+      cpStatActive: (n) => `${n} نشط`,
+      cpStatDisabled: (n) => `${n} معطل`,
+      cpSyncSynced: "متزامن سحابياً",
+      cpSyncSaving: "جاري المزامنة...",
+      cpSyncLocal: "محلي فقط (أدخل الرمز للمزامنة)",
+      cpSyncError: "خطأ في المزامنة",
+      cpUnlockBannerText: "أدخل رمز المرور لمزامنة تعطيل الروابط سحابياً لجميع الزوار:",
+      cpUnlockPlaceholder: "رمز المرور",
+      cpUnlockBtn: "تفعيل المزامنة السحابية",
+      cpUnlockSuccess: "تم تفعيل المزامنة السحابية وحفظ التغييرات!",
+      cpUnlockInvalid: "رمز المرور غير صحيح — لم يتم تفعيل المزامنة.",
+      cpSearchPlaceholder: "ابحث في الروابط بالاسم أو اسم الملف أو التصنيف أو الرابط...",
+      cpFilterAll: "الكل",
+      cpFilterPerm: "المباشرة",
+      cpFilterCatalog: "الفهرس",
+      cpFilterActive: "النشطة",
+      cpFilterDisabled: "المعطلة",
+      cpAllCategories: "كل التصنيفات",
+      cpDisableShown: "تعطيل المعروض",
+      cpEnableShown: "تفعيل المعروض",
+      cpEnableAll: "تفعيل الكل",
+      cpSyncNow: "مزامنة للسحابة",
+      cpDone: "تم",
+      cpKindPerm: "تحميل مباشر",
+      cpKindCatalog: "الفهرس",
+      cpBadgeDisabled: "معطل",
+      cpBadgeActive: "نشط",
+      cpToggleTitle: (enabled) => (enabled ? "اضغط لتعطيل هذا الرابط" : "اضغط لتفعيل هذا الرابط"),
+      cpEmpty: "لا توجد روابط مطابقة للبحث أو الفلتر الحالي.",
+      cpFooterSummary: (shown, total) => `عرض ${shown} من أصل ${total} رابط`,
+      cpLinkDisabledToast: (name) => `تم تعطيل "${name}"`,
+      cpLinkEnabledToast: (name) => `تم تفعيل "${name}"`,
+      cpBulkDisabledToast: (n) => `تم تعطيل ${n} رابط`,
+      cpBulkEnabledToast: (n) => `تم تفعيل ${n} رابط`,
+      cpEnableAllToast: "تم تفعيل جميع الروابط",
+      cpCloudSyncedToast: "تم حفظ إعدادات الروابط في السحابة!",
+      cpCloudSyncErrToast: "تم الحفظ محلياً. فعّل المزامنة السحابية أو تحقق من الاتصال.",
+      sizePlaceholder: "الحجم",
+      sizeFilterTitle: "تصفية حسب حجم الملف (> أكبر من، < أصغر من)",
+      sizeOpTitle: "المقارنة: > أكبر من، < أصغر من",
+      sizeClearTitle: "مسح فلتر الحجم",
       categories: {
         "whats-new": {
           name: "ما الجديد (سجل التحديثات والإصدارات)",
@@ -290,6 +402,43 @@
   const authVisibilityBtn = document.getElementById("auth-visibility-btn");
   const authErrorMsg = document.getElementById("auth-error-msg");
 
+  // Control Panel DOM Elements
+  const controlPanelBtn = document.getElementById("control-panel-btn");
+  const cpDisabledBadge = document.getElementById("cp-disabled-badge");
+  const cpModalBackdrop = document.getElementById("cp-modal-backdrop");
+  const cpModalCloseBtn = document.getElementById("cp-modal-close-btn");
+  const cpStatTotal = document.getElementById("cp-stat-total");
+  const cpStatActive = document.getElementById("cp-stat-active");
+  const cpStatDisabled = document.getElementById("cp-stat-disabled");
+  const cpSyncStatus = document.getElementById("cp-sync-status");
+  const cpUnlockBanner = document.getElementById("cp-unlock-banner");
+  const cpUnlockForm = document.getElementById("cp-unlock-form");
+  const cpPasscodeInput = document.getElementById("cp-passcode-input");
+  const cpSearchInput = document.getElementById("cp-search-input");
+  const cpSearchClearBtn = document.getElementById("cp-search-clear-btn");
+  const cpFilterPills = document.getElementById("cp-filter-pills");
+  const cpCategorySelect = document.getElementById("cp-category-select");
+  const cpDisableFilteredBtn = document.getElementById("cp-disable-filtered-btn");
+  const cpEnableFilteredBtn = document.getElementById("cp-enable-filtered-btn");
+  const cpEnableAllBtn = document.getElementById("cp-enable-all-btn");
+  const cpListEl = document.getElementById("cp-list");
+  const cpFooterSummary = document.getElementById("cp-footer-summary");
+  const cpSyncNowBtn = document.getElementById("cp-sync-now-btn");
+  const cpDoneBtn = document.getElementById("cp-done-btn");
+
+  // File-Size Filter DOM Elements
+  const mainSizeFilterEl = document.getElementById("main-size-filter");
+  const sizeOpSelect = document.getElementById("size-op-select");
+  const sizeValueInput = document.getElementById("size-value-input");
+  const sizeUnitSelect = document.getElementById("size-unit-select");
+  const sizeClearBtn = document.getElementById("size-clear-btn");
+
+  const cpSizeFilterEl = document.getElementById("cp-size-filter");
+  const cpSizeOpSelect = document.getElementById("cp-size-op-select");
+  const cpSizeValueInput = document.getElementById("cp-size-value-input");
+  const cpSizeUnitSelect = document.getElementById("cp-size-unit-select");
+  const cpSizeClearBtn = document.getElementById("cp-size-clear-btn");
+
   // SVG Icons
   const ICONS = {
     sun: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`,
@@ -354,22 +503,100 @@
     );
   }
 
+  function isFileDisabled(item) {
+    return Boolean(item && item.id && disabledFiles.has(item.id));
+  }
+
+  function parseSizeToBytes(raw) {
+    if (raw === null || raw === undefined) return null;
+    const cleaned = String(raw).replace(/,/g, "").trim();
+    if (!cleaned || /^subfolder$/i.test(cleaned)) return null;
+    const match = cleaned.match(/(\d+(?:\.\d+)?)\s*(GB|MB|KB|B)\b/i);
+    if (!match) return null;
+    const num = parseFloat(match[1]);
+    if (!Number.isFinite(num)) return null;
+    const unit = match[2].toUpperCase();
+    const mult =
+      unit === "GB" ? 1024 * 1024 * 1024 : unit === "MB" ? 1024 * 1024 : unit === "KB" ? 1024 : 1;
+    return num * mult;
+  }
+
+  function compareBytes(itemBytes, op, targetBytes) {
+    if (itemBytes === null || !Number.isFinite(targetBytes)) return false;
+    switch (op) {
+      case ">":
+        return itemBytes > targetBytes;
+      case "<":
+        return itemBytes < targetBytes;
+      case ">=":
+        return itemBytes >= targetBytes;
+      case "<=":
+        return itemBytes <= targetBytes;
+      default:
+        return true;
+    }
+  }
+
+  function matchesSizeControl(sizeStr, op, valueStr, unit) {
+    const trimmed = String(valueStr || "").trim();
+    if (!trimmed) return true;
+    const num = parseFloat(trimmed);
+    if (!Number.isFinite(num) || num < 0) return true;
+    const targetBytes = parseSizeToBytes(`${num} ${unit || "MB"}`);
+    return compareBytes(parseSizeToBytes(sizeStr), op, targetBytes);
+  }
+
+  function extractInlineSizeFilters(rawQuery) {
+    const textTerms = [];
+    const sizeChecks = [];
+    const raw = String(rawQuery || "").trim();
+    if (!raw) return { textTerms, sizeChecks };
+
+    const sizeRegex = /(>=|<=|>|<)\s*(\d+(?:\.\d+)?)\s*(GB|MB|KB|B)\b/gi;
+    const stripped = raw.replace(sizeRegex, (_, op, val, unit) => {
+      const targetBytes = parseSizeToBytes(`${val} ${unit}`);
+      if (targetBytes !== null) {
+        sizeChecks.push({ op, bytes: targetBytes });
+      }
+      return " ";
+    });
+
+    stripped
+      .toLowerCase()
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .forEach((term) => textTerms.push(term));
+
+    return { textTerms, sizeChecks };
+  }
+
   function matchesSearch(item, q) {
-    if (isSkippedFile(item)) return false;
-    if (!q) return true;
-    const terms = q.toLowerCase().trim().split(/\s+/);
+    if (isSkippedFile(item) || isFileDisabled(item)) return false;
+    if (!matchesSizeControl(item.size, sizeFilterOp, sizeFilterValue, sizeFilterUnit)) return false;
+
+    const { textTerms, sizeChecks } = extractInlineSizeFilters(q);
+    if (sizeChecks.length > 0) {
+      const itemBytes = parseSizeToBytes(item.size);
+      if (!sizeChecks.every((chk) => compareBytes(itemBytes, chk.op, chk.bytes))) {
+        return false;
+      }
+    }
+
+    if (textTerms.length === 0) return true;
     const haystack = [
       item.name || "",
       item.filename || "",
       item.description || "",
       item.tag || "",
+      item.size || "",
       item.password || "",
       item.category || ""
     ]
       .join(" ")
       .toLowerCase();
 
-    return terms.every((term) => haystack.includes(term));
+    return textTerms.every((term) => haystack.includes(term));
   }
 
   function showToast(message) {
@@ -459,9 +686,26 @@
     if (catScrollLeftBtn) catScrollLeftBtn.title = t("catScrollLeft");
     if (catScrollRightBtn) catScrollRightBtn.title = t("catScrollRight");
     if (authPasscodeInput) authPasscodeInput.placeholder = t("authPlaceholder");
+    if (controlPanelBtn) controlPanelBtn.title = t("controlPanelTitle");
+    if (cpSearchInput) cpSearchInput.placeholder = t("cpSearchPlaceholder");
+    if (cpPasscodeInput) cpPasscodeInput.placeholder = t("cpUnlockPlaceholder");
+    if (sizeValueInput) sizeValueInput.placeholder = t("sizePlaceholder");
+    if (cpSizeValueInput) cpSizeValueInput.placeholder = t("sizePlaceholder");
+    if (mainSizeFilterEl) mainSizeFilterEl.title = t("sizeFilterTitle");
+    if (cpSizeFilterEl) cpSizeFilterEl.title = t("sizeFilterTitle");
+    if (sizeOpSelect) sizeOpSelect.title = t("sizeOpTitle");
+    if (cpSizeOpSelect) cpSizeOpSelect.title = t("sizeOpTitle");
+    if (sizeClearBtn) sizeClearBtn.title = t("sizeClearTitle");
+    if (cpSizeClearBtn) cpSizeClearBtn.title = t("sizeClearTitle");
 
     applyTheme(currentTheme);
     updateAuthUI();
+    applyDisabledPermanentLinks();
+    updateCpSyncBadge();
+
+    if (cpModalBackdrop && !cpModalBackdrop.hidden) {
+      renderControlPanel();
+    }
 
     if (isAuthenticated) {
       renderTabs();
@@ -513,9 +757,10 @@
       </button>
     `;
 
+    const hasActiveFilter = Boolean(searchQuery.trim() || String(sizeFilterValue || "").trim());
     config.categories.forEach((cat) => {
       const count = matchingFiles.filter((f) => f.category === cat.id).length;
-      if (count === 0 && !searchQuery) return;
+      if (count === 0 && !hasActiveFilter) return;
       const isActive = activeCategory === cat.id ? "active" : "";
       const catText = getCategoryText(cat);
       html += `
@@ -691,9 +936,13 @@
     });
 
     if (!sectionsHtml) {
+      const sizeLabel = String(sizeFilterValue || "").trim()
+        ? `${sizeFilterOp} ${String(sizeFilterValue).trim()} ${sizeFilterUnit}`
+        : "";
+      const activeLabel = [searchQuery.trim(), sizeLabel].filter(Boolean).join(" · ");
       sectionsHtml = `
         <div class="empty-search-state">
-          <div class="empty-search-title">${escapeHtml(t("emptyTitle")(escapeHtml(searchQuery)))}</div>
+          <div class="empty-search-title">${escapeHtml(t("emptyTitle")(escapeHtml(activeLabel)))}</div>
           <div class="empty-search-sub">${escapeHtml(t("emptySub"))}</div>
         </div>
       `;
@@ -742,9 +991,13 @@
       }
       if (authBtnLabel) authBtnLabel.textContent = t("logOut");
       if (searchInputEl) {
-        searchInputEl.placeholder = t("searchUnlocked")(config.files.length);
+        const activeCount = Array.isArray(config.files)
+          ? config.files.filter((f) => !isFileDisabled(f)).length
+          : 0;
+        searchInputEl.placeholder = t("searchUnlocked")(activeCount);
         searchInputEl.readOnly = false;
       }
+      if (sizeValueInput) sizeValueInput.readOnly = false;
     } else {
       document.body.classList.add("unauthenticated");
       if (authToggleBtn) {
@@ -760,6 +1013,7 @@
         searchInputEl.placeholder = t("searchLocked");
         searchInputEl.readOnly = true;
       }
+      if (sizeValueInput) sizeValueInput.readOnly = true;
     }
   }
 
@@ -782,6 +1036,7 @@
       authModalBackdrop.hidden = true;
       if (authPasscodeInput) authPasscodeInput.blur();
     }
+    pendingOpenControlPanel = false;
   }
 
   async function handleAuthSubmit() {
@@ -794,15 +1049,20 @@
 
     const hashed = await sha256Hex(passcode);
     if (hashed === MASTER_HASH || passcode === "eplus2026") {
+      const shouldOpenCp = pendingOpenControlPanel;
+      pendingOpenControlPanel = false;
       isAuthenticated = true;
       localStorage.setItem(AUTH_STORAGE_KEY, "true");
+      sessionStorage.setItem(ADMIN_PASS_SESSION_KEY, passcode);
       updateAuthUI();
       closeAuthModal();
       showToast(t("toastUnlocked"));
       renderTabs();
       renderDirectory();
       applyView(currentView);
-      if (searchInputEl) {
+      if (shouldOpenCp) {
+        openControlPanel();
+      } else if (searchInputEl) {
         searchInputEl.focus();
       }
     } else {
@@ -827,13 +1087,436 @@
 
   function handleLogout() {
     isAuthenticated = false;
+    pendingOpenControlPanel = false;
     localStorage.removeItem(AUTH_STORAGE_KEY);
+    sessionStorage.removeItem(ADMIN_PASS_SESSION_KEY);
+    closeControlPanel();
     updateAuthUI();
     showToast(t("toastLocked"));
   }
 
+  // ============================================================================
+  // LINK CONTROL PANEL & GLOBAL DISABLED LINKS SYNC
+  // ============================================================================
+
+  function loadDisabledFromLocal() {
+    try {
+      const raw = localStorage.getItem(DISABLED_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.files)) {
+        disabledFiles = new Set(parsed.files.map(String));
+      }
+      if (parsed && Array.isArray(parsed.permanent)) {
+        disabledPermanent = new Set(parsed.permanent.map(String));
+      }
+    } catch (err) {
+      console.warn("Could not parse local disabled links:", err);
+    }
+  }
+
+  function saveDisabledToLocal() {
+    try {
+      localStorage.setItem(
+        DISABLED_STORAGE_KEY,
+        JSON.stringify({
+          files: Array.from(disabledFiles),
+          permanent: Array.from(disabledPermanent)
+        })
+      );
+    } catch (err) {
+      console.warn("Could not store local disabled links:", err);
+    }
+  }
+
+  function applyDisabledPayload(payload) {
+    if (!payload || typeof payload !== "object") return;
+    disabledFiles = new Set(Array.isArray(payload.files) ? payload.files.map(String) : []);
+    disabledPermanent = new Set(Array.isArray(payload.permanent) ? payload.permanent.map(String) : []);
+    saveDisabledToLocal();
+  }
+
+  function applyDisabledPermanentLinks() {
+    const cards = document.querySelectorAll(".perm-tool-card[data-perm-id]");
+    let visibleCount = 0;
+    cards.forEach((card) => {
+      const id = card.getAttribute("data-perm-id");
+      const isOff = Boolean(id && disabledPermanent.has(id));
+      card.classList.toggle("link-disabled", isOff);
+      card.hidden = isOff;
+      if (!isOff) visibleCount++;
+    });
+
+    const heroPermBox = document.querySelector(".hero-permanent-tools");
+    if (heroPermBox) {
+      heroPermBox.hidden = cards.length > 0 && visibleCount === 0;
+    }
+
+    if (cpDisabledBadge) {
+      const totalDisabled = disabledFiles.size + disabledPermanent.size;
+      cpDisabledBadge.textContent = String(totalDisabled);
+      cpDisabledBadge.hidden = totalDisabled === 0;
+    }
+  }
+
+  function refreshSiteAfterDisableChange() {
+    applyDisabledPermanentLinks();
+    updateAuthUI();
+    if (isAuthenticated) {
+      renderTabs();
+      renderDirectory();
+      applyView(currentView);
+    }
+  }
+
+  function updateCpSyncBadge(stateOverride) {
+    if (stateOverride) cpSyncState = stateOverride;
+    if (!cpSyncStatus) return;
+    const hasPass = Boolean(sessionStorage.getItem(ADMIN_PASS_SESSION_KEY));
+    const effectiveState =
+      cpSyncState === "saving" || cpSyncState === "error"
+        ? cpSyncState
+        : hasPass
+          ? "synced"
+          : "local";
+    cpSyncStatus.setAttribute("data-state", effectiveState);
+    if (effectiveState === "saving") cpSyncStatus.textContent = t("cpSyncSaving");
+    else if (effectiveState === "error") cpSyncStatus.textContent = t("cpSyncError");
+    else if (effectiveState === "local") cpSyncStatus.textContent = t("cpSyncLocal");
+    else cpSyncStatus.textContent = t("cpSyncSynced");
+  }
+
+  function updateCpUnlockBanner() {
+    if (!cpUnlockBanner) return;
+    const hasPass = Boolean(sessionStorage.getItem(ADMIN_PASS_SESSION_KEY));
+    cpUnlockBanner.hidden = hasPass;
+    updateCpSyncBadge();
+  }
+
+  async function saveDisabledLinksToSupabase(showFeedback) {
+    const passcode = sessionStorage.getItem(ADMIN_PASS_SESSION_KEY);
+    if (!passcode) {
+      updateCpSyncBadge("local");
+      if (showFeedback) {
+        updateCpUnlockBanner();
+        showToast(t("cpCloudSyncErrToast"));
+      }
+      return false;
+    }
+
+    updateCpSyncBadge("saving");
+    const payload = {
+      files: Array.from(disabledFiles),
+      permanent: Array.from(disabledPermanent)
+    };
+
+    try {
+      const res = await fetch(SUPABASE_SAVE_DISABLED_RPC, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+        },
+        body: JSON.stringify({
+          p_passcode: passcode,
+          p_payload: payload
+        })
+      });
+
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const saved = await res.json();
+      if (saved && typeof saved === "object") {
+        applyDisabledPayload(saved);
+        refreshSiteAfterDisableChange();
+      }
+      updateCpSyncBadge("synced");
+      if (showFeedback) showToast(t("cpCloudSyncedToast"));
+      return true;
+    } catch (err) {
+      console.error("Failed to save disabled links to Supabase:", err);
+      updateCpSyncBadge("error");
+      if (showFeedback) showToast(t("cpCloudSyncErrToast"));
+      return false;
+    }
+  }
+
+  function scheduleSaveDisabledLinks() {
+    saveDisabledToLocal();
+    if (cpSaveTimer) clearTimeout(cpSaveTimer);
+    if (!sessionStorage.getItem(ADMIN_PASS_SESSION_KEY)) {
+      updateCpSyncBadge("local");
+      return;
+    }
+    updateCpSyncBadge("saving");
+    cpSaveTimer = setTimeout(() => {
+      saveDisabledLinksToSupabase(false);
+    }, 350);
+  }
+
+  function fetchDisabledLinksFromSupabase() {
+    return fetch(SUPABASE_DISABLED_URL, {
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+      }
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((rows) => {
+        if (Array.isArray(rows) && rows[0] && rows[0].payload) {
+          applyDisabledPayload(rows[0].payload);
+          refreshSiteAfterDisableChange();
+          if (cpModalBackdrop && !cpModalBackdrop.hidden) {
+            renderControlPanel();
+          }
+        }
+      })
+      .catch(() => {
+        // Offline or local fallback already applied
+      });
+  }
+
+  function getPermanentLinkEntries() {
+    const cards = document.querySelectorAll(".perm-tool-card[data-perm-id]");
+    const list = [];
+    cards.forEach((card) => {
+      const id = card.getAttribute("data-perm-id");
+      if (!id) return;
+      const titleEl = card.querySelector(".perm-card-title");
+      const pillEl = card.querySelector(".perm-pill");
+      const metaEl = card.querySelector(".perm-card-meta");
+      const title = titleEl ? titleEl.textContent.trim() : id;
+      const filename = card.getAttribute("data-tooltip") || (titleEl && titleEl.getAttribute("title")) || title;
+      const pill = pillEl ? pillEl.textContent.trim() : "";
+      const meta = metaEl ? metaEl.textContent.trim() : "";
+      list.push({
+        id,
+        kind: "permanent",
+        name: title,
+        filename,
+        category: "permanent",
+        categoryName: t("cpKindPerm"),
+        tag: pill,
+        size: meta,
+        url: card.getAttribute("href") || "",
+        disabled: disabledPermanent.has(id)
+      });
+    });
+    return list;
+  }
+
+  function getControlPanelItems() {
+    const permItems = getPermanentLinkEntries();
+    const catNames = {};
+    if (Array.isArray(config.categories)) {
+      config.categories.forEach((cat) => {
+        catNames[cat.id] = getCategoryText(cat).name;
+      });
+    }
+    const catalogItems = Array.isArray(config.files)
+      ? config.files.map((item) => ({
+          id: item.id,
+          kind: "file",
+          name: item.name || item.filename || item.id,
+          filename: item.filename || "",
+          category: item.category || "other-tools",
+          categoryName: catNames[item.category] || item.category || "",
+          tag: item.tag || "",
+          size: item.size || "",
+          url: item.url || "",
+          disabled: disabledFiles.has(item.id)
+        }))
+      : [];
+    return permItems.concat(catalogItems);
+  }
+
+  function getFilteredControlPanelItems(allItems) {
+    const { textTerms, sizeChecks } = extractInlineSizeFilters(cpSearchQuery);
+    return allItems.filter((item) => {
+      if (cpFilter === "permanent" && item.kind !== "permanent") return false;
+      if (cpFilter === "catalog" && item.kind !== "file") return false;
+      if (cpFilter === "active" && item.disabled) return false;
+      if (cpFilter === "disabled" && !item.disabled) return false;
+      if (cpCategory !== "all" && item.category !== cpCategory) return false;
+      if (!matchesSizeControl(item.size, cpSizeFilterOp, cpSizeFilterValue, cpSizeFilterUnit)) {
+        return false;
+      }
+      if (sizeChecks.length > 0) {
+        const itemBytes = parseSizeToBytes(item.size);
+        if (!sizeChecks.every((chk) => compareBytes(itemBytes, chk.op, chk.bytes))) {
+          return false;
+        }
+      }
+      if (textTerms.length > 0) {
+        const hay = [
+          item.name,
+          item.filename,
+          item.categoryName,
+          item.category,
+          item.tag,
+          item.size,
+          item.url,
+          item.id
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!textTerms.every((term) => hay.includes(term))) return false;
+      }
+      return true;
+    });
+  }
+
+  function populateCpCategorySelect() {
+    if (!cpCategorySelect) return;
+    const prev = cpCategory;
+    let html = `<option value="all">${escapeHtml(t("cpAllCategories"))}</option>`;
+    html += `<option value="permanent">${escapeHtml(t("cpKindPerm"))}</option>`;
+    if (Array.isArray(config.categories)) {
+      config.categories.forEach((cat) => {
+        const label = getCategoryText(cat).name;
+        html += `<option value="${escapeHtml(cat.id)}">${escapeHtml(label)}</option>`;
+      });
+    }
+    cpCategorySelect.innerHTML = html;
+    cpCategorySelect.value = prev;
+    if (cpCategorySelect.value !== prev) {
+      cpCategory = "all";
+      cpCategorySelect.value = "all";
+    }
+  }
+
+  function renderControlPanel() {
+    if (!cpListEl) return;
+    const prevScroll = cpListEl.scrollTop;
+    const allItems = getControlPanelItems();
+    const filtered = getFilteredControlPanelItems(allItems);
+
+    const total = allItems.length;
+    const disabledCount = allItems.filter((i) => i.disabled).length;
+    const activeCount = total - disabledCount;
+
+    if (cpStatTotal) cpStatTotal.textContent = t("cpStatTotal")(total);
+    if (cpStatActive) cpStatActive.textContent = t("cpStatActive")(activeCount);
+    if (cpStatDisabled) cpStatDisabled.textContent = t("cpStatDisabled")(disabledCount);
+
+    if (cpFilterPills) {
+      cpFilterPills.querySelectorAll(".cp-pill-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-cp-filter") === cpFilter);
+      });
+    }
+
+    populateCpCategorySelect();
+
+    if (filtered.length === 0) {
+      cpListEl.innerHTML = `<div class="cp-empty">${escapeHtml(t("cpEmpty"))}</div>`;
+    } else {
+      cpListEl.innerHTML = filtered
+        .map((item) => {
+          const isEnabled = !item.disabled;
+          const kindLabel = item.kind === "permanent" ? t("cpKindPerm") : t("cpKindCatalog");
+          const kindClass = item.kind === "permanent" ? "kind-perm" : "";
+          const metaParts = [item.filename, item.categoryName, item.size, item.url].filter(Boolean);
+          return `
+            <div class="cp-row ${item.disabled ? "is-disabled" : ""}" role="listitem" data-cp-kind="${escapeHtml(item.kind)}" data-cp-id="${escapeHtml(item.id)}">
+              <div class="cp-row-main">
+                <div class="cp-row-title-line">
+                  <span class="cp-row-title">${escapeHtml(item.name)}</span>
+                  <span class="cp-row-badge ${kindClass}">${escapeHtml(kindLabel)}</span>
+                  ${item.tag ? `<span class="cp-row-badge mono">${escapeHtml(item.tag)}</span>` : ""}
+                  ${item.disabled ? `<span class="cp-row-badge status-off">${escapeHtml(t("cpBadgeDisabled"))}</span>` : ""}
+                </div>
+                <div class="cp-row-meta mono">${escapeHtml(metaParts.join(" · "))}</div>
+              </div>
+              <div class="cp-row-actions">
+                <label class="cp-switch" title="${escapeHtml(t("cpToggleTitle")(isEnabled))}">
+                  <input type="checkbox" class="cp-row-toggle" ${isEnabled ? "checked" : ""} aria-label="${escapeHtml(item.name)}" />
+                  <span class="cp-switch-track"></span>
+                </label>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      cpListEl.querySelectorAll(".cp-row-toggle").forEach((checkbox) => {
+        checkbox.addEventListener("change", () => {
+          const row = checkbox.closest(".cp-row");
+          if (!row) return;
+          const kind = row.getAttribute("data-cp-kind");
+          const id = row.getAttribute("data-cp-id");
+          const titleEl = row.querySelector(".cp-row-title");
+          const name = titleEl ? titleEl.textContent : id;
+          toggleLinkDisabled(kind, id, !checkbox.checked, name);
+        });
+      });
+    }
+
+    cpListEl.scrollTop = prevScroll;
+    if (cpFooterSummary) {
+      cpFooterSummary.textContent = t("cpFooterSummary")(filtered.length, total);
+    }
+  }
+
+  function toggleLinkDisabled(kind, id, shouldDisable, displayName) {
+    if (!id) return;
+    const targetSet = kind === "permanent" ? disabledPermanent : disabledFiles;
+    if (shouldDisable) {
+      targetSet.add(id);
+    } else {
+      targetSet.delete(id);
+    }
+    refreshSiteAfterDisableChange();
+    renderControlPanel();
+    scheduleSaveDisabledLinks();
+    if (displayName) {
+      showToast(shouldDisable ? t("cpLinkDisabledToast")(displayName) : t("cpLinkEnabledToast")(displayName));
+    }
+  }
+
+  function bulkUpdateFilteredLinks(shouldDisable) {
+    const filtered = getFilteredControlPanelItems(getControlPanelItems());
+    if (filtered.length === 0) return;
+    filtered.forEach((item) => {
+      const targetSet = item.kind === "permanent" ? disabledPermanent : disabledFiles;
+      if (shouldDisable) targetSet.add(item.id);
+      else targetSet.delete(item.id);
+    });
+    refreshSiteAfterDisableChange();
+    renderControlPanel();
+    scheduleSaveDisabledLinks();
+    showToast(shouldDisable ? t("cpBulkDisabledToast")(filtered.length) : t("cpBulkEnabledToast")(filtered.length));
+  }
+
+  function enableAllLinks() {
+    disabledFiles.clear();
+    disabledPermanent.clear();
+    refreshSiteAfterDisableChange();
+    renderControlPanel();
+    scheduleSaveDisabledLinks();
+    showToast(t("cpEnableAllToast"));
+  }
+
+  function openControlPanel() {
+    if (!cpModalBackdrop) return;
+    cpModalBackdrop.hidden = false;
+    updateCpUnlockBanner();
+    renderControlPanel();
+    if (cpSearchInput) {
+      setTimeout(() => cpSearchInput.focus(), 60);
+    }
+  }
+
+  function closeControlPanel() {
+    if (cpModalBackdrop) {
+      cpModalBackdrop.hidden = true;
+    }
+  }
+
   function init() {
-    // 0. Exclude skipped file extensions (.txt, .xls, .xlsx) from catalog & search
+    // 0. Load disabled links from localStorage & exclude skipped file extensions (.txt, .xls, .xlsx)
+    loadDisabledFromLocal();
     if (Array.isArray(config.files)) {
       config.files = config.files.filter((f) => !isSkippedFile(f));
     }
@@ -883,6 +1566,121 @@
         const iconEyeOff = authVisibilityBtn.querySelector(".icon-eye-off");
         if (iconEye) iconEye.style.display = isPwd ? "none" : "block";
         if (iconEyeOff) iconEyeOff.style.display = isPwd ? "block" : "none";
+      });
+    }
+
+    // 4. Link Control Panel Events
+    if (controlPanelBtn) {
+      controlPanelBtn.addEventListener("click", () => {
+        if (!isAuthenticated) {
+          pendingOpenControlPanel = true;
+          openAuthModal();
+          return;
+        }
+        openControlPanel();
+      });
+    }
+    if (cpModalCloseBtn) cpModalCloseBtn.addEventListener("click", closeControlPanel);
+    if (cpDoneBtn) cpDoneBtn.addEventListener("click", closeControlPanel);
+    if (cpModalBackdrop) {
+      cpModalBackdrop.addEventListener("click", (e) => {
+        if (e.target === cpModalBackdrop) closeControlPanel();
+      });
+    }
+    if (cpUnlockForm) {
+      cpUnlockForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!cpPasscodeInput) return;
+        const pass = cpPasscodeInput.value.trim();
+        if (!pass) return;
+        const hashed = await sha256Hex(pass);
+        if (hashed === MASTER_HASH || pass === "eplus2026") {
+          sessionStorage.setItem(ADMIN_PASS_SESSION_KEY, pass);
+          cpPasscodeInput.value = "";
+          updateCpUnlockBanner();
+          const ok = await saveDisabledLinksToSupabase(false);
+          showToast(ok ? t("cpUnlockSuccess") : t("cpCloudSyncErrToast"));
+        } else {
+          showToast(t("cpUnlockInvalid"));
+          cpPasscodeInput.select();
+        }
+      });
+    }
+    if (cpSearchInput) {
+      cpSearchInput.addEventListener("input", () => {
+        cpSearchQuery = cpSearchInput.value;
+        if (cpSearchClearBtn) cpSearchClearBtn.hidden = !cpSearchQuery;
+        renderControlPanel();
+      });
+    }
+    if (cpSearchClearBtn && cpSearchInput) {
+      cpSearchClearBtn.addEventListener("click", () => {
+        cpSearchInput.value = "";
+        cpSearchQuery = "";
+        cpSearchClearBtn.hidden = true;
+        cpSearchInput.focus();
+        renderControlPanel();
+      });
+    }
+    if (cpFilterPills) {
+      cpFilterPills.querySelectorAll(".cp-pill-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          cpFilter = btn.getAttribute("data-cp-filter") || "all";
+          renderControlPanel();
+        });
+      });
+    }
+    if (cpCategorySelect) {
+      cpCategorySelect.addEventListener("change", () => {
+        cpCategory = cpCategorySelect.value || "all";
+        renderControlPanel();
+      });
+    }
+    if (cpDisableFilteredBtn) {
+      cpDisableFilteredBtn.addEventListener("click", () => bulkUpdateFilteredLinks(true));
+    }
+    if (cpEnableFilteredBtn) {
+      cpEnableFilteredBtn.addEventListener("click", () => bulkUpdateFilteredLinks(false));
+    }
+    if (cpEnableAllBtn) {
+      cpEnableAllBtn.addEventListener("click", enableAllLinks);
+    }
+    if (cpSyncNowBtn) {
+      cpSyncNowBtn.addEventListener("click", () => saveDisabledLinksToSupabase(true));
+    }
+
+    // 4b. Control Panel File-Size Filter Events
+    const syncCpSizeUi = () => {
+      const hasVal = Boolean(String(cpSizeFilterValue || "").trim());
+      if (cpSizeFilterEl) cpSizeFilterEl.classList.toggle("has-value", hasVal);
+      if (cpSizeClearBtn) cpSizeClearBtn.hidden = !hasVal;
+    };
+    if (cpSizeOpSelect) {
+      cpSizeOpSelect.addEventListener("change", () => {
+        cpSizeFilterOp = cpSizeOpSelect.value || ">";
+        renderControlPanel();
+      });
+    }
+    if (cpSizeUnitSelect) {
+      cpSizeUnitSelect.addEventListener("change", () => {
+        cpSizeFilterUnit = cpSizeUnitSelect.value || "MB";
+        renderControlPanel();
+      });
+    }
+    if (cpSizeValueInput) {
+      cpSizeValueInput.addEventListener("input", () => {
+        cpSizeFilterValue = cpSizeValueInput.value;
+        syncCpSizeUi();
+        renderControlPanel();
+      });
+    }
+    if (cpSizeClearBtn && cpSizeValueInput) {
+      cpSizeClearBtn.addEventListener("click", () => {
+        cpSizeValueInput.value = "";
+        cpSizeFilterValue = "";
+        syncCpSizeUi();
+        cpSizeValueInput.focus();
+        renderControlPanel();
       });
     }
 
@@ -936,17 +1734,104 @@
       });
     }
 
+    // Main Directory File-Size Filter Events (also gated by auth)
+    const syncMainSizeUi = () => {
+      const hasVal = Boolean(String(sizeFilterValue || "").trim());
+      if (mainSizeFilterEl) mainSizeFilterEl.classList.toggle("has-value", hasVal);
+      if (sizeClearBtn) sizeClearBtn.hidden = !hasVal;
+    };
+    const gateMainSizeAuth = (e) => {
+      if (!isAuthenticated) {
+        e.preventDefault();
+        openAuthModal();
+        return true;
+      }
+      return false;
+    };
+    if (mainSizeFilterEl) {
+      mainSizeFilterEl.addEventListener("mousedown", (e) => {
+        if (!isAuthenticated) {
+          e.preventDefault();
+          openAuthModal();
+        }
+      });
+    }
+    if (sizeOpSelect) {
+      sizeOpSelect.addEventListener("change", () => {
+        if (!isAuthenticated) return;
+        sizeFilterOp = sizeOpSelect.value || ">";
+        renderTabs();
+        renderDirectory();
+      });
+    }
+    if (sizeUnitSelect) {
+      sizeUnitSelect.addEventListener("change", () => {
+        if (!isAuthenticated) return;
+        sizeFilterUnit = sizeUnitSelect.value || "MB";
+        renderTabs();
+        renderDirectory();
+      });
+    }
+    if (sizeValueInput) {
+      sizeValueInput.addEventListener("click", gateMainSizeAuth);
+      sizeValueInput.addEventListener("keydown", (e) => {
+        if (!isAuthenticated && e.key !== "Tab") {
+          e.preventDefault();
+          openAuthModal();
+        }
+      });
+      sizeValueInput.addEventListener("input", () => {
+        if (!isAuthenticated) {
+          sizeValueInput.value = "";
+          openAuthModal();
+          return;
+        }
+        sizeFilterValue = sizeValueInput.value;
+        syncMainSizeUi();
+        renderTabs();
+        renderDirectory();
+      });
+    }
+    if (sizeClearBtn && sizeValueInput) {
+      sizeClearBtn.addEventListener("click", () => {
+        sizeValueInput.value = "";
+        sizeFilterValue = "";
+        syncMainSizeUi();
+        sizeValueInput.focus();
+        renderTabs();
+        renderDirectory();
+      });
+    }
+
     // Keyboard shortcut '/' or 'Ctrl+K' to focus search bar or trigger auth
     document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && cpModalBackdrop && !cpModalBackdrop.hidden) {
+        closeControlPanel();
+        return;
+      }
+
       if (e.key === "Escape" && authModalBackdrop && !authModalBackdrop.hidden) {
         closeAuthModal();
         return;
       }
 
+      const cpOpen = cpModalBackdrop && !cpModalBackdrop.hidden;
+      const activeTag = document.activeElement?.tagName;
+      const isAnyInputFocused = ["INPUT", "TEXTAREA", "SELECT"].includes(activeTag);
+
+      if (cpOpen) {
+        if ((e.key === "/" && !isAnyInputFocused) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) {
+          e.preventDefault();
+          if (cpSearchInput) {
+            cpSearchInput.focus();
+            cpSearchInput.select();
+          }
+        }
+        return;
+      }
+
       if (!searchInputEl) return;
-      const isInputFocused =
-        document.activeElement === searchInputEl ||
-        ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName);
+      const isInputFocused = document.activeElement === searchInputEl || isAnyInputFocused;
 
       if ((e.key === "/" && !isInputFocused) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) {
         e.preventDefault();
@@ -1070,11 +1955,15 @@
             window.SITE_CONFIG = remoteConfig;
             if (isAuthenticated) {
               if (searchInputEl) {
-                searchInputEl.placeholder = t("searchUnlocked")(config.files.length);
+                const activeCount = config.files.filter((f) => !isFileDisabled(f)).length;
+                searchInputEl.placeholder = t("searchUnlocked")(activeCount);
               }
               renderTabs();
               renderDirectory();
               applyView(currentView);
+              if (cpModalBackdrop && !cpModalBackdrop.hidden) {
+                renderControlPanel();
+              }
             }
           }
         }
@@ -1082,6 +1971,9 @@
       .catch(() => {
         // Offline or local fallback already rendered from data.js
       });
+
+    // Fetch live disabled links from Supabase for all visitors
+    fetchDisabledLinksFromSupabase();
   }
 
   if (document.readyState === "loading") {

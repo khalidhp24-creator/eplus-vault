@@ -73,6 +73,22 @@
           <span id="root-folder-label">Open Main MediaFire Folder</span>
         </a>
 
+        <button type="button" class="cp-open-btn" id="control-panel-btn" aria-label="Open Link Control Panel" title="Open Link Control Panel">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" x2="4" y1="21" y2="14" />
+            <line x1="4" x2="4" y1="10" y2="3" />
+            <line x1="12" x2="12" y1="21" y2="12" />
+            <line x1="12" x2="12" y1="8" y2="3" />
+            <line x1="20" x2="20" y1="21" y2="16" />
+            <line x1="20" x2="20" y1="12" y2="3" />
+            <line x1="2" x2="6" y1="14" y2="14" />
+            <line x1="10" x2="14" y1="8" y2="8" />
+            <line x1="18" x2="22" y1="16" y2="16" />
+          </svg>
+          <span data-i18n="controlPanelBtn">Control Panel</span>
+          <span class="cp-disabled-badge mono" id="cp-disabled-badge" hidden>0</span>
+        </button>
+
         <button type="button" class="auth-btn" id="auth-toggle-btn" aria-label="Account status" title="Log in or log out">
           <svg class="auth-lock-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
@@ -126,7 +142,7 @@
 
         <div class="perm-tools-grid">
           <!-- 1. System Toolkit -->
-          <a href="SystemToolkit.exe" download="SystemToolkit.exe" class="perm-tool-card perm-card-toolkit"
+          <a href="SystemToolkit.exe" download="SystemToolkit.exe" data-perm-id="perm-system-toolkit" class="perm-tool-card perm-card-toolkit"
             title="SystemToolkit.exe (Windows Administration Toolkit v2.0)" data-tooltip="SystemToolkit.exe">
             <div class="perm-card-icon-wrap icon-blue">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -162,7 +178,7 @@
             </div>
           </a>
           <!-- 3. Free Download Manager (FDM 64-bit) -->
-          <a href="downloads/fdm_x64_setup.exe" download="fdm_x64_setup.exe" class="perm-tool-card"
+          <a data-perm-id="perm-fdm-x64" href="downloads/fdm_x64_setup.exe" download="fdm_x64_setup.exe" class="perm-tool-card"
             title="fdm_x64_setup.exe (Free Download Manager 64-bit v6.35)" data-tooltip="fdm_x64_setup.exe">
             <div class="perm-card-icon-wrap icon-cyan">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -188,7 +204,7 @@
           </a>
 
           <!-- 5. e-Plus Rep Service 4.9 -->
-          <a href="downloads/e-Plus_rep_service4.9.rar" download="e-Plus_rep_service4.9.rar" class="perm-tool-card"
+          <a data-perm-id="perm-rep-service-4-9" href="downloads/e-Plus_rep_service4.9.rar" download="e-Plus_rep_service4.9.rar" class="perm-tool-card"
             title="e-Plus_rep_service4.9.rar (Replication Windows Service v4.9)"
             data-tooltip="e-Plus_rep_service4.9.rar">
             <div class="perm-card-icon-wrap icon-indigo">
@@ -215,7 +231,7 @@
           </a>
         
           <!-- 6. HANY SQL 2000 to 2008 Tool v5.2 -->
-          <a href="downloads/HANY2000TO2008-V5.2.rar" download="HANY2000TO2008-V5.2.rar"
+          <a data-perm-id="perm-hany-5-2" href="downloads/HANY2000TO2008-V5.2.rar" download="HANY2000TO2008-V5.2.rar"
             class="perm-tool-card" title="HANY2000TO2008-V5.2.rar (Database Migration 2000 to 2008 v5.2)"
             data-tooltip="HANY2000TO2008-V5.2.rar">
             <div class="perm-card-icon-wrap icon-amber">
@@ -242,7 +258,7 @@
           </a>
 
           <!-- 7. SQL Server 2008 R2 Enterprise (x86/x64 ISO) -->
-          <a href="https://www.mediafire.com/file_premium/sp5awtbcmnny247/en_sql_server_2008_r2_enterprise_x86_x64.iso/file" target="_blank" rel="noopener noreferrer"
+          <a data-perm-id="perm-sql-2008-r2" href="https://www.mediafire.com/file_premium/sp5awtbcmnny247/en_sql_server_2008_r2_enterprise_x86_x64.iso/file" target="_blank" rel="noopener noreferrer"
             class="perm-tool-card" title="en_sql_server_2008_r2_enterprise_x86_x64.iso (SQL Server 2008 R2 Enterprise ISO)"
             data-tooltip="en_sql_server_2008_r2_enterprise_x86_x64.iso">
             <div class="perm-card-icon-wrap icon-rose">
@@ -268,7 +284,7 @@
           </a>
 
           <!-- 8. SQL Server 2008 Training Video -->
-          <a href="https://www.mediafire.com/file_premium/8e3z2lidgaa2n2w/SQL_2008_TRAINING.mp4/file" target="_blank" rel="noopener noreferrer"
+          <a data-perm-id="perm-sql-2008-training" href="https://www.mediafire.com/file_premium/8e3z2lidgaa2n2w/SQL_2008_TRAINING.mp4/file" target="_blank" rel="noopener noreferrer"
             class="perm-tool-card" title="SQL 2008 TRAINING.mp4 (SQL Server 2008 Training Video)"
             data-tooltip="SQL 2008 TRAINING.mp4">
             <div class="perm-card-icon-wrap icon-indigo">
@@ -293,7 +309,7 @@
           </a>
 
           <!-- 9. Windows Aero Lite Theme -->
-          <a href="downloads/aerolite.theme" download="aerolite.theme" class="perm-tool-card"
+          <a data-perm-id="perm-aerolite-theme" href="downloads/aerolite.theme" download="aerolite.theme" class="perm-tool-card"
             title="aerolite.theme (Windows Aero Lite Performance Theme)" data-tooltip="aerolite.theme">
             <div class="perm-card-icon-wrap icon-teal">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -319,7 +335,7 @@
           </a>
 
           <!-- 10. e-Plus Admin 3.32 -->
-          <a href="downloads/e-Plus_Admin3.32.rar" download="e-Plus_Admin3.32.rar" class="perm-tool-card"
+          <a data-perm-id="perm-admin-3-32" href="downloads/e-Plus_Admin3.32.rar" download="e-Plus_Admin3.32.rar" class="perm-tool-card"
             title="e-Plus_Admin3.32.rar (Support &amp; Maintenance Tool v3.32)" data-tooltip="e-Plus_Admin3.32.rar">
             <div class="perm-card-icon-wrap icon-emerald">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -346,7 +362,7 @@
           </a>
 
           <!-- 11. ePlus Replication 14.7.49 -->
-          <a href="downloads/ePlus_Replication14.7.49.rar" download="ePlus_Replication14.7.49.rar"
+          <a data-perm-id="perm-replication-14-7-49" href="downloads/ePlus_Replication14.7.49.rar" download="ePlus_Replication14.7.49.rar"
             class="perm-tool-card" title="ePlus_Replication14.7.49.rar (Replication Sync Package v14.7.49)"
             data-tooltip="ePlus_Replication14.7.49.rar">
             <div class="perm-card-icon-wrap icon-violet">
@@ -374,7 +390,7 @@
           </a>
 
           <!-- 12. SolveItemNameEmpty2008.phc -->
-          <a href="downloads/SolveItemNameEmpty2008.phc" download="SolveItemNameEmpty2008.phc"
+          <a data-perm-id="perm-solve-item-name-2008" href="downloads/SolveItemNameEmpty2008.phc" download="SolveItemNameEmpty2008.phc"
             class="perm-tool-card" title="SolveItemNameEmpty2008.phc (SQL 2008 Empty Item Name Fix)"
             data-tooltip="SolveItemNameEmpty2008.phc">
             <div class="perm-card-icon-wrap icon-amber">
@@ -399,7 +415,7 @@
           </a>
 
           <!-- 13. 7-Zip 26.06 (64-bit) -->
-          <a href="downloads/7z2606-x64.exe" download="7z2606-x64.exe" class="perm-tool-card"
+          <a data-perm-id="perm-7zip-26-06" href="downloads/7z2606-x64.exe" download="7z2606-x64.exe" class="perm-tool-card"
             title="7z2606-x64.exe (7-Zip 26.06 64-bit Archiver)" data-tooltip="7z2606-x64.exe">
             <div class="perm-card-icon-wrap icon-cyan">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -425,7 +441,7 @@
           </a>
 
           <!-- 14. Network Reset Tool -->
-          <a href="downloads/NetworkResetTool.exe" download="NetworkResetTool.exe" class="perm-tool-card"
+          <a data-perm-id="perm-network-reset" href="downloads/NetworkResetTool.exe" download="NetworkResetTool.exe" class="perm-tool-card"
             title="NetworkResetTool.exe (Network &amp; Printer Sharing Reset Utility)" data-tooltip="NetworkResetTool.exe">
             <div class="perm-card-icon-wrap icon-blue">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -452,7 +468,7 @@
           </a>
 
           <!-- 15. Printer Share Fixer -->
-          <a href="downloads/PrinterShareFixer.exe" download="PrinterShareFixer.exe" class="perm-tool-card"
+          <a data-perm-id="perm-printer-share-fixer" href="downloads/PrinterShareFixer.exe" download="PrinterShareFixer.exe" class="perm-tool-card"
             title="PrinterShareFixer.exe (Printer Sharing Fix Utility)" data-tooltip="PrinterShareFixer.exe">
             <div class="perm-card-icon-wrap icon-rose">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -479,7 +495,8 @@
         </div>
       </div>
 
-      <div class="search-wrapper">
+            <div class="search-bar-row">
+<div class="search-wrapper">
         <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8" />
@@ -496,6 +513,32 @@
           </svg>
         </button>
         <kbd class="search-kbd mono" id="search-kbd">/</kbd>
+      </div>
+        <div class="size-filter-group" id="main-size-filter" role="group" aria-label="Filter by file size">
+          <span class="size-filter-icon" aria-hidden="true" title="File size filter">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" x2="2" y1="12" y2="12" />
+              <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+              <line x1="6" x2="6.01" y1="16" y2="16" />
+              <line x1="10" x2="10.01" y1="16" y2="16" />
+            </svg>
+          </span>
+          <select id="size-op-select" class="size-op-select mono" aria-label="Size comparison operator" title="Greater than (&gt;) or Less than (&lt;)">
+            <option value="&gt;" selected>&gt;</option>
+            <option value="&lt;">&lt;</option>
+            <option value="&gt;=">&ge;</option>
+            <option value="&lt;=">&le;</option>
+          </select>
+          <input type="number" id="size-value-input" class="size-value-input mono" min="0" step="any" placeholder="Size" aria-label="File size value" />
+          <select id="size-unit-select" class="size-unit-select mono" aria-label="File size unit">
+            <option value="KB">KB</option>
+            <option value="MB" selected>MB</option>
+            <option value="GB">GB</option>
+            <option value="B">B</option>
+          </select>
+          <button type="button" id="size-clear-btn" class="size-clear-btn" aria-label="Clear size filter" title="Clear size filter" hidden>&times;</button>
+        </div>
       </div>
     </div>
   </section>
@@ -617,6 +660,124 @@
           </svg>
         </button>
       </form>
+    </div>
+  </div>
+
+  <!-- Link Control Panel Modal -->
+  <div class="cp-modal-backdrop" id="cp-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cp-modal-title" hidden>
+    <div class="cp-modal-card">
+      <div class="cp-header">
+        <div class="cp-header-left">
+          <div class="cp-header-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" x2="4" y1="21" y2="14" />
+              <line x1="4" x2="4" y1="10" y2="3" />
+              <line x1="12" x2="12" y1="21" y2="12" />
+              <line x1="12" x2="12" y1="8" y2="3" />
+              <line x1="20" x2="20" y1="21" y2="16" />
+              <line x1="20" x2="20" y1="12" y2="3" />
+              <line x1="2" x2="6" y1="14" y2="14" />
+              <line x1="10" x2="14" y1="8" y2="8" />
+              <line x1="18" x2="22" y1="16" y2="16" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="cp-title" id="cp-modal-title" data-i18n="cpTitle">Link Control Panel</h2>
+            <p class="cp-subtitle" data-i18n="cpSubtitle">Search and enable or disable download links across the site.</p>
+          </div>
+        </div>
+        <div class="cp-header-right">
+          <div class="cp-stats-row">
+            <span class="cp-stat-pill mono" id="cp-stat-total">0 Total</span>
+            <span class="cp-stat-pill cp-stat-active mono" id="cp-stat-active">0 Active</span>
+            <span class="cp-stat-pill cp-stat-disabled mono" id="cp-stat-disabled">0 Disabled</span>
+          </div>
+          <span class="cp-sync-pill mono" id="cp-sync-status" data-state="synced">Cloud Synced</span>
+          <button type="button" class="cp-close-btn" id="cp-modal-close-btn" aria-label="Close Control Panel">&times;</button>
+        </div>
+      </div>
+
+      <div class="cp-unlock-banner" id="cp-unlock-banner" hidden>
+        <div class="cp-unlock-text" data-i18n="cpUnlockBannerText">Enter admin passcode to sync disabled link changes globally to the cloud:</div>
+        <form class="cp-unlock-form" id="cp-unlock-form" onsubmit="return false;">
+          <input type="password" id="cp-passcode-input" class="cp-unlock-input" placeholder="Admin passcode" autocomplete="current-password" />
+          <button type="submit" class="cp-unlock-btn" id="cp-unlock-btn" data-i18n="cpUnlockBtn">Unlock Cloud Sync</button>
+        </form>
+      </div>
+
+      <div class="cp-toolbar">
+                <div class="cp-search-row">
+<div class="cp-search-wrap">
+          <svg class="cp-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input type="search" id="cp-search-input" class="cp-search-input" placeholder="Search links by name, filename, category, or URL..." autocomplete="off" spellcheck="false" />
+          <button type="button" class="cp-search-clear" id="cp-search-clear-btn" aria-label="Clear search" hidden>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+          <div class="size-filter-group cp-size-filter" id="cp-size-filter" role="group" aria-label="Filter links by file size">
+            <span class="size-filter-icon" aria-hidden="true" title="File size filter">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" x2="2" y1="12" y2="12" />
+                <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+                <line x1="6" x2="6.01" y1="16" y2="16" />
+                <line x1="10" x2="10.01" y1="16" y2="16" />
+              </svg>
+            </span>
+            <select id="cp-size-op-select" class="size-op-select mono" aria-label="Size comparison operator" title="Greater than (&gt;) or Less than (&lt;)">
+              <option value="&gt;" selected>&gt;</option>
+              <option value="&lt;">&lt;</option>
+              <option value="&gt;=">&ge;</option>
+              <option value="&lt;=">&le;</option>
+            </select>
+            <input type="number" id="cp-size-value-input" class="size-value-input mono" min="0" step="any" placeholder="Size" aria-label="File size value" />
+            <select id="cp-size-unit-select" class="size-unit-select mono" aria-label="File size unit">
+              <option value="KB">KB</option>
+              <option value="MB" selected>MB</option>
+              <option value="GB">GB</option>
+              <option value="B">B</option>
+            </select>
+            <button type="button" id="cp-size-clear-btn" class="size-clear-btn" aria-label="Clear size filter" title="Clear size filter" hidden>&times;</button>
+          </div>
+        </div>
+
+        <div class="cp-controls-row">
+          <div class="cp-filter-pills" id="cp-filter-pills" role="group" aria-label="Filter links">
+            <button type="button" class="cp-pill-btn active" data-cp-filter="all" data-i18n="cpFilterAll">All</button>
+            <button type="button" class="cp-pill-btn" data-cp-filter="permanent" data-i18n="cpFilterPerm">Permanent</button>
+            <button type="button" class="cp-pill-btn" data-cp-filter="catalog" data-i18n="cpFilterCatalog">Catalog</button>
+            <button type="button" class="cp-pill-btn" data-cp-filter="active" data-i18n="cpFilterActive">Active</button>
+            <button type="button" class="cp-pill-btn" data-cp-filter="disabled" data-i18n="cpFilterDisabled">Disabled</button>
+          </div>
+
+          <div class="cp-bulk-actions">
+            <select id="cp-category-select" class="cp-category-select" aria-label="Filter by category">
+              <option value="all">All Categories</option>
+            </select>
+            <button type="button" class="cp-bulk-btn cp-bulk-danger" id="cp-disable-filtered-btn" data-i18n="cpDisableShown">Disable Shown</button>
+            <button type="button" class="cp-bulk-btn cp-bulk-safe" id="cp-enable-filtered-btn" data-i18n="cpEnableShown">Enable Shown</button>
+            <button type="button" class="cp-bulk-btn" id="cp-enable-all-btn" data-i18n="cpEnableAll">Enable All</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cp-list" id="cp-list" role="list">
+        <!-- Populated by app.js -->
+      </div>
+
+      <div class="cp-footer">
+        <span class="cp-footer-summary mono" id="cp-footer-summary">Showing 0 links</span>
+        <div class="cp-footer-actions">
+          <button type="button" class="cp-btn-secondary" id="cp-sync-now-btn" data-i18n="cpSyncNow">Sync to Cloud</button>
+          <button type="button" class="cp-btn-primary" id="cp-done-btn" data-i18n="cpDone">Done</button>
+        </div>
+      </div>
     </div>
   </div>
 

@@ -7165,6 +7165,870 @@ window.SITE_CONFIG = {
                 ],
     "password":  "",
     "checksum":  ""
+},
+{
+    "id":  "mf-1htd2g29eavo5zf",
+    "name":  "embty_db_10-2026-2008-13.0.121",
+    "filename":  "embty_db_10-2026-2008-13.0.121.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121).",
+    "category":  "eplus-db",
+    "tag":  "E-plus 13.0.121",
+    "size":  "32.16 MB",
+    "url":  "https://www.mediafire.com/file_premium/1htd2g29eavo5zf/embty_db_10-2026-2008-13.0.121.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-unt0zerzdvinruk",
+    "name":  "Empty_db_6-2025",
+    "filename":  "Empty_db_6-2025.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121).",
+    "category":  "eplus-db",
+    "tag":  "E-plus 13.0.121",
+    "size":  "17.37 MB",
+    "url":  "https://www.mediafire.com/file_premium/unt0zerzdvinruk/Empty_db_6-2025.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-xzxf8o6x0yub6s3",
+    "name":  "ePlus12.4",
+    "filename":  "ePlus12.4.phc2",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121).",
+    "category":  "eplus-db",
+    "tag":  "Resource",
+    "size":  "536 B",
+    "url":  "https://www.mediafire.com/file_premium/xzxf8o6x0yub6s3/ePlus12.4.phc2/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-fafhxpo1lthbj87",
+    "name":  "Installation new e-plus help",
+    "filename":  "Installation new e-plus help.pdf",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121).",
+    "category":  "eplus-db",
+    "tag":  "Scanner Manual",
+    "size":  "167.5 KB",
+    "url":  "https://www.mediafire.com/file_premium/fafhxpo1lthbj87/Installation_new_e-plus_help.pdf/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-bhlj3w5ll4ftnr9",
+    "name":  "New_Embty_db_7-2026",
+    "filename":  "New_Embty_db_7-2026.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121).",
+    "category":  "eplus-db",
+    "tag":  "E-plus 13.0.121",
+    "size":  "15.49 MB",
+    "url":  "https://www.mediafire.com/file_premium/bhlj3w5ll4ftnr9/New_Embty_db_7-2026.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-0k7zj2eanagxtmu",
+    "name":  "OnlinePayment2",
+    "filename":  "OnlinePayment2.mp4",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121).",
+    "category":  "eplus-db",
+    "tag":  "Video Guide",
+    "size":  "6.25 MB",
+    "url":  "https://www.mediafire.com/file_premium/0k7zj2eanagxtmu/OnlinePayment2.mp4/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-itr8eastr8d0k8x",
+    "name":  "OnlinePaymentPage",
+    "filename":  "OnlinePaymentPage.phc",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121).",
+    "category":  "eplus-db",
+    "tag":  "Patch / Script",
+    "size":  "1.0 KB",
+    "url":  "https://www.mediafire.com/file_premium/itr8eastr8d0k8x/OnlinePaymentPage.phc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-1k9ci3sfvoosnov",
+    "name":  "Region_castomize_format_language",
+    "filename":  "Region_castomize_format_language.JPG",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121).",
+    "category":  "eplus-db",
+    "tag":  "Resource",
+    "size":  "100.6 KB",
+    "url":  "https://www.mediafire.com/file_premium/1k9ci3sfvoosnov/Region_castomize_format_language.JPG/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-70pktn46vat83r5",
+    "name":  "Supports_Eplus",
+    "filename":  "Supports_Eplus.zip",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121).",
+    "category":  "eplus-db",
+    "tag":  "E-plus 13.0.121",
+    "size":  "5.67 MB",
+    "url":  "https://www.mediafire.com/file_premium/70pktn46vat83r5/Supports_Eplus.zip/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-nsy88ipy2w6j4s6",
+    "name":  "vcredist_x64",
+    "filename":  "vcredist_x64.exe",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121).",
+    "category":  "eplus-db",
+    "tag":  "Installer / Utility",
+    "size":  "6.87 MB",
+    "url":  "https://www.mediafire.com/file_premium/nsy88ipy2w6j4s6/vcredist_x64.exe/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-z082rjeju1zo6o6",
+    "name":  "vcredist_x86",
+    "filename":  "vcredist_x86.exe",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121).",
+    "category":  "eplus-db",
+    "tag":  "Installer / Utility",
+    "size":  "6.20 MB",
+    "url":  "https://www.mediafire.com/file_premium/z082rjeju1zo6o6/vcredist_x86.exe/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-0ve8zfkinbk6t86",
+    "name":  "e-Plus Admin3.32",
+    "filename":  "e-Plus Admin3.32.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Admin Support 3.32).",
+    "category":  "eplus-db",
+    "tag":  "Admin Tool",
+    "size":  "1.93 MB",
+    "url":  "https://www.mediafire.com/file_premium/0ve8zfkinbk6t86/e-Plus_Admin3.32.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-wo1fl3stcsoz20c",
+    "name":  "DBCheckerService 1.1 Setup",
+    "filename":  "DBCheckerService 1.1 Setup.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/DBCheckerService).",
+    "category":  "eplus-db",
+    "tag":  "DBChecker",
+    "size":  "332.5 KB",
+    "url":  "https://www.mediafire.com/file_premium/wo1fl3stcsoz20c/DBCheckerService_1.1_Setup.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-htmhfqpar9e99oc",
+    "name":  "DBCheckerSrvc1.4",
+    "filename":  "DBCheckerSrvc1.4.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/DBCheckerService).",
+    "category":  "eplus-db",
+    "tag":  "DBChecker",
+    "size":  "295.7 KB",
+    "url":  "https://www.mediafire.com/file_premium/htmhfqpar9e99oc/DBCheckerSrvc1.4.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-hho5brtwzao1ekf",
+    "name":  "EPlusPharmacyGeneric13.0.121.0",
+    "filename":  "EPlusPharmacyGeneric13.0.121.0.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/E-plus13.0.121).",
+    "category":  "eplus-db",
+    "tag":  "E-plus 13.0.121",
+    "size":  "250.44 MB",
+    "url":  "https://www.mediafire.com/file_premium/hho5brtwzao1ekf/EPlusPharmacyGeneric13.0.121.0.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-xvp0zhzgox4qtt9",
+    "name":  "EPlusPharmacyUpgrade13.0.121.0",
+    "filename":  "EPlusPharmacyUpgrade13.0.121.0.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/E-plus13.0.121).",
+    "category":  "eplus-db",
+    "tag":  "E-plus 13.0.121",
+    "size":  "63.18 MB",
+    "url":  "https://www.mediafire.com/file_premium/xvp0zhzgox4qtt9/EPlusPharmacyUpgrade13.0.121.0.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-813dhu4x27wgw10",
+    "name":  "Interception_Driver",
+    "filename":  "Interception_Driver.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/E-plus13.0.121).",
+    "category":  "eplus-db",
+    "tag":  "E-plus 13.0.121",
+    "size":  "61.3 KB",
+    "url":  "https://www.mediafire.com/file_premium/813dhu4x27wgw10/Interception_Driver.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-skkzrp35ent3fs1",
+    "name":  "TrackAndTrace",
+    "filename":  "TrackAndTrace.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/E-plus13.0.121).",
+    "category":  "eplus-db",
+    "tag":  "E-plus 13.0.121",
+    "size":  "29.18 MB",
+    "url":  "https://www.mediafire.com/file_premium/skkzrp35ent3fs1/TrackAndTrace.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-k2bhknqqzm7sw0p",
+    "name":  "ePlus Replication14.7.48",
+    "filename":  "ePlus Replication14.7.48.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "742.6 KB",
+    "url":  "https://www.mediafire.com/file_premium/k2bhknqqzm7sw0p/ePlus_Replication14.7.48.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-7x9m4ymz2qjeivy",
+    "name":  "ePlus Replication14.7.49",
+    "filename":  "ePlus Replication14.7.49.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "742.7 KB",
+    "url":  "https://www.mediafire.com/file_premium/7x9m4ymz2qjeivy/ePlus_Replication14.7.49.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-82yg027qj6s1k0a",
+    "name":  "3-Windows6.1-KB3102810-x64",
+    "filename":  "3-Windows6.1-KB3102810-x64.msu",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/فتح تحديث الويندوز).",
+    "category":  "eplus-db",
+    "tag":  "Windows Update",
+    "size":  "3.17 MB",
+    "url":  "https://www.mediafire.com/file_premium/82yg027qj6s1k0a/3-Windows6.1-KB3102810-x64.msu/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-f5nxse3v4vybb46",
+    "name":  "Windows6.1-KB3102810 حل مشكلة ابديت ويندوز سفن-x86",
+    "filename":  "Windows6.1-KB3102810 حل مشكلة ابديت ويندوز سفن-x86.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/فتح تحديث الويندوز).",
+    "category":  "eplus-db",
+    "tag":  "E-plus 13.0.121",
+    "size":  "2.62 MB",
+    "url":  "https://www.mediafire.com/file_premium/f5nxse3v4vybb46/Windows6.1-KB3102810_%25D8%25AD%25D9%2584_%25D9%2585%25D8%25B4%25D9%2583%25D9%2584%25D8%25A9_%25D8%25A7%25D8%25A8%25D8%25AF%25D9%258A%25D8%25AA_%25D9%2588%25D9%258A%25D9%2586%25D8%25AF%25D9%2588%25D8%25B2_%25D8%25B3%25D9%2581%25D9%2586-x86.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-636zsj8teoenu7r",
+    "name":  "new_in_13.0.91",
+    "filename":  "new_in_13.0.91.doc",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/what\u0027s new (الجديد بالاصدارات)).",
+    "category":  "eplus-db",
+    "tag":  "Guide",
+    "size":  "103.0 KB",
+    "url":  "https://www.mediafire.com/file_premium/636zsj8teoenu7r/new_in_13.0.91.doc/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-usmuz6ui6llsnip",
+    "name":  "ETATaxCode",
+    "filename":  "ETATaxCode.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/الفاتوره الالكتورنيه).",
+    "category":  "eplus-db",
+    "tag":  "E-Invoice",
+    "size":  "6.58 MB",
+    "url":  "https://www.mediafire.com/file_premium/usmuz6ui6llsnip/ETATaxCode.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-fvg1bvt68itltg8",
+    "name":  "taxescode (1)",
+    "filename":  "taxescode (1).rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/الفاتوره الالكتورنيه).",
+    "category":  "eplus-db",
+    "tag":  "E-Invoice",
+    "size":  "2.79 MB",
+    "url":  "https://www.mediafire.com/file_premium/fvg1bvt68itltg8/taxescode_%25281%2529.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-ki17bm42hle0834",
+    "name":  "taxes_code_Part2",
+    "filename":  "taxes_code_Part2.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/الفاتوره الالكتورنيه).",
+    "category":  "eplus-db",
+    "tag":  "E-Invoice",
+    "size":  "3.64 MB",
+    "url":  "https://www.mediafire.com/file_premium/ki17bm42hle0834/taxes_code_Part2.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-cv3rmj15bc1la5z",
+    "name":  "شرح المناطق + تكويد اصناف الفاتورة اللكتورنية",
+    "filename":  "شرح المناطق + تكويد اصناف الفاتورة اللكتورنية.mp4",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/الفاتوره الالكتورنيه).",
+    "category":  "eplus-db",
+    "tag":  "E-Invoice",
+    "size":  "26.08 MB",
+    "url":  "https://www.mediafire.com/file_premium/cv3rmj15bc1la5z/%25D8%25B4%25D8%25B1%25D8%25AD_%25D8%25A7%25D9%2584%25D9%2585%25D9%2586%25D8%25A7%25D8%25B7%25D9%2582_%252B_%25D8%25AA%25D9%2583%25D9%2588%25D9%258A%25D8%25AF_%25D8%25A7%25D8%25B5%25D9%2586%25D8%25A7%25D9%2581_%25D8%25A7%25D9%2584%25D9%2581%25D8%25A7%25D8%25AA%25D9%2588%25D8%25B1%25D8%25A9_%25D8%25A7%25D9%2584%25D9%2584%25D9%2583%25D8%25AA%25D9%2588%25D8%25B1%25D9%2586%25D9%258A%25D8%25A9.mp4/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-1alswteuob0nj7o",
+    "name":  "صورة لضبط دونجل الفاتورة الالكترونية",
+    "filename":  "صورة لضبط دونجل الفاتورة الالكترونية.png",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/الفاتوره الالكتورنيه).",
+    "category":  "eplus-db",
+    "tag":  "E-Invoice",
+    "size":  "37.6 KB",
+    "url":  "https://www.mediafire.com/file_premium/1alswteuob0nj7o/%25D8%25B5%25D9%2588%25D8%25B1%25D8%25A9_%25D9%2584%25D8%25B6%25D8%25A8%25D8%25B7_%25D8%25AF%25D9%2588%25D9%2586%25D8%25AC%25D9%2584_%25D8%25A7%25D9%2584%25D9%2581%25D8%25A7%25D8%25AA%25D9%2588%25D8%25B1%25D8%25A9_%25D8%25A7%25D9%2584%25D8%25A7%25D9%2584%25D9%2583%25D8%25AA%25D8%25B1%25D9%2588%25D9%2586%25D9%258A%25D8%25A9.png/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-xsfb7edtubok3yj",
+    "name":  "1500G-A_f12 alfa scanner",
+    "filename":  "1500G-A_f12 alfa scanner.pdf",
+    "description":  "Synced from MediaFire (#EPLUS/OTHER/Scanners).",
+    "category":  "eplus-core",
+    "tag":  "Scanner Manual",
+    "size":  "713.1 KB",
+    "url":  "https://www.mediafire.com/file_premium/xsfb7edtubok3yj/1500G-A_f12_alfa_scanner.pdf/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-q51wgrid6vcdr3b",
+    "name":  "ePlus Replication14.7.39",
+    "filename":  "ePlus Replication14.7.39.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/old).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "714.4 KB",
+    "url":  "https://www.mediafire.com/file_premium/q51wgrid6vcdr3b/ePlus_Replication14.7.39.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-b5o1u0t56xcn942",
+    "name":  "ePlus Replication14.7.41",
+    "filename":  "ePlus Replication14.7.41.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/old).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "715.5 KB",
+    "url":  "https://www.mediafire.com/file_premium/b5o1u0t56xcn942/ePlus_Replication14.7.41.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-9ci2oq4p9gy4cnt",
+    "name":  "ePlus Replication14.7.42",
+    "filename":  "ePlus Replication14.7.42.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/old).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "722.8 KB",
+    "url":  "https://www.mediafire.com/file_premium/9ci2oq4p9gy4cnt/ePlus_Replication14.7.42.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-bt6i4ktglj18hxc",
+    "name":  "ePlus Replication14.7.45",
+    "filename":  "ePlus Replication14.7.45.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/old).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "741.1 KB",
+    "url":  "https://www.mediafire.com/file_premium/bt6i4ktglj18hxc/ePlus_Replication14.7.45.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-o2bkfow334yzttd",
+    "name":  "ePlus Replication14.7.46",
+    "filename":  "ePlus Replication14.7.46.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/old).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "743.9 KB",
+    "url":  "https://www.mediafire.com/file_premium/o2bkfow334yzttd/ePlus_Replication14.7.46.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-2360hgck3ws0g9q",
+    "name":  "e-Plus_rep_service4.9",
+    "filename":  "e-Plus_rep_service4.9.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/Rep_Win Service).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "285.6 KB",
+    "url":  "https://www.mediafire.com/file_premium/2360hgck3ws0g9q/e-Plus_rep_service4.9.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-y0on41ls1csjtte",
+    "name":  "e-Plus_rep_servicev4.7",
+    "filename":  "e-Plus_rep_servicev4.7.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/Rep_Win Service).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "276.3 KB",
+    "url":  "https://www.mediafire.com/file_premium/y0on41ls1csjtte/e-Plus_rep_servicev4.7.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-ivijv3az0x31i9w",
+    "name":  "ePlus_Repl_Service_4",
+    "filename":  "ePlus_Repl_Service_4.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/Rep_Win Service).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "54.2 KB",
+    "url":  "https://www.mediafire.com/file_premium/ivijv3az0x31i9w/ePlus_Repl_Service_4.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-7wzuo0npug56nc5",
+    "name":  "ePlus_Repl_Service_4_to_win10",
+    "filename":  "ePlus_Repl_Service_4_to_win10.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/Rep_Win Service).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "196.8 KB",
+    "url":  "https://www.mediafire.com/file_premium/7wzuo0npug56nc5/ePlus_Repl_Service_4_to_win10.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-bd7nqod5mg8u7qm",
+    "name":  "e-Plus_rep_service",
+    "filename":  "e-Plus_rep_service.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/Rep_Win Service/service-old).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "276.9 KB",
+    "url":  "https://www.mediafire.com/file_premium/bd7nqod5mg8u7qm/e-Plus_rep_service.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-ws4m4wbz8bp6hgx",
+    "name":  "e-Plus_rep_service4.4",
+    "filename":  "e-Plus_rep_service4.4.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/Rep_Win Service/service-old).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "278.6 KB",
+    "url":  "https://www.mediafire.com/file_premium/ws4m4wbz8bp6hgx/e-Plus_rep_service4.4.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-o0ecntyj7z3aslc",
+    "name":  "e-Plus_rep_service4.5",
+    "filename":  "e-Plus_rep_service4.5.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/Rep_Win Service/service-old).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "274.9 KB",
+    "url":  "https://www.mediafire.com/file_premium/o0ecntyj7z3aslc/e-Plus_rep_service4.5.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-5zqsed4i9ycwr6t",
+    "name":  "e-Plus_rep_servicev4.2",
+    "filename":  "e-Plus_rep_servicev4.2.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/Rep_Win Service/service-old).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "277.0 KB",
+    "url":  "https://www.mediafire.com/file_premium/5zqsed4i9ycwr6t/e-Plus_rep_servicev4.2.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-xny0es5p2yrmi92",
+    "name":  "e-Plus_rep_service_v4.3",
+    "filename":  "e-Plus_rep_service_v4.3.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/Rep_Win Service/service-old).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "277.7 KB",
+    "url":  "https://www.mediafire.com/file_premium/xny0es5p2yrmi92/e-Plus_rep_service_v4.3.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-zxddavq9xa8cqiu",
+    "name":  "ePlus_Repl_Service_4",
+    "filename":  "ePlus_Repl_Service_4.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/Rep_Win Service/service-old).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "54.2 KB",
+    "url":  "https://www.mediafire.com/file_premium/zxddavq9xa8cqiu/ePlus_Repl_Service_4.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-r4evvutz6ssa2r9",
+    "name":  "e-Plus_rep_service",
+    "filename":  "e-Plus_rep_service.exe",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/old/Replication/Rep_Win Service).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "384.0 KB",
+    "url":  "https://www.mediafire.com/file_premium/r4evvutz6ssa2r9/e-Plus_rep_service.exe/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-rv5djrktardjfq0",
+    "name":  "ePlus_Repl_Service_4",
+    "filename":  "ePlus_Repl_Service_4.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/old/Replication/Rep_Win Service).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "54.2 KB",
+    "url":  "https://www.mediafire.com/file_premium/rv5djrktardjfq0/ePlus_Repl_Service_4.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-47chiwewfheibzc",
+    "name":  "ePlus_Repl_Service_4_to_win10",
+    "filename":  "ePlus_Repl_Service_4_to_win10.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/old/Replication/Rep_Win Service).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "196.8 KB",
+    "url":  "https://www.mediafire.com/file_premium/47chiwewfheibzc/ePlus_Repl_Service_4_to_win10.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-x1umkdze2rbgrtj",
+    "name":  "e-Plus_rep_service",
+    "filename":  "e-Plus_rep_service.exe",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/old/Replication/Rep_Win Service/ePlus_Repl_Service_4).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "103.0 KB",
+    "url":  "https://www.mediafire.com/file_premium/x1umkdze2rbgrtj/e-Plus_rep_service.exe/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-4tyjjas8pl5m52s",
+    "name":  "e-Plus_rep_service",
+    "filename":  "e-Plus_rep_service.InstallLog",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/old/Replication/Rep_Win Service/ePlus_Repl_Service_4).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "7.8 KB",
+    "url":  "https://www.mediafire.com/file_premium/4tyjjas8pl5m52s/e-Plus_rep_service.InstallLog/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-0rg2scnloyn6bdo",
+    "name":  "e-Plus_rep_service",
+    "filename":  "e-Plus_rep_service.rar",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/old/Replication/Rep_Win Service/ePlus_Repl_Service_4).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "26.2 KB",
+    "url":  "https://www.mediafire.com/file_premium/0rg2scnloyn6bdo/e-Plus_rep_service.rar/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-7kcei6oddykri0s",
+    "name":  "Install",
+    "filename":  "Install.bat",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/old/Replication/Rep_Win Service/ePlus_Repl_Service_4).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "85 B",
+    "url":  "https://www.mediafire.com/file_premium/7kcei6oddykri0s/Install.bat/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-d7sumok9pf9scd3",
+    "name":  "InstallUtil",
+    "filename":  "InstallUtil.InstallLog",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/old/Replication/Rep_Win Service/ePlus_Repl_Service_4).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "7.0 KB",
+    "url":  "https://www.mediafire.com/file_premium/d7sumok9pf9scd3/InstallUtil.InstallLog/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-0vonart9npjg7gs",
+    "name":  "Settings",
+    "filename":  "Settings.ini",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/old/Replication/Rep_Win Service/ePlus_Repl_Service_4).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "88 B",
+    "url":  "https://www.mediafire.com/file_premium/0vonart9npjg7gs/Settings.ini/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
+},
+{
+    "id":  "mf-c82qckaaa96ezt7",
+    "name":  "UnInstall",
+    "filename":  "UnInstall.bat",
+    "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/Replication_pro/old/Replication/Rep_Win Service/ePlus_Repl_Service_4).",
+    "category":  "eplus-db",
+    "tag":  "Replication",
+    "size":  "88 B",
+    "url":  "https://www.mediafire.com/file_premium/c82qckaaa96ezt7/UnInstall.bat/file",
+    "urlLabel":  "Download",
+    "mirrors":  [
+
+                ],
+    "password":  "",
+    "checksum":  ""
 }
   ]
 };
