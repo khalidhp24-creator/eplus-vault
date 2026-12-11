@@ -41,6 +41,17 @@ namespace TotalSolutionsSuite
 
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += (s, e) =>
+            {
+                MessageBox.Show("Unexpected UI error:\n" + e.Exception.Message, "Total Solutions Suite Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            };
+            AppDomain.CurrentDomain.UnhandledException += (s, e) =>
+            {
+                Exception ex = e.ExceptionObject as Exception;
+                if (ex != null)
+                    MessageBox.Show("Fatal error:\n" + ex.Message, "Total Solutions Suite Fatal Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            };
             Application.Run(new MainForm());
         }
 

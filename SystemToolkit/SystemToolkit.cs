@@ -12,6 +12,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -119,9 +120,17 @@ namespace EPlusSystemToolkit
         private Panel queuePanel;
         private Label lblQueueHeader;
         private ListBox lstJobQueue;
+        private Button btnQueueUp;
+        private Button btnQueueDown;
+        private Button btnQueueRemove;
+        private Button btnQueueClear;
         private Button btnQueueRun;
         private int dragSourceIndex = -1;
         private Point dragStartPoint = Point.Empty;
+        private Font queueHandleFont;
+        private Font queueNumFont;
+        private Font queueTitleFont;
+        private Font queueCatFont;
 
         public MainForm()
         {
@@ -129,6 +138,21 @@ namespace EPlusSystemToolkit
             InitializeUi();
             RenderActionCards();
             AppendWelcomeBanner();
+            this.FormClosing += (s, e) =>
+            {
+                if (isBusy)
+                {
+                    e.Cancel = true;
+                    MessageBox.Show("An operation is currently running. Please wait for it to finish before closing.", "Operation In Progress", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            };
+            this.FormClosed += (s, e) =>
+            {
+                if (queueHandleFont != null) { queueHandleFont.Dispose(); queueHandleFont = null; }
+                if (queueNumFont != null) { queueNumFont.Dispose(); queueNumFont = null; }
+                if (queueTitleFont != null) { queueTitleFont.Dispose(); queueTitleFont = null; }
+                if (queueCatFont != null) { queueCatFont.Dispose(); queueCatFont = null; }
+            };
         }
 
         private void InitializeActions()
@@ -445,7 +469,7 @@ namespace EPlusSystemToolkit
 
             Label lblSub = new Label
             {
-                Text = string.Format("All 31 Batch Menu Operations  |  {0}  |  {1}", archText, adminText),
+                Text = string.Format("All {0} Operations  |  {1}  |  {2}", allActions.Count, archText, adminText),
                 Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold),
                 ForeColor = Program.IsAdministrator() ? Color.FromArgb(5, 150, 105) : AccentRed,
                 AutoSize = true,
@@ -546,7 +570,7 @@ namespace EPlusSystemToolkit
 
             btnRunSelected = new Button
             {
-                Text = "▶ Run Selected (0)",
+                Text = "\u25B6 Start Selected (0)",
                 Font = new Font("Segoe UI Semibold", 9.5f, FontStyle.Bold),
                 BackColor = AccentRed,
                 ForeColor = Color.White,
@@ -648,8 +672,23 @@ namespace EPlusSystemToolkit
             btnAbortShutdown.FlatAppearance.BorderSize = 0;
             btnAbortShutdown.Click += async (s, e) =>
             {
-                AppendSectionHeader("Abort Pending Restart (shutdown /a)");
-                await RunProcessAsync("shutdown", "/a");
+                if (isBusy)
+                {
+                    MessageBox.Show("An operation is currently running. Please wait.", "Busy", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                try
+                {
+                    isBusy = true;
+                    SetWorkControlsEnabled(false);
+                    AppendSectionHeader("Abort Pending Restart (shutdown /a)");
+                    await RunProcessAsync("shutdown", "/a", true);
+                }
+                finally
+                {
+                    SetWorkControlsEnabled(true);
+                    isBusy = false;
+                }
             };
 
             btnExportFailures = new Button
@@ -763,7 +802,7 @@ namespace EPlusSystemToolkit
                 Size = new Size(297, 30)
             };
 
-            Button btnQueueUp = new Button
+            btnQueueUp = new Button
             {
                 Text = "▲ Up",
                 Font = new Font("Segoe UI Semibold", 8.25f, FontStyle.Bold),
@@ -777,7 +816,7 @@ namespace EPlusSystemToolkit
             btnQueueUp.FlatAppearance.BorderColor = BorderColor;
             btnQueueUp.Click += (s, e) => MoveSelectedQueueItem(-1);
 
-            Button btnQueueDown = new Button
+            btnQueueDown = new Button
             {
                 Text = "▼ Down",
                 Font = new Font("Segoe UI Semibold", 8.25f, FontStyle.Bold),
@@ -791,7 +830,7 @@ namespace EPlusSystemToolkit
             btnQueueDown.FlatAppearance.BorderColor = BorderColor;
             btnQueueDown.Click += (s, e) => MoveSelectedQueueItem(1);
 
-            Button btnQueueRemove = new Button
+            btnQueueRemove = new Button
             {
                 Text = "✕ Remove",
                 Font = new Font("Segoe UI Semibold", 8.25f, FontStyle.Bold),
@@ -805,7 +844,7 @@ namespace EPlusSystemToolkit
             btnQueueRemove.FlatAppearance.BorderColor = Color.FromArgb(252, 165, 165);
             btnQueueRemove.Click += (s, e) => RemoveSelectedQueueItem();
 
-            Button btnQueueClear = new Button
+            btnQueueClear = new Button
             {
                 Text = "Clear",
                 Font = new Font("Segoe UI", 8.25f),
@@ -819,6 +858,7 @@ namespace EPlusSystemToolkit
             btnQueueClear.FlatAppearance.BorderColor = BorderColor;
             btnQueueClear.Click += (s, e) =>
             {
+                if (isBusy) return;
                 foreach (ToolActionItem a in allActions) a.IsSelected = false;
                 selectedQueue.Clear();
                 RenderActionCards();
@@ -850,7 +890,7 @@ namespace EPlusSystemToolkit
 
             btnQueueRun = new Button
             {
-                Text = "▶ Run Queue in Order (0)",
+                Text = "\u25B6 Start Queue (0)",
                 Font = new Font("Segoe UI Semibold", 9.5f, FontStyle.Bold),
                 BackColor = AccentRed,
                 ForeColor = Color.White,
@@ -920,11 +960,11 @@ namespace EPlusSystemToolkit
         private void UpdateSelectedCountButton()
         {
             int count = selectedQueue.Count;
-            btnRunSelected.Text = string.Format("▶ Run Selected ({0})", count);
+            btnRunSelected.Text = string.Format("\u25B6 Start Selected ({0})", count);
             if (lblQueueHeader != null)
                 lblQueueHeader.Text = string.Format("Execution Queue ({0})", count);
             if (btnQueueRun != null)
-                btnQueueRun.Text = string.Format("▶ Run Queue in Order ({0})", count);
+                btnQueueRun.Text = string.Format("\u25B6 Start Queue ({0})", count);
         }
 
         private void RefreshJobQueueUi(int selectIndex = -1)
@@ -946,7 +986,7 @@ namespace EPlusSystemToolkit
 
         private void MoveSelectedQueueItem(int delta)
         {
-            if (lstJobQueue == null || lstJobQueue.SelectedIndex < 0) return;
+            if (isBusy || lstJobQueue == null || lstJobQueue.SelectedIndex < 0) return;
             int idx = lstJobQueue.SelectedIndex;
             int target = idx + delta;
             if (target < 0 || target >= selectedQueue.Count) return;
@@ -959,7 +999,7 @@ namespace EPlusSystemToolkit
 
         private void RemoveSelectedQueueItem()
         {
-            if (lstJobQueue == null || lstJobQueue.SelectedIndex < 0) return;
+            if (isBusy || lstJobQueue == null || lstJobQueue.SelectedIndex < 0) return;
             int idx = lstJobQueue.SelectedIndex;
             ToolActionItem item = selectedQueue[idx];
             item.IsSelected = false;
@@ -973,6 +1013,11 @@ namespace EPlusSystemToolkit
             if (e.Index < 0 || e.Index >= selectedQueue.Count) return;
             ToolActionItem item = selectedQueue[e.Index];
             bool isSelected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
+
+            if (queueHandleFont == null) queueHandleFont = new Font("Segoe UI", 11f, FontStyle.Bold);
+            if (queueNumFont == null) queueNumFont = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold);
+            if (queueTitleFont == null) queueTitleFont = new Font("Segoe UI Semibold", 8.5f, FontStyle.Bold);
+            if (queueCatFont == null) queueCatFont = new Font("Segoe UI", 7.75f, FontStyle.Regular);
 
             Rectangle bounds = e.Bounds;
             Color bg = isSelected ? BgCardSelected : Color.White;
@@ -988,27 +1033,25 @@ namespace EPlusSystemToolkit
             }
 
             // Drag handle (≡)
-            using (Font handleFont = new Font("Segoe UI", 11f, FontStyle.Bold))
             using (SolidBrush handleBrush = new SolidBrush(Color.FromArgb(148, 163, 184)))
             {
-                e.Graphics.DrawString("≡", handleFont, handleBrush, bounds.X + 10, bounds.Y + 10);
+                e.Graphics.DrawString("\u2261", queueHandleFont, handleBrush, bounds.X + 10, bounds.Y + 10);
             }
 
             // Step number badge
             string stepNum = string.Format("{0}.", e.Index + 1);
-            using (Font numFont = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold))
             using (SolidBrush numBrush = new SolidBrush(AccentBlue))
             {
-                e.Graphics.DrawString(stepNum, numFont, numBrush, bounds.X + 28, bounds.Y + 5);
+                e.Graphics.DrawString(stepNum, queueNumFont, numBrush, bounds.X + 28, bounds.Y + 5);
             }
 
             // Title & Category
             Rectangle titleRect = new Rectangle(bounds.X + 48, bounds.Y + 4, bounds.Width - 54, 18);
-            TextRenderer.DrawText(e.Graphics, item.Title, new Font("Segoe UI Semibold", 8.5f, FontStyle.Bold),
+            TextRenderer.DrawText(e.Graphics, item.Title, queueTitleFont,
                 titleRect, TextPrimary, TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
 
             Rectangle catRect = new Rectangle(bounds.X + 48, bounds.Y + 23, bounds.Width - 54, 16);
-            TextRenderer.DrawText(e.Graphics, item.Category, new Font("Segoe UI", 7.75f, FontStyle.Regular),
+            TextRenderer.DrawText(e.Graphics, item.Category, queueCatFont,
                 catRect, TextSecondary, TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
 
             // Bottom separator line
@@ -1020,14 +1063,14 @@ namespace EPlusSystemToolkit
 
         private void LstJobQueue_MouseDown(object sender, MouseEventArgs e)
         {
-            if (e.Button != MouseButtons.Left) return;
+            if (isBusy || e.Button != MouseButtons.Left) return;
             dragSourceIndex = lstJobQueue.IndexFromPoint(e.Location);
             dragStartPoint = e.Location;
         }
 
         private void LstJobQueue_MouseMove(object sender, MouseEventArgs e)
         {
-            if (e.Button != MouseButtons.Left || dragSourceIndex < 0 || dragSourceIndex >= selectedQueue.Count) return;
+            if (isBusy || e.Button != MouseButtons.Left || dragSourceIndex < 0 || dragSourceIndex >= selectedQueue.Count) return;
             if (Math.Abs(e.X - dragStartPoint.X) > 4 || Math.Abs(e.Y - dragStartPoint.Y) > 4)
             {
                 ToolActionItem item = selectedQueue[dragSourceIndex];
@@ -1038,6 +1081,11 @@ namespace EPlusSystemToolkit
 
         private void LstJobQueue_DragOver(object sender, DragEventArgs e)
         {
+            if (isBusy || !e.Data.GetDataPresent(typeof(ToolActionItem)))
+            {
+                e.Effect = DragDropEffects.None;
+                return;
+            }
             e.Effect = DragDropEffects.Move;
             Point pt = lstJobQueue.PointToClient(new Point(e.X, e.Y));
             int hoverIdx = lstJobQueue.IndexFromPoint(pt);
@@ -1049,6 +1097,7 @@ namespace EPlusSystemToolkit
 
         private void LstJobQueue_DragDrop(object sender, DragEventArgs e)
         {
+            if (isBusy) return;
             ToolActionItem droppedItem = e.Data.GetData(typeof(ToolActionItem)) as ToolActionItem;
             if (droppedItem == null) return;
 
@@ -1092,7 +1141,12 @@ namespace EPlusSystemToolkit
         private void RenderActionCards()
         {
             cardsContainer.SuspendLayout();
-            cardsContainer.Controls.Clear();
+            while (cardsContainer.Controls.Count > 0)
+            {
+                Control old = cardsContainer.Controls[0];
+                cardsContainer.Controls.RemoveAt(0);
+                old.Dispose();
+            }
 
             foreach (ToolActionItem item in GetFilteredActions())
             {
@@ -1226,6 +1280,30 @@ namespace EPlusSystemToolkit
             }
         }
 
+        private void SetWorkControlsEnabled(bool enabled)
+        {
+            if (btnRunSelected != null) btnRunSelected.Enabled = enabled;
+            if (btnSelectAll != null) btnSelectAll.Enabled = enabled;
+            if (btnUnselectAll != null) btnUnselectAll.Enabled = enabled;
+            if (btnQueueUp != null) btnQueueUp.Enabled = enabled;
+            if (btnQueueDown != null) btnQueueDown.Enabled = enabled;
+            if (btnQueueRemove != null) btnQueueRemove.Enabled = enabled;
+            if (btnQueueClear != null) btnQueueClear.Enabled = enabled;
+            if (btnQueueRun != null) btnQueueRun.Enabled = enabled;
+            if (lstJobQueue != null) lstJobQueue.Enabled = enabled;
+            if (btnClearLog != null) btnClearLog.Enabled = enabled;
+            if (btnExportFailures != null) btnExportFailures.Enabled = enabled;
+            if (btnAbortShutdown != null) btnAbortShutdown.Enabled = enabled;
+            if (txtSearch != null) txtSearch.Enabled = enabled;
+            foreach (Button b in categoryButtons)
+                if (b != null) b.Enabled = enabled;
+            if (cardsContainer != null)
+            {
+                foreach (Control c in cardsContainer.Controls)
+                    c.Enabled = enabled;
+            }
+        }
+
         private async Task RunSingleToolActionAsync(ToolActionItem item)
         {
             if (isBusy)
@@ -1237,6 +1315,7 @@ namespace EPlusSystemToolkit
             try
             {
                 isBusy = true;
+                SetWorkControlsEnabled(false);
                 currentRunningAction = item.Title;
                 int startFailures = failureRecords.Count;
                 lblStatus.Text = "Running: " + item.Title + " ...";
@@ -1258,6 +1337,7 @@ namespace EPlusSystemToolkit
             {
                 progressBar.Style = ProgressBarStyle.Continuous;
                 progressBar.Value = 100;
+                SetWorkControlsEnabled(true);
                 isBusy = false;
             }
         }
@@ -1284,6 +1364,7 @@ namespace EPlusSystemToolkit
             try
             {
                 isBusy = true;
+                SetWorkControlsEnabled(false);
                 progressBar.Style = ProgressBarStyle.Continuous;
                 progressBar.Value = 0;
 
@@ -1320,6 +1401,7 @@ namespace EPlusSystemToolkit
             }
             finally
             {
+                SetWorkControlsEnabled(true);
                 isBusy = false;
             }
         }
@@ -1372,20 +1454,32 @@ namespace EPlusSystemToolkit
             }
 
             string username = input.Item2.Trim();
-            string password = input.Item3;
-
-            AppendLog(string.Format("Creating Administrator user \"{0}\"...\n", username), Color.FromArgb(56, 189, 248));
-            int code1 = await RunProcessAsync("net", string.Format("user \"{0}\" \"{1}\" /add", username, password));
-            int code2 = await RunProcessAsync("net", string.Format("localgroup administrators \"{0}\" /add", username));
-
-            if (code1 == 0 || code2 == 0)
+            string password = input.Item3 ?? "";
+            if (string.IsNullOrEmpty(username))
             {
-                AppendLog(string.Format("User \"{0}\" created/updated with password \"{1}\" (Administrator).\n", username, password),
+                AppendLog("Create Admin User aborted: username cannot be empty.\n", Color.FromArgb(248, 113, 113));
+                return;
+            }
+
+            string safeUser = username.Replace("\"", "\\\"");
+            string safePwd = password.Replace("\"", "\\\"");
+            AppendLog(string.Format("Creating Administrator user \"{0}\"...\n", username), Color.FromArgb(56, 189, 248));
+            int code1 = await RunProcessAsync("net", string.Format("user \"{0}\" \"{1}\" /add", safeUser, safePwd), false, string.Format("user \"{0}\" \"********\" /add", safeUser));
+            int code2 = await RunProcessAsync("net", string.Format("localgroup administrators \"{0}\" /add", safeUser));
+
+            if (code1 == 0 && code2 == 0)
+            {
+                AppendLog(string.Format("User \"{0}\" created and added to local Administrators group.\n", username),
                     Color.FromArgb(74, 222, 128));
+            }
+            else if (code2 == 0 && code1 != 0)
+            {
+                AppendLog(string.Format("Warning: net user /add returned exit code {0}, but \"{1}\" was added to Administrators (user may already exist with its prior password).\n", code1, username),
+                    Color.FromArgb(250, 204, 21));
             }
             else
             {
-                AppendLog("Failed to create user. Ensure you are running as Administrator.\n", Color.FromArgb(248, 113, 113));
+                AppendLog(string.Format("Failed to create/assign admin user (net user code={0}, net localgroup code={1}). Ensure you are running as Administrator.\n", code1, code2), Color.FromArgb(248, 113, 113));
             }
         }
 
@@ -1595,15 +1689,18 @@ namespace EPlusSystemToolkit
         private async Task ExecuteClearTempAsync()
         {
             AppendLog("Clearing C:\\Windows\\Temp, %TEMP%, Recent, and Prefetch...\n", Color.FromArgb(56, 189, 248));
-            string userRecent = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "RECENT");
-            string tempDir = Path.GetTempPath();
+            string userRecent = Environment.GetFolderPath(Environment.SpecialFolder.Recent);
+            string tempDir = Path.GetTempPath().TrimEnd('\\');
+            string winTemp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp");
+            string prefetchDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Prefetch");
 
-            await RunProcessAsync("cmd.exe", "/c del /s /f /q \"C:\\Windows\\Temp\\*.*\" 2>nul & rd /s /q \"C:\\Windows\\Temp\" 2>nul & md \"C:\\Windows\\Temp\" 2>nul");
-            await RunProcessAsync("cmd.exe", string.Format("/c del /s /f /q \"{0}\\*.*\" 2>nul", userRecent));
-            await RunProcessAsync("cmd.exe", "/c del /s /f /q \"C:\\Windows\\Prefetch\\*.*\" 2>nul");
-            await RunProcessAsync("cmd.exe", string.Format("/c del /s /f /q \"{0}*.*\" 2>nul & rd /s /q \"{0}\" 2>nul & md \"{0}\" 2>nul", tempDir));
+            await RunProcessAsync("cmd.exe", string.Format("/c del /s /f /q \"{0}\\*.*\" 2>nul & for /d %d in (\"{0}\\*\") do @rd /s /q \"%d\" 2>nul", winTemp), true);
+            if (!string.IsNullOrEmpty(userRecent))
+                await RunProcessAsync("cmd.exe", string.Format("/c del /s /f /q \"{0}\\*.*\" 2>nul", userRecent), true);
+            await RunProcessAsync("cmd.exe", string.Format("/c del /s /f /q \"{0}\\*.*\" 2>nul", prefetchDir), true);
+            await RunProcessAsync("cmd.exe", string.Format("/c del /s /f /q \"{0}\\*.*\" 2>nul & for /d %d in (\"{0}\\*\") do @rd /s /q \"%d\" 2>nul", tempDir), true);
 
-            AppendLog("Temporary files cleared successfully.\n", Color.FromArgb(74, 222, 128));
+            AppendLog("Temporary files cleared (folder ACLs preserved).\n", Color.FromArgb(74, 222, 128));
         }
 
         // [12] DISM Scan
@@ -1930,8 +2027,9 @@ namespace EPlusSystemToolkit
             foreach (string folder in folders)
             {
                 AppendLog(string.Format("Adding folder path \"{0}\"...\n", folder), Color.FromArgb(56, 189, 248));
-                string psArgs = string.Format("-NoProfile -ExecutionPolicy Bypass -Command \"{0} {1} '{2}'\"", cmdlet, param, folder);
-                int code = await RunProcessAsync("powershell.exe", psArgs);
+                string psCmd = string.Format("{0} {1} '{2}'", cmdlet, param, folder.Replace("'", "''"));
+                string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(psCmd));
+                int code = await RunProcessAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -EncodedCommand " + encoded, false, string.Format("-EncodedCommand ({0} '{1}')", cmdlet, folder));
                 if (code == 0)
                 {
                     AppendLog(string.Format("Successfully added \"{0}\".\n", folder), Color.FromArgb(74, 222, 128));
@@ -2478,7 +2576,7 @@ namespace EPlusSystemToolkit
 
                 Button btnRun = new Button
                 {
-                    Text = "Execute Remote Viewers Plan",
+                    Text = string.Format("\u25B6 Start Selected ({0})", clbTools.CheckedItems.Count),
                     BackColor = AccentRed,
                     ForeColor = Color.White,
                     FlatStyle = FlatStyle.Flat,
@@ -2487,9 +2585,21 @@ namespace EPlusSystemToolkit
                     Location = new Point(20, 424),
                     Cursor = Cursors.Hand
                 };
+                clbTools.ItemCheck += (s, e) =>
+                {
+                    dlg.BeginInvoke(new Action(() =>
+                    {
+                        btnRun.Text = string.Format("\u25B6 Start Selected ({0})", clbTools.CheckedItems.Count);
+                    }));
+                };
                 btnRun.FlatAppearance.BorderSize = 0;
                 btnRun.Click += (s, e) =>
                 {
+                    if (!chkUninstallFirst.Checked && clbTools.CheckedItems.Count == 0)
+                    {
+                        MessageBox.Show("Please check Step 1 (Uninstall) or select at least one remote viewer tool to install.", "Nothing Selected", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        return;
+                    }
                     if (chkVncPwd.Checked)
                     {
                         if (string.IsNullOrEmpty(txtVncPwd.Text) || txtVncPwd.Text != txtVncConfirm.Text)
@@ -2561,12 +2671,13 @@ namespace EPlusSystemToolkit
             string[] keywords = new[] { "AnyDesk", "TeamViewer", "RustDesk", "UltraViewer", "TightVNC", "UltraVNC", "VNC Viewer", "VNC Server", "RealVNC", "Chrome Remote Desktop", "Supremo", "AeroAdmin" };
 
             foreach (string svc in services)
-                await RunProcessAsync("sc.exe", "stop \"" + svc + "\"");
+                await RunProcessAsync("sc.exe", "stop \"" + svc + "\"", true);
             foreach (string proc in procs)
-                await RunProcessAsync("taskkill.exe", "/F /IM \"" + proc + ".exe\"");
+                await RunProcessAsync("taskkill.exe", "/F /IM \"" + proc + ".exe\"", true);
+            await Task.Delay(1200);
 
             foreach (string id in wingetIds)
-                await RunProcessAsync("cmd.exe", string.Format("/c winget uninstall --id {0} -e --silent --accept-source-agreements", id));
+                await RunProcessAsync("cmd.exe", string.Format("/c winget uninstall --id {0} -e --silent --accept-source-agreements", id), true);
 
             string[] regPaths = new[]
             {
@@ -2603,7 +2714,7 @@ namespace EPlusSystemToolkit
                                         string trimmed = cmd.Trim();
                                         if (trimmed.IndexOf("msiexec", StringComparison.OrdinalIgnoreCase) >= 0)
                                         {
-                                            trimmed = trimmed.Replace("/I", "/X").Replace("/i", "/X");
+                                            trimmed = Regex.Replace(trimmed, @"(?i)(^|\s)/i(\s|$)", "$1/X$2");
                                             if (trimmed.IndexOf("/q", StringComparison.OrdinalIgnoreCase) < 0) trimmed += " /qn /norestart";
                                         }
                                         else if (trimmed.IndexOf("anydesk", StringComparison.OrdinalIgnoreCase) >= 0 && trimmed.IndexOf("--silent", StringComparison.OrdinalIgnoreCase) < 0)
@@ -2627,12 +2738,12 @@ namespace EPlusSystemToolkit
             if (deepClean)
             {
                 foreach (string svc in services)
-                    await RunProcessAsync("sc.exe", "delete \"" + svc + "\"");
+                    await RunProcessAsync("sc.exe", "delete \"" + svc + "\"", true);
                 string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
                 string pfx86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
                 string pd = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
                 string ad = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-                string[] dirs = new[]
+                List<string> dirs = new List<string>
                 {
                     Path.Combine(pfx86, "AnyDesk"), Path.Combine(pf, "AnyDesk"), Path.Combine(pd, "AnyDesk"), Path.Combine(ad, "AnyDesk"),
                     Path.Combine(pf, "TeamViewer"), Path.Combine(pfx86, "TeamViewer"), Path.Combine(ad, "TeamViewer"),
@@ -2641,6 +2752,20 @@ namespace EPlusSystemToolkit
                     Path.Combine(pf, "TightVNC"), Path.Combine(pfx86, "TightVNC"),
                     Path.Combine(pf, "RealVNC"), Path.Combine(pfx86, "RealVNC")
                 };
+                try
+                {
+                    string usersRoot = Path.GetDirectoryName(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+                    if (!string.IsNullOrEmpty(usersRoot) && Directory.Exists(usersRoot))
+                    {
+                        foreach (string userDir in Directory.GetDirectories(usersRoot))
+                        {
+                            string p = Path.Combine(userDir, @"AppData\Roaming\AnyDesk");
+                            if (!dirs.Contains(p, StringComparer.OrdinalIgnoreCase))
+                                dirs.Add(p);
+                        }
+                    }
+                }
+                catch { }
                 foreach (string d in dirs)
                 {
                     try { if (Directory.Exists(d)) { Directory.Delete(d, true); AppendLog("Cleaned: " + d + "\n", Color.FromArgb(148, 163, 184)); } }
@@ -2746,7 +2871,8 @@ namespace EPlusSystemToolkit
             string setPasswdExe = Path.Combine(installDir, "setpasswd.exe");
             if (File.Exists(setPasswdExe))
             {
-                await RunProcessAsync(setPasswdExe, password);
+                string quotedPwd = "\"" + password.Replace("\"", "\\\"") + "\"";
+                await RunProcessAsync(setPasswdExe, quotedPwd, false, "\"********\"", installDir);
             }
             else
             {
@@ -2781,8 +2907,8 @@ namespace EPlusSystemToolkit
                 fallbackPsScript =
                     "$u='https://download.anydesk.com/AnyDesk.exe'; " +
                     "$dest=Join-Path $env:TEMP 'AnyDeskSetup.exe'; " +
-                    "$dir=Join-Path ${env:ProgramFiles(x86)} 'AnyDesk'; " +
-                    "if (-not $dir -or $dir -eq 'AnyDesk') { $dir='C:\\Program Files (x86)\\AnyDesk' }; " +
+                    "$pfBase = if (${env:ProgramFiles(x86)}) { ${env:ProgramFiles(x86)} } elseif ($env:ProgramFiles) { $env:ProgramFiles } else { 'C:\\Program Files (x86)' }; " +
+                    "$dir=Join-Path $pfBase 'AnyDesk'; " +
                     "New-Item -ItemType Directory -Force -Path $dir | Out-Null; " +
                     "Write-Host 'Downloading AnyDesk...'; " +
                     "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " +
@@ -2799,9 +2925,10 @@ namespace EPlusSystemToolkit
                     "$rel = Invoke-RestMethod -Uri 'https://api.github.com/repos/rustdesk/rustdesk/releases/latest' -Headers @{'User-Agent'='ePlusSystemToolkit'}; " +
                     "$asset = $rel.assets | Where-Object { $_.name -match 'x86_64\\.exe$' -and $_.name -notmatch 'sciter' } | Select-Object -First 1; " +
                     "if (-not $asset) { $asset = $rel.assets | Where-Object { $_.name -match 'x86_64\\.exe$' } | Select-Object -First 1 }; " +
+                    "if (-not $asset) { throw 'Could not find RustDesk x86_64.exe in latest GitHub release.' }; " +
                     "$dest = Join-Path $env:TEMP $asset.name; " +
                     "Write-Host ('Downloading ' + $asset.browser_download_url); " +
-                    "curl.exe -fSL $asset.browser_download_url -o $dest; " +
+                    "if (Get-Command curl.exe -ErrorAction SilentlyContinue) { curl.exe -fSL $asset.browser_download_url -o $dest }; " +
                     "if ($LASTEXITCODE -ne 0 -or -not (Test-Path $dest)) { (New-Object System.Net.WebClient).DownloadFile($asset.browser_download_url, $dest) }; " +
                     "Start-Process -FilePath $dest -ArgumentList '--silent-install' -Wait";
             }
@@ -2816,7 +2943,7 @@ namespace EPlusSystemToolkit
                     "if ($html -match 'UltraViewer_setup_[0-9\\.]+_en\\.exe') { $u = 'https://www.ultraviewer.net/en/' + $Matches[0] } } catch {}; " +
                     "$dest = Join-Path $env:TEMP 'UltraViewer_setup.exe'; " +
                     "Write-Host ('Downloading ' + $u); " +
-                    "curl.exe -fSL -A 'Mozilla/5.0' $u -o $dest; " +
+                    "if (Get-Command curl.exe -ErrorAction SilentlyContinue) { curl.exe -fSL -A 'Mozilla/5.0' $u -o $dest }; " +
                     "if ($LASTEXITCODE -ne 0 -or -not (Test-Path $dest)) { $wc = New-Object System.Net.WebClient; $wc.Headers.Add('User-Agent','Mozilla/5.0'); $wc.DownloadFile($u, $dest) }; " +
                     "Start-Process -FilePath $dest -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait";
             }
@@ -2838,11 +2965,11 @@ namespace EPlusSystemToolkit
                 fallbackPsScript =
                     "$ErrorActionPreference='Stop'; " +
                     "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " +
-                    "$arch = if ([IntPtr]::Size -eq 8) {'X64'} else {'X86'}; " +
-                    "$u = \"https://uvnc.com/component/jdownloads/send/0-/UltraVNC_1_4_3_6_$arch_Setup.exe\"; " +
+                    "$arch = if ([Environment]::Is64BitOperatingSystem) {'X64'} else {'X86'}; " +
+                    "$u = \"https://uvnc.com/component/jdownloads/send/0-/UltraVNC_1_4_3_6_${arch}_Setup.exe\"; " +
                     "$dest = Join-Path $env:TEMP 'UltraVNC_Setup.exe'; " +
                     "Write-Host ('Downloading ' + $u); " +
-                    "curl.exe -fSL -A 'Mozilla/5.0' $u -o $dest; " +
+                    "if (Get-Command curl.exe -ErrorAction SilentlyContinue) { curl.exe -fSL -A 'Mozilla/5.0' $u -o $dest }; " +
                     "if ($LASTEXITCODE -ne 0 -or -not (Test-Path $dest)) { $wc = New-Object System.Net.WebClient; $wc.Headers.Add('User-Agent','Mozilla/5.0'); $wc.DownloadFile($u, $dest) }; " +
                     "Start-Process -FilePath $dest -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait";
             }
@@ -2858,7 +2985,7 @@ namespace EPlusSystemToolkit
             {
                 wingetId = "GlavSoft.TightVNC";
                 fallbackPsScript =
-                    "$arch = if ([IntPtr]::Size -eq 8) {'64bit'} else {'32bit'}; " +
+                    "$arch = if ([Environment]::Is64BitOperatingSystem) {'64bit'} else {'32bit'}; " +
                     "$u=\"https://www.tightvnc.com/download/2.8.84/tightvnc-2.8.84-gpl-setup-$arch.msi\"; " +
                     "$dest=Join-Path $env:TEMP 'tightvnc_setup.msi'; " +
                     "Write-Host 'Downloading TightVNC...'; " +
@@ -2868,21 +2995,32 @@ namespace EPlusSystemToolkit
                     "Start-Process 'msiexec.exe' -ArgumentList \"/i `\"$dest`\" /quiet /norestart\" -Wait";
             }
 
-            AppendLog(string.Format("Checking winget for {0}...\n", wingetId), Color.FromArgb(148, 163, 184));
-            string wgArgs = string.Format("/c winget install --id {0} -e --silent --accept-source-agreements --accept-package-agreements", wingetId);
-            if (tool == "TightVNC" && !string.IsNullOrEmpty(vncPassword))
+            if (!string.IsNullOrEmpty(wingetId))
             {
-                AppendLog("Applying TightVNC pre-set password (********) via MSI properties...\n", Color.FromArgb(167, 139, 250));
-                wgArgs += string.Format(" --override \"/quiet /norestart SET_USEVNCAUTHENTICATION=1 VALUE_OF_USEVNCAUTHENTICATION=1 SET_PASSWORD=1 VALUE_OF_PASSWORD=\\\"{0}\\\"\"", vncPassword.Replace("\"", ""));
+                AppendLog(string.Format("Checking winget for {0}...\n", wingetId), Color.FromArgb(148, 163, 184));
+                string wgArgs = string.Format("/c winget install --id {0} -e --silent --accept-source-agreements --accept-package-agreements", wingetId);
+                string wgMasked = null;
+                if (tool == "TightVNC" && !string.IsNullOrEmpty(vncPassword))
+                {
+                    AppendLog("Applying TightVNC pre-set password (********) via MSI properties...\n", Color.FromArgb(167, 139, 250));
+                    wgMasked = wgArgs + " --override \"/quiet /norestart SET_USEVNCAUTHENTICATION=1 VALUE_OF_USEVNCAUTHENTICATION=1 SET_PASSWORD=1 VALUE_OF_PASSWORD=\\\"********\\\"\"";
+                    wgArgs += string.Format(" --override \"/quiet /norestart SET_USEVNCAUTHENTICATION=1 VALUE_OF_USEVNCAUTHENTICATION=1 SET_PASSWORD=1 VALUE_OF_PASSWORD=\\\"{0}\\\"\"", vncPassword.Replace("\"", ""));
+                }
+
+                int wingetCode = await RunProcessAsync("cmd.exe", wgArgs, true, wgMasked);
+
+                if (wingetCode == 0 || wingetCode == 3010)
+                {
+                    AppendLog(string.Format("{0} installed successfully via winget (exit code {1}).\n", tool, wingetCode), Color.FromArgb(74, 222, 128));
+                    if (tool == "UltraVNC" && !string.IsNullOrEmpty(vncPassword))
+                        await ApplyUltraVncPasswordToolkitAsync(vncPassword);
+                    return;
+                }
             }
 
-            int wingetCode = await RunProcessAsync("cmd.exe", wgArgs);
-
-            if (wingetCode == 0)
+            if (string.IsNullOrEmpty(fallbackPsScript))
             {
-                AppendLog(string.Format("{0} installed successfully via winget.\n", tool), Color.FromArgb(74, 222, 128));
-                if (tool == "UltraVNC" && !string.IsNullOrEmpty(vncPassword))
-                    await ApplyUltraVncPasswordToolkitAsync(vncPassword);
+                AppendLog(string.Format("Failed to install {0}: winget failed and no direct fallback installer is configured.\n", tool), Color.FromArgb(248, 113, 113));
                 return;
             }
 
@@ -2890,15 +3028,17 @@ namespace EPlusSystemToolkit
             if (tool == "TightVNC" && !string.IsNullOrEmpty(vncPassword))
             {
                 AppendLog("Applying TightVNC pre-set password (********) via MSI properties...\n", Color.FromArgb(167, 139, 250));
-                string safePwd = vncPassword.Replace("\"", "").Replace("'", "");
-                fallbackPsScript = fallbackPsScript.Replace("/quiet /norestart", "/quiet /norestart SET_USEVNCAUTHENTICATION=1 VALUE_OF_USEVNCAUTHENTICATION=1 SET_PASSWORD=1 VALUE_OF_PASSWORD=" + safePwd);
+                string safePwdPs = vncPassword.Replace("\"", "").Replace("'", "''");
+                fallbackPsScript = "$vncPwd = '" + safePwdPs + "'; " +
+                    fallbackPsScript.Replace("/quiet /norestart", "/quiet /norestart SET_USEVNCAUTHENTICATION=1 VALUE_OF_USEVNCAUTHENTICATION=1 SET_PASSWORD=1 VALUE_OF_PASSWORD=$vncPwd");
             }
 
-            int psCode = await RunProcessAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + fallbackPsScript + "\"");
+            string encodedPs = Convert.ToBase64String(Encoding.Unicode.GetBytes(fallbackPsScript));
+            int psCode = await RunProcessAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -EncodedCommand " + encodedPs, false, string.Format("-NoProfile -ExecutionPolicy Bypass -EncodedCommand [Installer for {0}]", tool));
 
-            if (psCode == 0)
+            if (psCode == 0 || psCode == 3010)
             {
-                AppendLog(string.Format("{0} installed successfully via direct silent installer.\n", tool), Color.FromArgb(74, 222, 128));
+                AppendLog(string.Format("{0} installed successfully via direct silent installer (exit code {1}).\n", tool, psCode), Color.FromArgb(74, 222, 128));
                 if (tool == "UltraVNC" && !string.IsNullOrEmpty(vncPassword))
                     await ApplyUltraVncPasswordToolkitAsync(vncPassword);
             }
@@ -2965,7 +3105,7 @@ if ($remaining) {
 }
 
 Write-Host '--- Removing AnyDesk Identity Files & Tokens ---'
-$pd = 'C:\ProgramData\AnyDesk'
+$pd = Join-Path $env:ProgramData 'AnyDesk'
 if (Test-Path $pd) {
     $targetFiles = @(
         ""$pd\service.conf"",
@@ -2987,7 +3127,9 @@ if (Test-Path $pd) {
     }
 }
 
-Get-ChildItem 'C:\Users' -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+$usersRoot = Split-Path -Parent $env:USERPROFILE
+if (-not $usersRoot -or -not (Test-Path $usersRoot)) { $usersRoot = 'C:\Users' }
+Get-ChildItem $usersRoot -Directory -ErrorAction SilentlyContinue | ForEach-Object {
     $userAnyDesk = Join-Path $_.FullName 'AppData\Roaming\AnyDesk'
     if (Test-Path $userAnyDesk) {
         $uFiles = @(
@@ -3260,9 +3402,9 @@ foreach ($exe in $anydeskExes) {
             }
         }
 
-        private Task<int> RunProcessAsync(string fileName, string arguments)
+        private Task<int> RunProcessAsync(string fileName, string arguments, bool ignoreErrorLogging = false, string maskedDisplayArgs = null, string workingDirectory = null)
         {
-            AppendLog(string.Format("> {0} {1}\n", fileName, arguments), Color.FromArgb(148, 163, 184));
+            AppendLog(string.Format("> {0} {1}\n", fileName, maskedDisplayArgs ?? arguments), Color.FromArgb(148, 163, 184));
             return Task.Run(() =>
             {
                 try
@@ -3275,9 +3417,13 @@ foreach ($exe in $anydeskExes) {
                         RedirectStandardOutput = true,
                         RedirectStandardError = true,
                         CreateNoWindow = true,
-                        StandardOutputEncoding = Encoding.Default
+                        StandardOutputEncoding = Encoding.Default,
+                        StandardErrorEncoding = Encoding.Default
                     };
+                    if (!string.IsNullOrEmpty(workingDirectory) && Directory.Exists(workingDirectory))
+                        psi.WorkingDirectory = workingDirectory;
 
+                    bool sawError = false;
                     using (Process proc = new Process { StartInfo = psi })
                     {
                         proc.OutputDataReceived += (s, e) =>
@@ -3288,13 +3434,26 @@ foreach ($exe in $anydeskExes) {
                         proc.ErrorDataReceived += (s, e) =>
                         {
                             if (!string.IsNullOrEmpty(e.Data))
-                                AppendLog(e.Data + "\n", Color.FromArgb(248, 113, 113));
+                            {
+                                sawError = true;
+                                AppendLog(e.Data + "\n", ignoreErrorLogging ? Color.FromArgb(148, 163, 184) : Color.FromArgb(248, 113, 113));
+                            }
                         };
 
                         proc.Start();
                         proc.BeginOutputReadLine();
                         proc.BeginErrorReadLine();
+                        if (!proc.WaitForExit(600000))
+                        {
+                            try { proc.Kill(); } catch { }
+                            AppendLog("[Process Timeout] Command exceeded 10 minutes and was terminated.\n", Color.FromArgb(248, 113, 113));
+                            return -1;
+                        }
                         proc.WaitForExit();
+                        if (!ignoreErrorLogging && proc.ExitCode != 0 && proc.ExitCode != 3010 && !sawError)
+                        {
+                            RecordFailure(currentRunningAction, string.Format("{0} exited with code {1}", fileName, proc.ExitCode));
+                        }
                         return proc.ExitCode;
                     }
                 }

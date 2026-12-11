@@ -97,6 +97,8 @@ namespace NetworkResetUtility
         private Panel grpFixesBarRef;
         private GroupBox grpTasksRef;
         private Label lblTitleRef;
+        private Label lblThemeRef;
+        private Label lblSubtitleRef;
         private Label lblFixesTitleRef;
         private Button btnOpenPrintersRef;
 
@@ -199,6 +201,7 @@ namespace NetworkResetUtility
                 AutoSize = true,
                 Location = new Point(4, 26)
             };
+            lblThemeRef = lblTheme;
 
             cmbTheme = new ComboBox
             {
@@ -220,7 +223,6 @@ namespace NetworkResetUtility
 
             string adminStatus = Program.IsAdministrator() ? "Administrator" : "Standard User (Elevation Required)";
             string osArch = Environment.Is64BitOperatingSystem ? "64-bit OS" : "32-bit OS";
-            string procArch = IntPtr.Size == 8 ? "64-bit Process" : "32-bit Process";
 
             Label lblSubtitle = new Label
             {
@@ -230,6 +232,7 @@ namespace NetworkResetUtility
                 AutoSize = true,
                 Location = new Point(80, 42)
             };
+            lblSubtitleRef = lblSubtitle;
 
             headerPanel.Controls.Add(themeBox);
             headerPanel.Controls.Add(picIcon);
@@ -612,7 +615,7 @@ namespace NetworkResetUtility
             // Action Buttons Bar
             btnRunSelected = new Button
             {
-                Text = "Run Selected Network Reset Steps",
+                Text = "\u25B6 Start Selected Reset Steps (4)",
                 Font = new Font("Segoe UI Semibold", 10.5f, FontStyle.Bold),
                 BackColor = Color.FromArgb(2, 132, 199),
                 ForeColor = Color.White,
@@ -623,6 +626,12 @@ namespace NetworkResetUtility
             };
             btnRunSelected.FlatAppearance.BorderSize = 0;
             btnRunSelected.Click += async (s, e) => await ExecuteSelectedWorkflowAsync();
+
+            chkWinsock.CheckedChanged += (s, e) => UpdateResetStartButtonLabel();
+            chkTcpIp.CheckedChanged += (s, e) => UpdateResetStartButtonLabel();
+            chkFlushDns.CheckedChanged += (s, e) => UpdateResetStartButtonLabel();
+            chkRestart.CheckedChanged += (s, e) => UpdateResetStartButtonLabel();
+            UpdateResetStartButtonLabel();
 
             btnAbortRestart = new Button
             {
@@ -812,6 +821,13 @@ namespace NetworkResetUtility
             if (headerAccentRef != null) headerAccentRef.BackColor = cBtn1;
             if (navBarRef != null) navBarRef.BackColor = cCard;
             if (lblTitleRef != null) lblTitleRef.ForeColor = cText;
+            if (lblThemeRef != null) lblThemeRef.ForeColor = cSub;
+            if (lblSubtitleRef != null)
+            {
+                lblSubtitleRef.ForeColor = Program.IsAdministrator()
+                    ? (index == 1 ? Color.FromArgb(134, 239, 172) : cBtn1)
+                    : (index == 1 ? Color.FromArgb(252, 165, 165) : Color.FromArgb(185, 28, 28));
+            }
 
             if (grpConnectRef != null) { grpConnectRef.BackColor = cCard; ApplyTextColors(grpConnectRef, cText, cSub, cInput); }
             if (grpConnectBarRef != null) grpConnectBarRef.BackColor = cBtn1;
@@ -873,6 +889,51 @@ namespace NetworkResetUtility
         // =====================================================================
         // SHARED PRINTER QUICK-CONNECT & SMB / SMB2 FIXES
         // =====================================================================
+        private static string QuoteCliArg(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return "\"\"";
+            return "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+        }
+
+        private static string EncodePowerShellCommand(string script)
+        {
+            return Convert.ToBase64String(Encoding.Unicode.GetBytes(script ?? string.Empty));
+        }
+
+        private void UpdateResetStartButtonLabel()
+        {
+            if (btnRunSelected == null) return;
+            int count = 0;
+            if (chkWinsock != null && chkWinsock.Checked) count++;
+            if (chkTcpIp != null && chkTcpIp.Checked) count++;
+            if (chkFlushDns != null && chkFlushDns.Checked) count++;
+            if (chkRestart != null && chkRestart.Checked) count++;
+            btnRunSelected.Text = string.Format("\u25B6 Start Selected Reset Steps ({0})", count);
+        }
+
+        private async Task<bool> ApplyHostCredentialsAsync(string host, string user, string pass, bool saveInCredMgr)
+        {
+            if (string.IsNullOrEmpty(host) || string.IsNullOrEmpty(user)) return false;
+            if (saveInCredMgr)
+            {
+                AppendLog(string.Format("Saving credentials for {0} (user: {1}) in Windows Credential Manager...\n", host, user), Color.FromArgb(148, 163, 184));
+                int cmdCode = await RunProcessSilentOutputAsync("cmdkey.exe",
+                    string.Format("/add:{0} /user:{1} /pass:{2}", QuoteCliArg(host), QuoteCliArg(user), QuoteCliArg(pass)));
+                if (cmdCode != 0)
+                {
+                    AppendLog(string.Format("[WARN] cmdkey exited with code {0}.\n", cmdCode), Color.FromArgb(251, 191, 36));
+                }
+            }
+            string ipcTarget = "\\\\" + host + "\\IPC$";
+            int netCode = await RunProcessSilentOutputAsync("net.exe",
+                string.Format("use {0} {1} /user:{2}", QuoteCliArg(ipcTarget), QuoteCliArg(pass), QuoteCliArg(user)));
+            if (netCode != 0)
+            {
+                AppendLog(string.Format("[WARN] net use IPC$ returned exit code {0}.\n", netCode), Color.FromArgb(251, 191, 36));
+            }
+            return true;
+        }
+
         private async Task DiscoverSharedPrintersAsync()
         {
             if (isBusy) return;
@@ -883,11 +944,11 @@ namespace NetworkResetUtility
                 return;
             }
 
+            bool createdTempIpc = false;
             try
             {
-                isBusy = true;
+                SetBusyState(true, "Discovering shared printers on \\\\" + host + "...");
                 progressBar.Style = ProgressBarStyle.Marquee;
-                lblStatus.Text = "Discovering shared printers on \\\\" + host + "...";
                 lstPrinters.Items.Clear();
                 AppendLog(string.Format("\n--- Discovering shared printers on \\\\{0} ---\n", host), Color.FromArgb(56, 189, 248));
 
@@ -895,29 +956,56 @@ namespace NetworkResetUtility
                 string pass = txtPrinterPass.Text ?? "";
                 if (!string.IsNullOrEmpty(user))
                 {
-                    if (chkSaveCreds.Checked)
-                    {
-                        AppendLog(string.Format("Saving credentials for {0} (user: {1}) in Windows Credential Manager...\n", host, user), Color.FromArgb(148, 163, 184));
-                        await RunProcessSilentOutputAsync("cmdkey.exe", string.Format("/add:{0} /user:{1} /pass:{2}", host, user, pass));
-                    }
-                    await RunProcessSilentOutputAsync("net.exe", string.Format("use \\\\{0}\\IPC$ \"{1}\" /user:\"{2}\"", host, pass, user));
+                    createdTempIpc = await ApplyHostCredentialsAsync(host, user, pass, chkSaveCreds.Checked);
                 }
 
-                string output = await RunProcessCaptureAsync("net.exe", "view \\\\" + host + " /all");
+                string viewTarget = "\\\\" + host;
+                string output = await RunProcessCaptureAsync("net.exe", "view " + QuoteCliArg(viewTarget) + " /all");
                 int found = 0;
                 foreach (string rawLine in output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
                 {
-                    if (rawLine.IndexOf(" Print ", StringComparison.OrdinalIgnoreCase) >= 0)
+                    int idx = rawLine.LastIndexOf(" Print ", StringComparison.OrdinalIgnoreCase);
+                    if (idx > 0)
                     {
-                        int idx = rawLine.IndexOf(" Print ", StringComparison.OrdinalIgnoreCase);
                         string shareName = rawLine.Substring(0, idx).Trim();
                         if (!string.IsNullOrEmpty(shareName))
                         {
                             string unc = string.Format("\\\\{0}\\{1}", host, shareName);
+                            if (!lstPrinters.Items.Contains(unc))
+                            {
+                                lstPrinters.Items.Add(unc);
+                                found++;
+                            }
+                        }
+                    }
+                }
+
+                // Locale-independent fallback via WMI/CIM Win32_Share (Type = 1 => Print Queue)
+                if (found == 0)
+                {
+                    string safeHost = host.Replace("'", "''");
+                    string psScript = string.Format(
+                        "$ErrorActionPreference='SilentlyContinue'; " +
+                        "$shares = Get-CimInstance -ClassName Win32_Share -ComputerName '{0}' -Filter 'Type=1' | Select-Object -ExpandProperty Name; " +
+                        "if (-not $shares) {{ $shares = Get-WmiObject -Class Win32_Share -ComputerName '{0}' -Filter 'Type=1' | Select-Object -ExpandProperty Name }}; " +
+                        "if ($shares) {{ $shares }}", safeHost);
+                    string cimOut = await RunProcessCaptureAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -EncodedCommand " + EncodePowerShellCommand(psScript));
+                    foreach (string line in cimOut.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        string shareName = line.Trim();
+                        if (string.IsNullOrEmpty(shareName) || shareName.StartsWith("Get-", StringComparison.OrdinalIgnoreCase)) continue;
+                        string unc = string.Format("\\\\{0}\\{1}", host, shareName);
+                        if (!lstPrinters.Items.Contains(unc))
+                        {
                             lstPrinters.Items.Add(unc);
                             found++;
                         }
                     }
+                }
+
+                if (createdTempIpc && !chkSaveCreds.Checked)
+                {
+                    await RunProcessSilentOutputAsync("net.exe", "use " + QuoteCliArg("\\\\" + host + "\\IPC$") + " /delete /y");
                 }
 
                 if (found > 0)
@@ -928,7 +1016,7 @@ namespace NetworkResetUtility
                 }
                 else
                 {
-                    AppendLog("No shared printers returned by 'net view'. Raw output:\n" + output + "\n", Color.FromArgb(250, 204, 21));
+                    AppendLog("No shared printers returned by 'net view' or WMI. Raw output:\n" + output + "\n", Color.FromArgb(250, 204, 21));
                     AppendLog("Tip: If you see Access Denied / System Error 5 or 53, click 'Fix Client PC + SMB/SMB2 Sharing' first.\n", Color.FromArgb(56, 189, 248));
                     lblStatus.Text = "No shared printers found (check SMB/SMB2 fixes or credentials).";
                 }
@@ -941,7 +1029,7 @@ namespace NetworkResetUtility
             {
                 progressBar.Style = ProgressBarStyle.Continuous;
                 progressBar.Value = 100;
-                isBusy = false;
+                SetBusyState(false, lblStatus.Text);
             }
         }
 
@@ -960,20 +1048,37 @@ namespace NetworkResetUtility
 
             try
             {
-                isBusy = true;
+                SetBusyState(true, "Connecting to " + unc + "...");
                 progressBar.Style = ProgressBarStyle.Marquee;
-                lblStatus.Text = "Connecting to " + unc + "...";
                 AppendLog("\n--- Connecting Shared Printer: " + unc + " ---\n", Color.FromArgb(56, 189, 248));
 
-                CommandResult res = await RunCommandAsync("rundll32.exe", string.Format("printui.dll,PrintUIEntry /in /n \"{0}\"", unc));
+                string user = (txtPrinterUser.Text ?? "").Trim();
+                string pass = txtPrinterPass.Text ?? "";
+                if (!string.IsNullOrEmpty(user))
+                {
+                    string[] parts = unc.TrimStart('\\').Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries);
+                    if (parts.Length >= 1 && !string.IsNullOrEmpty(parts[0]))
+                    {
+                        await ApplyHostCredentialsAsync(parts[0], user, pass, chkSaveCreds.Checked);
+                    }
+                }
+
+                CommandResult res = await RunCommandAsync("rundll32.exe", "printui.dll,PrintUIEntry /in /n " + QuoteCliArg(unc));
                 int code = res != null ? res.ExitCode : -1;
                 if (code == 0)
                 {
                     AppendLog("Connected printer successfully: " + unc + "\n", Color.FromArgb(74, 222, 128));
                     if (setDefault)
                     {
-                        await RunCommandAsync("rundll32.exe", string.Format("printui.dll,PrintUIEntry /y /n \"{0}\"", unc));
-                        AppendLog("Set as default printer: " + unc + "\n", Color.FromArgb(74, 222, 128));
+                        CommandResult defRes = await RunCommandAsync("rundll32.exe", "printui.dll,PrintUIEntry /y /n " + QuoteCliArg(unc));
+                        if (defRes != null && defRes.ExitCode == 0)
+                        {
+                            AppendLog("Set as default printer: " + unc + "\n", Color.FromArgb(74, 222, 128));
+                        }
+                        else
+                        {
+                            AppendLog(string.Format("[WARN] Setting default printer returned exit code {0}.\n", defRes != null ? defRes.ExitCode : -1), Color.FromArgb(250, 204, 21));
+                        }
                     }
                     lblStatus.Text = "Connected: " + unc;
                 }
@@ -991,18 +1096,18 @@ namespace NetworkResetUtility
             {
                 progressBar.Style = ProgressBarStyle.Continuous;
                 progressBar.Value = 100;
-                isBusy = false;
+                SetBusyState(false, lblStatus.Text);
             }
         }
 
         private async Task FixClientPrinterAndSmbAsync()
         {
             if (isBusy) return;
+            int warnings = 0;
             try
             {
-                isBusy = true;
+                SetBusyState(true, "Applying Client Printer & SMB/SMB2 sharing fixes...");
                 progressBar.Style = ProgressBarStyle.Marquee;
-                lblStatus.Text = "Applying Client Printer & SMB/SMB2 sharing fixes...";
                 AppendLog("\n=== Applying Client Printer (0x11b/0x709/0xbcb) & SMB / SMB2 Sharing Fixes ===\n", Color.FromArgb(167, 139, 250));
 
                 // 1. PointAndPrint & RPC Named Pipes (Windows 10/11 0x0000011b / 0x00000709 / 0x00000bcb)
@@ -1018,23 +1123,40 @@ namespace NetworkResetUtility
                 SetRegDword(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters", "EnableSecuritySignature", 0);
                 SetRegDword(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters", "SMB2", 1);
 
-                await RunCommandAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"Set-SmbClientConfiguration -EnableInsecureGuestLogons $true -RequireSecuritySignature $false -Force -ErrorAction SilentlyContinue; Set-SmbServerConfiguration -EnableSMB2Protocol $true -Force -ErrorAction SilentlyContinue\"");
+                string psCmd = "Set-SmbClientConfiguration -EnableInsecureGuestLogons $true -RequireSecuritySignature $false -Force -ErrorAction SilentlyContinue; " +
+                               "Set-SmbServerConfiguration -EnableSMB2Protocol $true -Force -ErrorAction SilentlyContinue; " +
+                               "Enable-NetFirewallRule -Group '@FirewallAPI.dll,-28502' -ErrorAction SilentlyContinue; " +
+                               "Enable-NetFirewallRule -Group '@FirewallAPI.dll,-32752' -ErrorAction SilentlyContinue";
+                CommandResult psRes = await RunCommandAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -EncodedCommand " + EncodePowerShellCommand(psCmd));
+                if (psRes.ExitCode != 0) { warnings++; AppendLog(string.Format("[WARN] PowerShell SMB/Firewall exited with code {0}.\n", psRes.ExitCode), Color.FromArgb(251, 191, 36)); }
 
-                // 3. Firewall rules & Network Discovery services
-                await RunCommandAsync("netsh.exe", "advfirewall firewall set rule group=\"File and Printer Sharing\" new enable=Yes");
-                await RunCommandAsync("netsh.exe", "advfirewall firewall set rule group=\"Network Discovery\" new enable=Yes");
+                // 3. Firewall rules (English fallback) & Network Discovery services
+                await RunProcessSilentOutputAsync("netsh.exe", "advfirewall firewall set rule group=\"File and Printer Sharing\" new enable=Yes");
+                await RunProcessSilentOutputAsync("netsh.exe", "advfirewall firewall set rule group=\"Network Discovery\" new enable=Yes");
                 foreach (string svc in new[] { "FDResPub", "fdPHost", "SSDPSRV", "upnphost", "LanmanWorkstation", "LanmanServer" })
                 {
-                    await RunProcessSilentOutputAsync("sc.exe", "config " + svc + " start= auto");
-                    await RunProcessSilentOutputAsync("sc.exe", "start " + svc);
+                    int cfgCode = await RunProcessSilentOutputAsync("sc.exe", "config " + svc + " start= auto");
+                    int startCode = await RunProcessSilentOutputAsync("sc.exe", "start " + svc);
+                    if (cfgCode != 0) { warnings++; AppendLog(string.Format("[WARN] sc config {0} returned {1}.\n", svc, cfgCode), Color.FromArgb(251, 191, 36)); }
+                    if (startCode != 0 && startCode != 1056) { warnings++; AppendLog(string.Format("[WARN] sc start {0} returned {1}.\n", svc, startCode), Color.FromArgb(251, 191, 36)); }
                 }
 
                 // 4. Restart Print Spooler
-                await RunCommandAsync("net.exe", "stop spooler");
-                await RunCommandAsync("net.exe", "start spooler");
+                CommandResult stopRes = await RunCommandAsync("net.exe", "stop spooler");
+                if (stopRes.ExitCode != 0 && stopRes.ExitCode != 2) { warnings++; AppendLog(string.Format("[WARN] net stop spooler returned {0}.\n", stopRes.ExitCode), Color.FromArgb(251, 191, 36)); }
+                CommandResult startRes = await RunCommandAsync("net.exe", "start spooler");
+                if (startRes.ExitCode != 0) { warnings++; AppendLog(string.Format("[WARN] net start spooler returned {0}.\n", startRes.ExitCode), Color.FromArgb(251, 191, 36)); }
 
-                AppendLog("[OK] Client Printer & SMB/SMB2 sharing fixes applied successfully.\n", Color.FromArgb(74, 222, 128));
-                lblStatus.Text = "Client Printer & SMB/SMB2 fixes complete.";
+                if (warnings == 0)
+                {
+                    AppendLog("[OK] Client Printer & SMB/SMB2 sharing fixes applied successfully.\n", Color.FromArgb(74, 222, 128));
+                    lblStatus.Text = "Client Printer & SMB/SMB2 fixes complete.";
+                }
+                else
+                {
+                    AppendLog(string.Format("[WARN] Client Printer fixes finished with {0} warning(s). Run as Administrator if access was denied.\n", warnings), Color.FromArgb(250, 204, 21));
+                    lblStatus.Text = string.Format("Client Printer fixes finished with {0} warning(s).", warnings);
+                }
             }
             catch (Exception ex)
             {
@@ -1044,36 +1166,54 @@ namespace NetworkResetUtility
             {
                 progressBar.Style = ProgressBarStyle.Continuous;
                 progressBar.Value = 100;
-                isBusy = false;
+                SetBusyState(false, lblStatus.Text);
             }
         }
 
         private async Task FixHostPrinterSharingAsync()
         {
             if (isBusy) return;
+            int warnings = 0;
             try
             {
-                isBusy = true;
+                SetBusyState(true, "Applying Host / Server Printer & SMB2 sharing fixes...");
                 progressBar.Style = ProgressBarStyle.Marquee;
-                lblStatus.Text = "Applying Host / Server Printer & SMB2 sharing fixes...";
                 AppendLog("\n=== Applying Host / Server PC Printer & SMB2 Sharing Fixes ===\n", Color.FromArgb(45, 212, 191));
 
                 SetRegDword(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Print", "RpcAuthnLevelPrivacyEnabled", 0);
                 SetRegDword(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters", "SMB2", 1);
                 SetRegDword(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters", "RequireSecuritySignature", 0);
-                await RunCommandAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"Set-SmbServerConfiguration -EnableSMB2Protocol $true -RequireSecuritySignature $false -Force -ErrorAction SilentlyContinue\"");
-                await RunCommandAsync("netsh.exe", "advfirewall firewall set rule group=\"File and Printer Sharing\" new enable=Yes");
-                await RunCommandAsync("netsh.exe", "advfirewall firewall set rule group=\"Network Discovery\" new enable=Yes");
+
+                string psCmd = "Set-SmbServerConfiguration -EnableSMB2Protocol $true -RequireSecuritySignature $false -Force -ErrorAction SilentlyContinue; " +
+                               "Enable-NetFirewallRule -Group '@FirewallAPI.dll,-28502' -ErrorAction SilentlyContinue; " +
+                               "Enable-NetFirewallRule -Group '@FirewallAPI.dll,-32752' -ErrorAction SilentlyContinue";
+                CommandResult psRes = await RunCommandAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -EncodedCommand " + EncodePowerShellCommand(psCmd));
+                if (psRes.ExitCode != 0) { warnings++; AppendLog(string.Format("[WARN] PowerShell SMB/Firewall exited with code {0}.\n", psRes.ExitCode), Color.FromArgb(251, 191, 36)); }
+
+                await RunProcessSilentOutputAsync("netsh.exe", "advfirewall firewall set rule group=\"File and Printer Sharing\" new enable=Yes");
+                await RunProcessSilentOutputAsync("netsh.exe", "advfirewall firewall set rule group=\"Network Discovery\" new enable=Yes");
                 foreach (string svc in new[] { "FDResPub", "fdPHost", "SSDPSRV", "upnphost", "LanmanWorkstation", "LanmanServer" })
                 {
-                    await RunProcessSilentOutputAsync("sc.exe", "config " + svc + " start= auto");
-                    await RunProcessSilentOutputAsync("sc.exe", "start " + svc);
+                    int cfgCode = await RunProcessSilentOutputAsync("sc.exe", "config " + svc + " start= auto");
+                    int startCode = await RunProcessSilentOutputAsync("sc.exe", "start " + svc);
+                    if (cfgCode != 0) { warnings++; AppendLog(string.Format("[WARN] sc config {0} returned {1}.\n", svc, cfgCode), Color.FromArgb(251, 191, 36)); }
+                    if (startCode != 0 && startCode != 1056) { warnings++; AppendLog(string.Format("[WARN] sc start {0} returned {1}.\n", svc, startCode), Color.FromArgb(251, 191, 36)); }
                 }
-                await RunCommandAsync("net.exe", "stop spooler");
-                await RunCommandAsync("net.exe", "start spooler");
+                CommandResult stopRes = await RunCommandAsync("net.exe", "stop spooler");
+                if (stopRes.ExitCode != 0 && stopRes.ExitCode != 2) { warnings++; AppendLog(string.Format("[WARN] net stop spooler returned {0}.\n", stopRes.ExitCode), Color.FromArgb(251, 191, 36)); }
+                CommandResult startRes = await RunCommandAsync("net.exe", "start spooler");
+                if (startRes.ExitCode != 0) { warnings++; AppendLog(string.Format("[WARN] net start spooler returned {0}.\n", startRes.ExitCode), Color.FromArgb(251, 191, 36)); }
 
-                AppendLog("[OK] Host / Server Printer & SMB2 sharing fixes applied successfully.\n", Color.FromArgb(74, 222, 128));
-                lblStatus.Text = "Host / Server Printer & SMB2 fixes complete.";
+                if (warnings == 0)
+                {
+                    AppendLog("[OK] Host / Server Printer & SMB2 sharing fixes applied successfully.\n", Color.FromArgb(74, 222, 128));
+                    lblStatus.Text = "Host / Server Printer & SMB2 fixes complete.";
+                }
+                else
+                {
+                    AppendLog(string.Format("[WARN] Host Printer fixes finished with {0} warning(s).\n", warnings), Color.FromArgb(250, 204, 21));
+                    lblStatus.Text = string.Format("Host Printer fixes finished with {0} warning(s).", warnings);
+                }
             }
             catch (Exception ex)
             {
@@ -1083,7 +1223,7 @@ namespace NetworkResetUtility
             {
                 progressBar.Style = ProgressBarStyle.Continuous;
                 progressBar.Value = 100;
-                isBusy = false;
+                SetBusyState(false, lblStatus.Text);
             }
         }
 
@@ -1092,24 +1232,39 @@ namespace NetworkResetUtility
             if (isBusy) return;
             try
             {
-                isBusy = true;
+                SetBusyState(true, "Restarting Print Spooler & clearing stuck print queue...");
                 progressBar.Style = ProgressBarStyle.Marquee;
-                lblStatus.Text = "Restarting Print Spooler & clearing stuck print queue...";
                 AppendLog("\n=== Restarting Print Spooler & Clearing Queue ===\n", Color.FromArgb(250, 204, 21));
 
-                await RunCommandAsync("net.exe", "stop spooler");
+                CommandResult stopRes = await RunCommandAsync("net.exe", "stop spooler");
+                if (stopRes.ExitCode != 0 && stopRes.ExitCode != 2)
+                {
+                    AppendLog(string.Format("[WARN] net stop spooler returned {0}.\n", stopRes.ExitCode), Color.FromArgb(251, 191, 36));
+                }
+
                 string spoolDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"spool\PRINTERS");
+                int deleted = 0, failed = 0;
                 if (Directory.Exists(spoolDir))
                 {
                     foreach (string f in Directory.GetFiles(spoolDir))
                     {
-                        try { File.Delete(f); } catch { }
+                        try { File.Delete(f); deleted++; } catch { failed++; }
                     }
-                    AppendLog("Cleared stuck print jobs in " + spoolDir + "\n", Color.FromArgb(148, 163, 184));
+                    AppendLog(string.Format("Spool queue cleanup in {0}: deleted={1}, failed={2}\n", spoolDir, deleted, failed),
+                        failed == 0 ? Color.FromArgb(148, 163, 184) : Color.FromArgb(251, 191, 36));
                 }
-                await RunCommandAsync("net.exe", "start spooler");
-                AppendLog("[OK] Print Spooler restarted cleanly.\n", Color.FromArgb(74, 222, 128));
-                lblStatus.Text = "Print Spooler restarted and queue cleared.";
+
+                CommandResult startRes = await RunCommandAsync("net.exe", "start spooler");
+                if (startRes.ExitCode == 0 && failed == 0)
+                {
+                    AppendLog("[OK] Print Spooler restarted cleanly.\n", Color.FromArgb(74, 222, 128));
+                    lblStatus.Text = "Print Spooler restarted and queue cleared.";
+                }
+                else
+                {
+                    AppendLog(string.Format("[WARN] Spooler restart code={0}, undeleted queue files={1}.\n", startRes.ExitCode, failed), Color.FromArgb(250, 204, 21));
+                    lblStatus.Text = "Print Spooler finished with warnings.";
+                }
             }
             catch (Exception ex)
             {
@@ -1119,7 +1274,7 @@ namespace NetworkResetUtility
             {
                 progressBar.Style = ProgressBarStyle.Continuous;
                 progressBar.Value = 100;
-                isBusy = false;
+                SetBusyState(false, lblStatus.Text);
             }
         }
 
@@ -1160,8 +1315,17 @@ namespace NetworkResetUtility
                     using (Process p = Process.Start(psi))
                     {
                         if (p == null) return -1;
-                        p.WaitForExit(30000);
-                        return p.HasExited ? p.ExitCode : -1;
+                        p.OutputDataReceived += (s, e) => { };
+                        p.ErrorDataReceived += (s, e) => { };
+                        p.BeginOutputReadLine();
+                        p.BeginErrorReadLine();
+                        if (!p.WaitForExit(30000))
+                        {
+                            try { p.Kill(); } catch { }
+                            return -1;
+                        }
+                        p.WaitForExit();
+                        return p.ExitCode;
                     }
                 }
                 catch { return -1; }
@@ -1186,10 +1350,19 @@ namespace NetworkResetUtility
                     using (Process p = Process.Start(psi))
                     {
                         if (p == null) return "";
-                        string stdout = p.StandardOutput.ReadToEnd();
-                        string stderr = p.StandardError.ReadToEnd();
-                        p.WaitForExit(30000);
-                        return stdout + "\n" + stderr;
+                        StringBuilder sbOut = new StringBuilder();
+                        StringBuilder sbErr = new StringBuilder();
+                        p.OutputDataReceived += (s, e) => { if (e.Data != null) sbOut.AppendLine(e.Data); };
+                        p.ErrorDataReceived += (s, e) => { if (e.Data != null) sbErr.AppendLine(e.Data); };
+                        p.BeginOutputReadLine();
+                        p.BeginErrorReadLine();
+                        if (!p.WaitForExit(30000))
+                        {
+                            try { p.Kill(); } catch { }
+                            return sbOut.ToString() + "\n[Timed out]";
+                        }
+                        p.WaitForExit();
+                        return sbOut.ToString() + "\n" + sbErr.ToString();
                     }
                 }
                 catch (Exception ex) { return ex.Message; }
@@ -1243,31 +1416,54 @@ namespace NetworkResetUtility
         private void SetBusyState(bool busy, string statusMessage)
         {
             isBusy = busy;
-            btnRunSelected.Enabled = !busy;
-            btnOnlyWinsock.Enabled = !busy;
-            btnOnlyTcpIp.Enabled = !busy;
-            btnOnlyDns.Enabled = !busy;
-            chkWinsock.Enabled = !busy;
-            chkTcpIp.Enabled = !busy;
-            chkFlushDns.Enabled = !busy;
-            chkRestart.Enabled = !busy;
-            numRestartSeconds.Enabled = !busy;
+            if (btnRunSelected != null) btnRunSelected.Enabled = !busy;
+            if (btnOnlyWinsock != null) btnOnlyWinsock.Enabled = !busy;
+            if (btnOnlyTcpIp != null) btnOnlyTcpIp.Enabled = !busy;
+            if (btnOnlyDns != null) btnOnlyDns.Enabled = !busy;
+            if (chkWinsock != null) chkWinsock.Enabled = !busy;
+            if (chkTcpIp != null) chkTcpIp.Enabled = !busy;
+            if (chkFlushDns != null) chkFlushDns.Enabled = !busy;
+            if (chkRestart != null) chkRestart.Enabled = !busy;
+            if (numRestartSeconds != null) numRestartSeconds.Enabled = !busy;
+            if (btnDiscoverPrinters != null) btnDiscoverPrinters.Enabled = !busy;
+            if (btnConnectPrinter != null) btnConnectPrinter.Enabled = !busy;
+            if (btnSetDefaultPrinter != null) btnSetDefaultPrinter.Enabled = !busy;
+            if (btnFixClientPrinter != null) btnFixClientPrinter.Enabled = !busy;
+            if (btnFixHostPrinter != null) btnFixHostPrinter.Enabled = !busy;
+            if (btnRestartSpooler != null) btnRestartSpooler.Enabled = !busy;
+            if (btnClearLog != null) btnClearLog.Enabled = !busy;
+            if (cmbTheme != null) cmbTheme.Enabled = !busy;
+            if (btnNavPrinters != null) btnNavPrinters.Enabled = !busy;
+            if (btnNavReset != null) btnNavReset.Enabled = !busy;
             lblStatus.Text = statusMessage;
         }
 
         private async Task RunSingleOperationAsync(string title, string fileName, string arguments)
         {
             if (isBusy) return;
+            countdownTimer.Stop();
+            string finalMsg = title + " finished.";
+            try
+            {
+                SetBusyState(true, title + "...");
+                progressBar.Value = 25;
 
-            SetBusyState(true, title + "...");
-            progressBar.Value = 25;
+                AppendLog(string.Format(">>> {0} ({1} {2})\n", title, fileName, arguments), Color.FromArgb(56, 189, 248));
+                CommandResult result = await RunCommandAsync(fileName, arguments);
+                LogCommandResult(result);
 
-            AppendLog(string.Format(">>> {0} ({1} {2})\n", title, fileName, arguments), Color.FromArgb(56, 189, 248));
-            CommandResult result = await RunCommandAsync(fileName, arguments);
-            LogCommandResult(result);
-
-            progressBar.Value = 100;
-            SetBusyState(false, string.Format("{0} completed (Exit Code: {1}).", title, result.ExitCode));
+                progressBar.Value = 100;
+                finalMsg = string.Format("{0} completed (Exit Code: {1}).", title, result.ExitCode);
+            }
+            catch (Exception ex)
+            {
+                AppendLog("[Error] " + ex.Message + "\n", Color.FromArgb(248, 113, 113));
+                finalMsg = title + " failed.";
+            }
+            finally
+            {
+                SetBusyState(false, finalMsg);
+            }
         }
 
         private async Task ExecuteSelectedWorkflowAsync()
@@ -1292,74 +1488,89 @@ namespace NetworkResetUtility
                 return;
             }
 
-            SetBusyState(true, "Resetting Network Configuration...");
-            progressBar.Value = 0;
-
-            AppendLog("=========================================\n", Color.FromArgb(56, 189, 248));
-            AppendLog("Resetting Network Configuration...\n", Color.FromArgb(56, 189, 248));
-            AppendLog("=========================================\n\n", Color.FromArgb(56, 189, 248));
-
-            for (int i = 0; i < steps.Count; i++)
+            countdownTimer.Stop();
+            string finalMsg = "Network reset operations completed.";
+            try
             {
-                var step = steps[i];
-                lblStatus.Text = step.Item1;
-                AppendLog(step.Item1 + "\n", Color.FromArgb(250, 204, 21));
+                SetBusyState(true, "Resetting Network Configuration...");
+                progressBar.Value = 0;
 
-                CommandResult res = await RunCommandAsync(step.Item2, step.Item3);
-                LogCommandResult(res);
+                AppendLog("=========================================\n", Color.FromArgb(56, 189, 248));
+                AppendLog("Resetting Network Configuration...\n", Color.FromArgb(56, 189, 248));
+                AppendLog("=========================================\n\n", Color.FromArgb(56, 189, 248));
 
-                progressBar.Value = (int)(((i + 1) / (double)Math.Max(1, steps.Count)) * 100);
-            }
-
-            if (chkRestart.Checked)
-            {
-                int delaySeconds = (int)numRestartSeconds.Value;
-                DialogResult confirm = MessageBox.Show(
-                    string.Format("Network reset steps finished.\n\nSchedule computer restart in {0} seconds?", delaySeconds),
-                    "Confirm System Restart",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question);
-
-                if (confirm == DialogResult.Yes)
+                for (int i = 0; i < steps.Count; i++)
                 {
-                    AppendLog("\n=========================================\n", Color.FromArgb(74, 222, 128));
-                    AppendLog(string.Format("Done! Restarting the computer in {0} seconds.\n", delaySeconds), Color.FromArgb(74, 222, 128));
-                    AppendLog("=========================================\n", Color.FromArgb(74, 222, 128));
+                    var step = steps[i];
+                    lblStatus.Text = step.Item1;
+                    AppendLog(step.Item1 + "\n", Color.FromArgb(250, 204, 21));
 
-                    string shutdownArgs = string.Format("/r /t {0} /c \"Restarting to complete network reset...\"", delaySeconds);
-                    CommandResult shutdownRes = await RunCommandAsync("shutdown", shutdownArgs);
-                    LogCommandResult(shutdownRes);
+                    CommandResult res = await RunCommandAsync(step.Item2, step.Item3);
+                    LogCommandResult(res);
 
-                    if (shutdownRes.ExitCode == 0)
+                    progressBar.Value = (int)(((i + 1) / (double)Math.Max(1, steps.Count)) * 100);
+                }
+
+                if (steps.Count == 0) progressBar.Value = 100;
+
+                if (chkRestart.Checked)
+                {
+                    int delaySeconds = (int)numRestartSeconds.Value;
+                    DialogResult confirm = MessageBox.Show(
+                        string.Format("Network reset steps finished.\n\nSchedule computer restart in {0} seconds?", delaySeconds),
+                        "Confirm System Restart",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Question);
+
+                    if (confirm == DialogResult.Yes)
                     {
-                        remainingRestartSeconds = delaySeconds;
-                        btnAbortRestart.Enabled = true;
-                        countdownTimer.Start();
-                        SetBusyState(false, string.Format("Restart scheduled! Rebooting in {0} seconds...", remainingRestartSeconds));
-                        return;
+                        AppendLog("\n=========================================\n", Color.FromArgb(74, 222, 128));
+                        AppendLog(string.Format("Done! Restarting the computer in {0} seconds.\n", delaySeconds), Color.FromArgb(74, 222, 128));
+                        AppendLog("=========================================\n", Color.FromArgb(74, 222, 128));
+
+                        string shutdownArgs = string.Format("/r /t {0} /c \"Restarting to complete network reset...\"", delaySeconds);
+                        CommandResult shutdownRes = await RunCommandAsync("shutdown", shutdownArgs);
+                        LogCommandResult(shutdownRes);
+
+                        if (shutdownRes.ExitCode == 0)
+                        {
+                            remainingRestartSeconds = delaySeconds;
+                            btnAbortRestart.Enabled = true;
+                            countdownTimer.Start();
+                            finalMsg = string.Format("Restart scheduled! Rebooting in {0} seconds...", remainingRestartSeconds);
+                            return;
+                        }
+                    }
+                    else
+                    {
+                        AppendLog("\n[Info] System restart skipped by user. Please restart manually later.\n", Color.FromArgb(251, 191, 36));
                     }
                 }
                 else
                 {
-                    AppendLog("\n[Info] System restart skipped by user. Please restart manually later.\n", Color.FromArgb(251, 191, 36));
+                    AppendLog("\n=========================================\n", Color.FromArgb(74, 222, 128));
+                    AppendLog("All selected network reset commands finished!\n", Color.FromArgb(74, 222, 128));
+                    AppendLog("=========================================\n", Color.FromArgb(74, 222, 128));
                 }
             }
-            else
+            catch (Exception ex)
             {
-                AppendLog("\n=========================================\n", Color.FromArgb(74, 222, 128));
-                AppendLog("All selected network reset commands finished!\n", Color.FromArgb(74, 222, 128));
-                AppendLog("=========================================\n", Color.FromArgb(74, 222, 128));
+                AppendLog("[Error] " + ex.Message + "\n", Color.FromArgb(248, 113, 113));
+                finalMsg = "Network reset finished with errors.";
             }
-
-            SetBusyState(false, "Network reset operations completed.");
+            finally
+            {
+                SetBusyState(false, finalMsg);
+            }
         }
 
         private async Task AbortScheduledRestartAsync()
         {
+            if (!btnAbortRestart.Enabled) return;
+            btnAbortRestart.Enabled = false;
             countdownTimer.Stop();
             CommandResult res = await RunCommandAsync("shutdown", "/a");
             LogCommandResult(res);
-            btnAbortRestart.Enabled = false;
             lblStatus.Text = "Scheduled system restart aborted.";
             AppendLog("[Aborted] Scheduled system restart was cancelled (shutdown /a).\n\n", Color.FromArgb(251, 191, 36));
         }
@@ -1370,6 +1581,7 @@ namespace NetworkResetUtility
             if (remainingRestartSeconds <= 0)
             {
                 countdownTimer.Stop();
+                btnAbortRestart.Enabled = false;
                 lblStatus.Text = "Restarting computer now...";
             }
             else

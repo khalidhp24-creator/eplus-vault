@@ -8,6 +8,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -109,6 +110,10 @@ namespace EPlusRemoteViewersTool
         private Button btnInstallChosen;
         private Button btnClearAnyDeskConfig;
         private Button btnRefresh;
+        private Button btnSelRecommended;
+        private Button btnSelAll;
+        private Button btnSelNone;
+        private Button btnClearLog;
         private RichTextBox txtLog;
         private Label lblStatus;
         private ProgressBar progressBar;
@@ -119,6 +124,14 @@ namespace EPlusRemoteViewersTool
             InitializeTools();
             InitializeUi();
             RefreshDetection();
+            this.FormClosing += (s, e) =>
+            {
+                if (isBusy)
+                {
+                    e.Cancel = true;
+                    MessageBox.Show("An operation is currently running. Please wait until it finishes before closing.", "Operation In Progress", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            };
             AppendLog("ePlus Remote Viewers Manager Pro v2.1 ready. Auto-export timestamped .log is enabled.\n", Color.FromArgb(56, 189, 248));
         }
 
@@ -143,8 +156,8 @@ namespace EPlusRemoteViewersTool
                 FallbackInstallPs =
                     "$u='https://download.anydesk.com/AnyDesk.exe'; " +
                     "$dest=Join-Path $env:TEMP 'AnyDeskSetup.exe'; " +
-                    "$dir=Join-Path ${env:ProgramFiles(x86)} 'AnyDesk'; " +
-                    "if (-not $dir -or $dir -eq 'AnyDesk') { $dir='C:\\Program Files (x86)\\AnyDesk' }; " +
+                    "$pfBase = if (${env:ProgramFiles(x86)}) { ${env:ProgramFiles(x86)} } elseif ($env:ProgramFiles) { $env:ProgramFiles } else { 'C:\\Program Files (x86)' }; " +
+                    "$dir=Join-Path $pfBase 'AnyDesk'; " +
                     "New-Item -ItemType Directory -Force -Path $dir | Out-Null; " +
                     "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " +
                     "(New-Object System.Net.WebClient).DownloadFile($u, $dest); " +
@@ -170,7 +183,7 @@ namespace EPlusRemoteViewersTool
                     "if (-not $asset) { throw 'Could not find RustDesk x86_64.exe in latest GitHub release.' }; " +
                     "$dest = Join-Path $env:TEMP $asset.name; " +
                     "Write-Host ('Downloading ' + $asset.browser_download_url); " +
-                    "curl.exe -fSL $asset.browser_download_url -o $dest; " +
+                    "if (Get-Command curl.exe -ErrorAction SilentlyContinue) { curl.exe -fSL $asset.browser_download_url -o $dest }; " +
                     "if ($LASTEXITCODE -ne 0 -or -not (Test-Path $dest)) { (New-Object System.Net.WebClient).DownloadFile($asset.browser_download_url, $dest) }; " +
                     "Start-Process -FilePath $dest -ArgumentList '--silent-install' -Wait"
             });
@@ -211,7 +224,7 @@ namespace EPlusRemoteViewersTool
                     "if ($html -match 'UltraViewer_setup_[0-9\\.]+_en\\.exe') { $u = 'https://www.ultraviewer.net/en/' + $Matches[0] } } catch {}; " +
                     "$dest = Join-Path $env:TEMP 'UltraViewer_setup.exe'; " +
                     "Write-Host ('Downloading ' + $u); " +
-                    "curl.exe -fSL -A 'Mozilla/5.0' $u -o $dest; " +
+                    "if (Get-Command curl.exe -ErrorAction SilentlyContinue) { curl.exe -fSL -A 'Mozilla/5.0' $u -o $dest }; " +
                     "if ($LASTEXITCODE -ne 0 -or -not (Test-Path $dest)) { $wc = New-Object System.Net.WebClient; $wc.Headers.Add('User-Agent','Mozilla/5.0'); $wc.DownloadFile($u, $dest) }; " +
                     "Start-Process -FilePath $dest -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait"
             });
@@ -227,7 +240,7 @@ namespace EPlusRemoteViewersTool
                 LeftoverDirs = new[] { Path.Combine(pf, "TightVNC"), Path.Combine(pfx86, "TightVNC") },
                 DefaultInstall = false,
                 FallbackInstallPs =
-                    "$arch = if ([IntPtr]::Size -eq 8) {'64bit'} else {'32bit'}; " +
+                    "$arch = if ([Environment]::Is64BitOperatingSystem) {'64bit'} else {'32bit'}; " +
                     "$u=\"https://www.tightvnc.com/download/2.8.84/tightvnc-2.8.84-gpl-setup-$arch.msi\"; " +
                     "$dest=Join-Path $env:TEMP 'tightvnc_setup.msi'; " +
                     "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " +
@@ -248,11 +261,11 @@ namespace EPlusRemoteViewersTool
                 FallbackInstallPs =
                     "$ErrorActionPreference='Stop'; " +
                     "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " +
-                    "$arch = if ([IntPtr]::Size -eq 8) {'X64'} else {'X86'}; " +
-                    "$u = \"https://uvnc.com/component/jdownloads/send/0-/UltraVNC_1_4_3_6_$arch_Setup.exe\"; " +
+                    "$arch = if ([Environment]::Is64BitOperatingSystem) {'X64'} else {'X86'}; " +
+                    "$u = \"https://uvnc.com/component/jdownloads/send/0-/UltraVNC_1_4_3_6_${arch}_Setup.exe\"; " +
                     "$dest = Join-Path $env:TEMP 'UltraVNC_Setup.exe'; " +
                     "Write-Host ('Downloading ' + $u); " +
-                    "curl.exe -fSL -A 'Mozilla/5.0' $u -o $dest; " +
+                    "if (Get-Command curl.exe -ErrorAction SilentlyContinue) { curl.exe -fSL -A 'Mozilla/5.0' $u -o $dest }; " +
                     "if ($LASTEXITCODE -ne 0 -or -not (Test-Path $dest)) { $wc = New-Object System.Net.WebClient; $wc.Headers.Add('User-Agent','Mozilla/5.0'); $wc.DownloadFile($u, $dest) }; " +
                     "Start-Process -FilePath $dest -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait"
             });
@@ -300,8 +313,8 @@ namespace EPlusRemoteViewersTool
         private void InitializeUi()
         {
             Text = "ePlus Remote Viewers Manager Pro v2.1 (Uninstall All & Install Chosen)";
-            Size = new Size(950, 770);
-            MinimumSize = new Size(840, 640);
+            Size = new Size(960, 770);
+            MinimumSize = new Size(900, 640);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = BgWindow;
             ForeColor = TextPrimary;
@@ -357,12 +370,12 @@ namespace EPlusRemoteViewersTool
 
             btnUninstallAndInstall = new Button
             {
-                Text = "Uninstall All && Install Chosen",
-                Font = new Font("Segoe UI Semibold", 9.25f, FontStyle.Bold),
+                Text = "\u25B6 Start Uninstall && Install (0)",
+                Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold),
                 BackColor = AccentRed,
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
-                Size = new Size(225, 34),
+                Size = new Size(255, 34),
                 Location = new Point(16, 8),
                 Cursor = Cursors.Hand
             };
@@ -372,12 +385,12 @@ namespace EPlusRemoteViewersTool
             btnUninstallAll = new Button
             {
                 Text = "Uninstall All Only",
-                Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold),
+                Font = new Font("Segoe UI Semibold", 8.75f, FontStyle.Bold),
                 BackColor = Color.FromArgb(234, 88, 12),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
-                Size = new Size(145, 34),
-                Location = new Point(250, 8),
+                Size = new Size(132, 34),
+                Location = new Point(279, 8),
                 Cursor = Cursors.Hand
             };
             btnUninstallAll.FlatAppearance.BorderSize = 0;
@@ -385,13 +398,13 @@ namespace EPlusRemoteViewersTool
 
             btnInstallChosen = new Button
             {
-                Text = "Install Chosen Only",
+                Text = "\u25B6 Start Install Chosen (0)",
                 Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold),
                 BackColor = AccentBlue,
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
-                Size = new Size(155, 34),
-                Location = new Point(404, 8),
+                Size = new Size(192, 34),
+                Location = new Point(419, 8),
                 Cursor = Cursors.Hand
             };
             btnInstallChosen.FlatAppearance.BorderSize = 0;
@@ -404,8 +417,8 @@ namespace EPlusRemoteViewersTool
                 BackColor = Color.FromArgb(124, 58, 237),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
-                Size = new Size(158, 34),
-                Location = new Point(568, 8),
+                Size = new Size(156, 34),
+                Location = new Point(619, 8),
                 Cursor = Cursors.Hand
             };
             btnClearAnyDeskConfig.FlatAppearance.BorderSize = 0;
@@ -418,8 +431,8 @@ namespace EPlusRemoteViewersTool
                 BackColor = Color.White,
                 ForeColor = TextPrimary,
                 FlatStyle = FlatStyle.Flat,
-                Size = new Size(88, 34),
-                Location = new Point(735, 8),
+                Size = new Size(80, 34),
+                Location = new Point(783, 8),
                 Cursor = Cursors.Hand
             };
             btnRefresh.FlatAppearance.BorderColor = BorderColor;
@@ -501,7 +514,7 @@ namespace EPlusRemoteViewersTool
                 UpdateVncPasswordButtonLabel();
             };
 
-            Button btnSelRecommended = new Button
+            btnSelRecommended = new Button
             {
                 Text = "Recommended",
                 Font = new Font("Segoe UI", 8.25f),
@@ -519,9 +532,10 @@ namespace EPlusRemoteViewersTool
                 foreach (RemoteToolDef t in tools)
                     if (t.CheckControl != null && t.CheckControl.Enabled)
                         t.CheckControl.Checked = (t.Name == "AnyDesk" || t.Name == "RustDesk");
+                UpdateSelectionStartButtons();
             };
 
-            Button btnSelAll = new Button
+            btnSelAll = new Button
             {
                 Text = "Select All",
                 Font = new Font("Segoe UI", 8.25f),
@@ -538,9 +552,10 @@ namespace EPlusRemoteViewersTool
             {
                 foreach (RemoteToolDef t in tools)
                     if (t.CheckControl != null && t.CheckControl.Enabled) t.CheckControl.Checked = true;
+                UpdateSelectionStartButtons();
             };
 
-            Button btnSelNone = new Button
+            btnSelNone = new Button
             {
                 Text = "Clear",
                 Font = new Font("Segoe UI", 8.25f),
@@ -557,6 +572,7 @@ namespace EPlusRemoteViewersTool
             {
                 foreach (RemoteToolDef t in tools)
                     if (t.CheckControl != null) t.CheckControl.Checked = false;
+                UpdateSelectionStartButtons();
             };
 
             optionsBar.Controls.Add(chkDeepClean);
@@ -602,7 +618,7 @@ namespace EPlusRemoteViewersTool
             btnExportLog.FlatAppearance.BorderColor = BorderColor;
             btnExportLog.Click += (s, e) => ExportRunLogFile("ManualExport", true);
 
-            Button btnClearLog = new Button
+            btnClearLog = new Button
             {
                 Text = "Clear Log",
                 Font = new Font("Segoe UI", 8.5f),
@@ -690,6 +706,7 @@ namespace EPlusRemoteViewersTool
                     Size = new Size(20, 20),
                     Cursor = Cursors.Hand
                 };
+                chk.CheckedChanged += (s, e) => UpdateSelectionStartButtons();
                 tool.CheckControl = chk;
 
                 Label lblName = new Label
@@ -734,6 +751,20 @@ namespace EPlusRemoteViewersTool
                 toolsContainer.Controls.Add(card);
             }
             LayoutToolCards();
+            UpdateSelectionStartButtons();
+        }
+
+        private void UpdateSelectionStartButtons()
+        {
+            int count = 0;
+            foreach (RemoteToolDef t in tools)
+            {
+                if (t.CheckControl != null && t.CheckControl.Checked) count++;
+            }
+            if (btnUninstallAndInstall != null)
+                btnUninstallAndInstall.Text = string.Format("\u25B6 Start Uninstall && Install ({0})", count);
+            if (btnInstallChosen != null)
+                btnInstallChosen.Text = string.Format("\u25B6 Start Install Chosen ({0})", count);
         }
 
         private void LayoutToolCards()
@@ -765,11 +796,15 @@ namespace EPlusRemoteViewersTool
                 {
                     foreach (string dir in tool.LeftoverDirs)
                     {
-                        if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir) && Directory.GetFiles(dir, "*.exe", SearchOption.TopDirectoryOnly).Length > 0)
+                        try
                         {
-                            found = true;
-                            break;
+                            if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir) && Directory.GetFiles(dir, "*.exe", SearchOption.TopDirectoryOnly).Length > 0)
+                            {
+                                found = true;
+                                break;
+                            }
                         }
+                        catch { }
                     }
                 }
 
@@ -909,6 +944,21 @@ namespace EPlusRemoteViewersTool
             btnInstallChosen.Enabled = enabled;
             btnClearAnyDeskConfig.Enabled = enabled;
             btnRefresh.Enabled = enabled;
+            if (btnSelRecommended != null) btnSelRecommended.Enabled = enabled;
+            if (btnSelAll != null) btnSelAll.Enabled = enabled;
+            if (btnSelNone != null) btnSelNone.Enabled = enabled;
+            if (btnClearLog != null) btnClearLog.Enabled = enabled;
+            if (chkDeepClean != null) chkDeepClean.Enabled = enabled;
+            if (chkSetVncPassword != null) chkSetVncPassword.Enabled = enabled;
+            if (btnSetVncPassword != null) btnSetVncPassword.Enabled = enabled;
+            foreach (RemoteToolDef t in tools)
+            {
+                if (t.CheckControl != null)
+                {
+                    bool canInstall = !string.IsNullOrEmpty(t.WingetId) || !string.IsNullOrEmpty(t.FallbackInstallPs);
+                    t.CheckControl.Enabled = enabled && canInstall;
+                }
+            }
         }
 
         private async Task ClearAnyDeskConfigOnlyAsync()
@@ -1029,6 +1079,7 @@ namespace EPlusRemoteViewersTool
                 }
             }
             AppendLog("Stopped running remote viewer services and processes.\n", Color.FromArgb(148, 163, 184));
+            await Task.Delay(1200);
 
             // 2. Winget uninstall for known IDs
             foreach (RemoteToolDef tool in tools)
@@ -1065,7 +1116,25 @@ namespace EPlusRemoteViewersTool
                     }
                     if (tool.LeftoverDirs != null)
                     {
-                        foreach (string dir in tool.LeftoverDirs)
+                        List<string> dirsToClean = new List<string>(tool.LeftoverDirs);
+                        if (tool.Name == "AnyDesk")
+                        {
+                            try
+                            {
+                                string usersRoot = Path.GetDirectoryName(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+                                if (!string.IsNullOrEmpty(usersRoot) && Directory.Exists(usersRoot))
+                                {
+                                    foreach (string userDir in Directory.GetDirectories(usersRoot))
+                                    {
+                                        string p = Path.Combine(userDir, @"AppData\Roaming\AnyDesk");
+                                        if (!dirsToClean.Contains(p, StringComparer.OrdinalIgnoreCase))
+                                            dirsToClean.Add(p);
+                                    }
+                                }
+                            }
+                            catch { }
+                        }
+                        foreach (string dir in dirsToClean)
                         {
                             try
                             {
@@ -1139,7 +1208,7 @@ namespace EPlusRemoteViewersTool
             string trimmed = cmd.Trim();
             if (trimmed.IndexOf("msiexec", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                string fixedArgs = trimmed.Replace("/I", "/X").Replace("/i", "/X");
+                string fixedArgs = Regex.Replace(trimmed, @"(?i)(^|\s)/i(\s|$)", "$1/X$2");
                 if (fixedArgs.IndexOf("/q", StringComparison.OrdinalIgnoreCase) < 0)
                     fixedArgs += " /qn /norestart";
                 await RunProcessSilentAsync("cmd.exe", "/c " + fixedArgs);
@@ -1350,7 +1419,8 @@ namespace EPlusRemoteViewersTool
             string setPasswdExe = Path.Combine(installDir, "setpasswd.exe");
             if (File.Exists(setPasswdExe))
             {
-                await RunProcessSilentAsync(setPasswdExe, password);
+                string quotedPwd = "\"" + password.Replace("\"", "\\\"") + "\"";
+                await RunProcessSilentAsync(setPasswdExe, quotedPwd, installDir);
                 AppendLog("Applied UltraVNC encrypted password via setpasswd.exe.\n", Color.FromArgb(74, 222, 128));
             }
             else
@@ -1389,9 +1459,9 @@ namespace EPlusRemoteViewersTool
                 }
 
                 int wg = await RunProcessAsync("cmd.exe", wgArgs);
-                if (wg == 0)
+                if (wg == 0 || wg == 3010)
                 {
-                    AppendLog(string.Format("{0} installed successfully via winget.\n", tool.Name), Color.FromArgb(74, 222, 128));
+                    AppendLog(string.Format("{0} installed successfully via winget (exit code {1}).\n", tool.Name, wg), Color.FromArgb(74, 222, 128));
                     if (tool.Name == "UltraVNC" && !string.IsNullOrEmpty(activeVncPwd))
                         await ApplyUltraVncPasswordAsync(activeVncPwd);
                     return;
@@ -1405,14 +1475,16 @@ namespace EPlusRemoteViewersTool
                 if (tool.Name == "TightVNC" && !string.IsNullOrEmpty(activeVncPwd))
                 {
                     AppendLog("Applying TightVNC pre-set password (********) via MSI properties...\n", Color.FromArgb(167, 139, 250));
-                    string safePwd = activeVncPwd.Replace("\"", "").Replace("'", "");
-                    psScript = psScript.Replace("/quiet /norestart", "/quiet /norestart SET_USEVNCAUTHENTICATION=1 VALUE_OF_USEVNCAUTHENTICATION=1 SET_PASSWORD=1 VALUE_OF_PASSWORD=" + safePwd);
+                    string safePwdPs = activeVncPwd.Replace("\"", "").Replace("'", "''");
+                    psScript = "$vncPwd = '" + safePwdPs + "'; " +
+                        psScript.Replace("/quiet /norestart", "/quiet /norestart SET_USEVNCAUTHENTICATION=1 VALUE_OF_USEVNCAUTHENTICATION=1 SET_PASSWORD=1 VALUE_OF_PASSWORD=$vncPwd");
                 }
 
-                int ps = await RunProcessAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + psScript + "\"");
-                if (ps == 0)
+                string encodedPs = Convert.ToBase64String(Encoding.Unicode.GetBytes(psScript));
+                int ps = await RunProcessAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -EncodedCommand " + encodedPs);
+                if (ps == 0 || ps == 3010)
                 {
-                    AppendLog(string.Format("{0} installed successfully via direct installer.\n", tool.Name), Color.FromArgb(74, 222, 128));
+                    AppendLog(string.Format("{0} installed successfully via direct installer (exit code {1}).\n", tool.Name, ps), Color.FromArgb(74, 222, 128));
                     if (tool.Name == "UltraVNC" && !string.IsNullOrEmpty(activeVncPwd))
                         await ApplyUltraVncPasswordAsync(activeVncPwd);
                 }
@@ -1427,6 +1499,11 @@ namespace EPlusRemoteViewersTool
 
         private Task<int> RunProcessSilentAsync(string fileName, string arguments)
         {
+            return RunProcessSilentAsync(fileName, arguments, null);
+        }
+
+        private Task<int> RunProcessSilentAsync(string fileName, string arguments, string workingDirectory)
+        {
             return Task.Run(() =>
             {
                 try
@@ -1440,11 +1517,22 @@ namespace EPlusRemoteViewersTool
                         RedirectStandardError = true,
                         CreateNoWindow = true
                     };
+                    if (!string.IsNullOrEmpty(workingDirectory) && Directory.Exists(workingDirectory))
+                        psi.WorkingDirectory = workingDirectory;
                     using (Process p = Process.Start(psi))
                     {
                         if (p == null) return -1;
-                        p.WaitForExit(120000);
-                        return p.HasExited ? p.ExitCode : -1;
+                        p.OutputDataReceived += (s, e) => { };
+                        p.ErrorDataReceived += (s, e) => { };
+                        p.BeginOutputReadLine();
+                        p.BeginErrorReadLine();
+                        if (!p.WaitForExit(120000))
+                        {
+                            try { p.Kill(); } catch { }
+                            return -1;
+                        }
+                        p.WaitForExit();
+                        return p.ExitCode;
                     }
                 }
                 catch
@@ -1467,6 +1555,8 @@ namespace EPlusRemoteViewersTool
                         UseShellExecute = false,
                         RedirectStandardOutput = true,
                         RedirectStandardError = true,
+                        StandardOutputEncoding = Encoding.UTF8,
+                        StandardErrorEncoding = Encoding.UTF8,
                         CreateNoWindow = true
                     };
                     using (Process p = Process.Start(psi))
@@ -1476,8 +1566,14 @@ namespace EPlusRemoteViewersTool
                         p.ErrorDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) AppendLog(e.Data + "\n", Color.FromArgb(252, 165, 165)); };
                         p.BeginOutputReadLine();
                         p.BeginErrorReadLine();
-                        p.WaitForExit(300000);
-                        return p.HasExited ? p.ExitCode : -1;
+                        if (!p.WaitForExit(300000))
+                        {
+                            try { p.Kill(); } catch { }
+                            AppendLog("[Process Timeout] Command exceeded 5 minutes and was terminated.\n", Color.FromArgb(248, 113, 113));
+                            return -1;
+                        }
+                        p.WaitForExit();
+                        return p.ExitCode;
                     }
                 }
                 catch (Exception ex)
@@ -1519,7 +1615,7 @@ namespace EPlusRemoteViewersTool
 
                 StringBuilder sb = new StringBuilder();
                 sb.AppendLine("================================================================================");
-                sb.AppendLine(" ePlus Remote Viewers Manager Pro v2.0 — Run Log");
+                sb.AppendLine(" ePlus Remote Viewers Manager Pro v2.1 — Run Log");
                 sb.AppendLine("================================================================================");
                 sb.AppendLine("Timestamp   : " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
                 sb.AppendLine("Operation   : " + operationName);

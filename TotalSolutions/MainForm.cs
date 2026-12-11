@@ -43,14 +43,49 @@ namespace TotalSolutionsSuite
         private ProgressBar progressBar;
         private RichTextBox txtLog;
 
-        public bool IsBusy { get; set; }
+        private bool isBusy;
+        public bool IsBusy
+        {
+            get { return isBusy; }
+            set
+            {
+                isBusy = value;
+                SetShellBusyState(value);
+            }
+        }
         public ThemePalette CurrentTheme { get { return currentTheme; } }
 
         public MainForm()
         {
             InitializeUi();
             ApplyTheme(0);
+            this.FormClosing += (s, e) =>
+            {
+                if (isBusy)
+                {
+                    e.Cancel = true;
+                    MessageBox.Show("An operation is currently running. Please wait for it to finish before closing.", "Operation In Progress", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            };
             AppendLog("Total Solutions Suite v1.2 ready. Auto-export timestamped .log is enabled.\n", Color.FromArgb(125, 211, 252));
+        }
+
+        private void SetShellBusyState(bool busy)
+        {
+            if (IsDisposed) return;
+            if (InvokeRequired)
+            {
+                try { BeginInvoke(new Action<bool>(SetShellBusyState), busy); } catch { }
+                return;
+            }
+            if (cmbTheme != null) cmbTheme.Enabled = !busy;
+            if (chkAutoExport != null) chkAutoExport.Enabled = !busy;
+            if (btnClearLog != null) btnClearLog.Enabled = !busy;
+            if (btnExportLog != null) btnExportLog.Enabled = !busy;
+            if (btnAbortRestart != null) btnAbortRestart.Enabled = !busy;
+            if (modSystem != null) modSystem.SetControlsEnabled(!busy);
+            if (modRemote != null) modRemote.SetControlsEnabled(!busy);
+            if (modNetwork != null) modNetwork.SetControlsEnabled(!busy);
         }
 
         private void InitializeUi()
@@ -103,7 +138,20 @@ namespace TotalSolutionsSuite
 
             btnAbortRestart = new Button { Text = "Abort Restart", Dock = DockStyle.Right, Width = 104, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI Semibold", 8.25f, FontStyle.Bold), ForeColor = Color.White, Cursor = Cursors.Hand };
             btnAbortRestart.FlatAppearance.BorderSize = 0;
-            btnAbortRestart.Click += async (s, e) => await RunProcessAsync("shutdown.exe", "/a");
+            btnAbortRestart.Click += async (s, e) =>
+            {
+                if (IsBusy) return;
+                try
+                {
+                    IsBusy = true;
+                    BeginRunLog();
+                    SetStatus("Aborting any pending Windows restart...");
+                    AppendLog("\n=== Abort Pending Restart (shutdown /a) ===\n", Color.FromArgb(125, 211, 252));
+                    int code = await RunProcessAsync("shutdown.exe", "/a");
+                    SetStatus(code == 0 ? "Pending Windows restart aborted." : "No pending Windows restart found (code " + code + ").");
+                }
+                finally { IsBusy = false; }
+            };
 
             btnClearLog = new Button { Text = "Clear Log", Dock = DockStyle.Right, Width = 86, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 8.25f), Cursor = Cursors.Hand };
             btnClearLog.Click += (s, e) => { txtLog.Clear(); currentRunLog.Clear(); };
@@ -196,6 +244,8 @@ namespace TotalSolutionsSuite
             lblTitle.ForeColor = t.Text;
             lblSubtitle.ForeColor = Program.IsAdministrator() ? t.Btn1 : t.Danger;
             lblTheme.ForeColor = t.SubText;
+            cmbTheme.BackColor = t.Input;
+            cmbTheme.ForeColor = t.Text;
             navBar.BackColor = t.Card;
             contentHost.BackColor = t.Bg;
 
@@ -218,21 +268,23 @@ namespace TotalSolutionsSuite
         // --- ISuiteHost Implementation ---
         public void SetStatus(string text)
         {
-            if (InvokeRequired) { BeginInvoke(new Action<string>(SetStatus), text); return; }
+            if (IsDisposed || lblStatus == null || lblStatus.IsDisposed) return;
+            if (InvokeRequired) { try { BeginInvoke(new Action<string>(SetStatus), text); } catch { } return; }
             lblStatus.Text = text;
         }
 
         public void SetProgress(int value, bool marquee)
         {
-            if (InvokeRequired) { BeginInvoke(new Action<int, bool>(SetProgress), value, marquee); return; }
+            if (IsDisposed || progressBar == null || progressBar.IsDisposed) return;
+            if (InvokeRequired) { try { BeginInvoke(new Action<int, bool>(SetProgress), value, marquee); } catch { } return; }
             progressBar.Style = marquee ? ProgressBarStyle.Marquee : ProgressBarStyle.Continuous;
             if (!marquee) progressBar.Value = Math.Max(0, Math.Min(100, value));
         }
 
         public void AppendLog(string text, Color color)
         {
-            if (txtLog == null || txtLog.IsDisposed) return;
-            if (txtLog.InvokeRequired) { txtLog.BeginInvoke(new Action<string, Color>(AppendLog), text, color); return; }
+            if (IsDisposed || txtLog == null || txtLog.IsDisposed) return;
+            if (txtLog.InvokeRequired) { try { txtLog.BeginInvoke(new Action<string, Color>(AppendLog), text, color); } catch { } return; }
             currentRunLog.Append(text);
             txtLog.SelectionStart = txtLog.TextLength;
             txtLog.SelectionLength = 0;
@@ -253,7 +305,8 @@ namespace TotalSolutionsSuite
         {
             try
             {
-                string dir = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath) ?? Environment.CurrentDirectory, "Logs");
+                string exeDir = Path.GetDirectoryName(Application.ExecutablePath);
+                string dir = Path.Combine(!string.IsNullOrEmpty(exeDir) ? exeDir : Environment.CurrentDirectory, "Logs");
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 string file = Path.Combine(dir, string.Format("TotalSolutions_{0}_{1}.log", opTag, DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss")));
                 StringBuilder sb = new StringBuilder();
@@ -267,7 +320,11 @@ namespace TotalSolutionsSuite
                 AppendLog("[Log Exported] " + file + "\n", Color.FromArgb(125, 211, 252));
                 if (showPopup) MessageBox.Show("Log exported to:\n" + file, "Log Exported", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
-            catch { }
+            catch (Exception ex)
+            {
+                AppendLog("[Log Export Error] " + ex.Message + "\n", Color.FromArgb(248, 113, 113));
+                if (showPopup) MessageBox.Show("Failed to export log:\n" + ex.Message, "Export Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         public Task<int> RunProcessAsync(string fileName, string arguments, bool silent = false, int timeoutMs = 300000)
@@ -276,18 +333,32 @@ namespace TotalSolutionsSuite
             {
                 try
                 {
-                    ProcessStartInfo psi = new ProcessStartInfo { FileName = fileName, Arguments = arguments, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
+                    ProcessStartInfo psi = new ProcessStartInfo
+                    {
+                        FileName = fileName,
+                        Arguments = arguments,
+                        UseShellExecute = false,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                        StandardOutputEncoding = Encoding.Default,
+                        StandardErrorEncoding = Encoding.Default,
+                        CreateNoWindow = true
+                    };
                     using (Process p = Process.Start(psi))
                     {
                         if (p == null) return -1;
-                        if (!silent)
+                        p.OutputDataReceived += (s, e) => { if (!silent && !string.IsNullOrEmpty(e.Data)) AppendLog(e.Data + "\n", currentTheme.LogText); };
+                        p.ErrorDataReceived += (s, e) => { if (!silent && !string.IsNullOrEmpty(e.Data)) AppendLog(e.Data + "\n", Color.FromArgb(252, 165, 165)); };
+                        p.BeginOutputReadLine();
+                        p.BeginErrorReadLine();
+                        if (!p.WaitForExit(timeoutMs))
                         {
-                            p.OutputDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) AppendLog(e.Data + "\n", currentTheme.LogText); };
-                            p.ErrorDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) AppendLog(e.Data + "\n", Color.FromArgb(252, 165, 165)); };
-                            p.BeginOutputReadLine(); p.BeginErrorReadLine();
+                            try { p.Kill(); } catch { }
+                            if (!silent) AppendLog("[Process Timeout] Command timed out and was terminated.\n", Color.FromArgb(248, 113, 113));
+                            return -1;
                         }
-                        p.WaitForExit(timeoutMs);
-                        return p.HasExited ? p.ExitCode : -1;
+                        p.WaitForExit();
+                        return p.ExitCode;
                     }
                 }
                 catch (Exception ex) { if (!silent) AppendLog("[Process Error] " + ex.Message + "\n", Color.FromArgb(248, 113, 113)); return -1; }
@@ -300,14 +371,34 @@ namespace TotalSolutionsSuite
             {
                 try
                 {
-                    ProcessStartInfo psi = new ProcessStartInfo { FileName = fileName, Arguments = arguments, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
+                    ProcessStartInfo psi = new ProcessStartInfo
+                    {
+                        FileName = fileName,
+                        Arguments = arguments,
+                        UseShellExecute = false,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                        StandardOutputEncoding = Encoding.Default,
+                        StandardErrorEncoding = Encoding.Default,
+                        CreateNoWindow = true
+                    };
+                    StringBuilder outSb = new StringBuilder();
+                    StringBuilder errSb = new StringBuilder();
+                    object sync = new object();
                     using (Process p = Process.Start(psi))
                     {
                         if (p == null) return "";
-                        string o = p.StandardOutput.ReadToEnd();
-                        string e = p.StandardError.ReadToEnd();
-                        p.WaitForExit(timeoutMs);
-                        return o + "\n" + e;
+                        p.OutputDataReceived += (s, e) => { if (e.Data != null) lock (sync) { outSb.AppendLine(e.Data); } };
+                        p.ErrorDataReceived += (s, e) => { if (e.Data != null) lock (sync) { errSb.AppendLine(e.Data); } };
+                        p.BeginOutputReadLine();
+                        p.BeginErrorReadLine();
+                        if (!p.WaitForExit(timeoutMs))
+                        {
+                            try { p.Kill(); } catch { }
+                            return outSb.ToString() + "\n" + errSb.ToString() + "\n[Timed Out]";
+                        }
+                        p.WaitForExit();
+                        return outSb.ToString() + "\n" + errSb.ToString();
                     }
                 }
                 catch (Exception ex) { return ex.Message; }

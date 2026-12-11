@@ -45,6 +45,7 @@ namespace TotalSolutionsSuite
         private Label lblQueueHeader;
         private Label lblQueueSub;
         private ListBox lstJobQueue;
+        private Button btnStartSelected;
         private Button btnQueueRun;
         private Button btnQueueUp;
         private Button btnQueueDown;
@@ -54,6 +55,10 @@ namespace TotalSolutionsSuite
         private Button btnClearSelection;
         private int dragSourceIndex = -1;
         private Point dragStartPoint = Point.Empty;
+        private Font queueHandleFont;
+        private Font queueNumFont;
+        private Font queueTitleFont;
+        private Font queueCatFont;
 
         public ModuleSystemToolkit(ISuiteHost suiteHost)
         {
@@ -62,6 +67,13 @@ namespace TotalSolutionsSuite
             InitializeActions();
             InitializeUi();
             RenderActionCards();
+            this.HandleDestroyed += (s, e) =>
+            {
+                if (queueHandleFont != null) { queueHandleFont.Dispose(); queueHandleFont = null; }
+                if (queueNumFont != null) { queueNumFont.Dispose(); queueNumFont = null; }
+                if (queueTitleFont != null) { queueTitleFont.Dispose(); queueTitleFont = null; }
+                if (queueCatFont != null) { queueCatFont.Dispose(); queueCatFont = null; }
+            };
         }
 
         private void InitializeActions()
@@ -74,7 +86,7 @@ namespace TotalSolutionsSuite
             allActions.Add(new ToolkitActionItem(6, "System & Users", "[6] Enable Windows Update Service", "Sets wuauserv startup to Automatic and starts the service.", async () => { await host.RunProcessAsync("sc.exe", "config wuauserv start= auto"); await host.RunProcessAsync("sc.exe", "start wuauserv"); }));
 
             allActions.Add(new ToolkitActionItem(7, "Power & Sleep", "[7] Disable Hibernation & Set AC Sleep to Never", "Runs powercfg /h off and sets AC standby timeout to 0 (Never).", async () => { await host.RunProcessAsync("powercfg.exe", "/h off"); await host.RunProcessAsync("powercfg.exe", "/change standby-timeout-ac 0"); }));
-            allActions.Add(new ToolkitActionItem(8, "Power & Sleep", "[8] High Performance Power Plan + Disable USB Suspend", "Activates High Performance power scheme and disables USB selective suspend.", async () => { await host.RunProcessAsync("powercfg.exe", "/setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"); await host.RunProcessAsync("powercfg.exe", "/setacvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0"); await host.RunProcessAsync("powercfg.exe", "/setactive SCHEME_CURRENT"); }));
+            allActions.Add(new ToolkitActionItem(8, "Power & Sleep", "[8] High Performance Power Plan + Disable USB Suspend", "Activates High Performance power scheme and disables USB selective suspend (AC & DC).", async () => { await host.RunProcessAsync("powercfg.exe", "/setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"); await host.RunProcessAsync("powercfg.exe", "/setacvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0"); await host.RunProcessAsync("powercfg.exe", "/setdcvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0"); await host.RunProcessAsync("powercfg.exe", "/setactive SCHEME_CURRENT"); }));
             allActions.Add(new ToolkitActionItem(9, "Power & Sleep", "[9] Disable Windows Fast Startup", "Sets HiberbootEnabled = 0 for clean full shutdowns (prevents sharing/printer issues).", () => { host.SetRegDword(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled", 0); return Task.FromResult(0); }));
 
             allActions.Add(new ToolkitActionItem(10, "Network & Firewall", "[10] Enable Firewall + Open SQL Ports 1433-1434 (TCP/UDP)", "Enables Windows Firewall on all profiles and opens inbound TCP & UDP ports 1433-1434.", ExecuteFirewallSqlPortsAsync));
@@ -91,10 +103,10 @@ namespace TotalSolutionsSuite
 
         private void InitializeUi()
         {
-            // Top filter + search bar
-            topBar = new Panel { Dock = DockStyle.Top, Height = 44, Padding = new Padding(12, 6, 12, 6) };
+            // Top filter + batch Start + search bar (2 clean rows so categories never clip)
+            topBar = new Panel { Dock = DockStyle.Top, Height = 78, Padding = new Padding(12, 6, 12, 6) };
 
-            categoryBar = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(0, 2, 0, 0) };
+            categoryBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 34, WrapContents = false, Padding = new Padding(0, 2, 0, 0) };
             string[] cats = new[] { "All", "System & Users", "Power & Sleep", "Network & Firewall", "Maintenance & Repair", "Region & Language" };
             foreach (string cat in cats)
             {
@@ -103,22 +115,27 @@ namespace TotalSolutionsSuite
                     Text = cat,
                     AutoSize = true,
                     Height = 28,
-                    Padding = new Padding(6, 0, 6, 0),
+                    Padding = new Padding(8, 0, 8, 0),
                     Margin = new Padding(3, 0, 3, 0),
                     FlatStyle = FlatStyle.Flat,
                     Font = new Font("Segoe UI Semibold", 8.5f, FontStyle.Bold),
                     Cursor = Cursors.Hand,
                     Tag = cat
                 };
-                b.Click += (s, e) => { activeCategory = (string)((Button)s).Tag; ApplyTheme(host.CurrentTheme); RenderActionCards(); };
+                b.Click += (s, e) => { activeCategory = (string)((Button)s).Tag; StyleCategoryButtons(host.CurrentTheme); RenderActionCards(); };
                 categoryButtons.Add(b);
                 categoryBar.Controls.Add(b);
             }
 
-            Panel searchBox = new Panel { Dock = DockStyle.Right, Width = 380 };
-            btnSelectVisible = new Button { Text = "Select Visible", FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 8.25f), Location = new Point(0, 3), Size = new Size(92, 26), Cursor = Cursors.Hand };
+            Panel searchBox = new Panel { Dock = DockStyle.Top, Height = 34, Padding = new Padding(0, 4, 0, 0) };
+            btnStartSelected = new Button { Text = "\u25B6 Start Selected (0)", FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI Semibold", 8.75f, FontStyle.Bold), ForeColor = Color.White, Location = new Point(0, 4), Size = new Size(165, 28), Cursor = Cursors.Hand };
+            btnStartSelected.FlatAppearance.BorderSize = 0;
+            btnStartSelected.Click += async (s, e) => await RunQueueAsync();
+
+            btnSelectVisible = new Button { Text = "Select Visible", FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 8.25f), Location = new Point(172, 4), Size = new Size(96, 28), Cursor = Cursors.Hand };
             btnSelectVisible.Click += (s, e) =>
             {
+                if (host.IsBusy) return;
                 foreach (ToolkitActionItem a in GetFilteredActions())
                 {
                     if (!a.Selectable) continue;
@@ -127,21 +144,25 @@ namespace TotalSolutionsSuite
                 }
                 RenderActionCards(); RefreshJobQueueUi();
             };
-            btnClearSelection = new Button { Text = "Clear", FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 8.25f), Location = new Point(98, 3), Size = new Size(58, 26), Cursor = Cursors.Hand };
+            btnClearSelection = new Button { Text = "Clear", FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 8.25f), Location = new Point(274, 4), Size = new Size(64, 28), Cursor = Cursors.Hand };
             btnClearSelection.Click += (s, e) =>
             {
+                if (host.IsBusy) return;
                 foreach (ToolkitActionItem a in allActions) a.IsSelected = false;
                 selectedQueue.Clear();
                 RenderActionCards(); RefreshJobQueueUi();
             };
-            txtSearch = new TextBox { Location = new Point(166, 5), Size = new Size(210, 24), BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9.0f) };
+            Label lblFind = new Label { Text = "Filter:", Font = new Font("Segoe UI Semibold", 8.5f, FontStyle.Bold), Location = new Point(352, 9), AutoSize = true };
+            txtSearch = new TextBox { Location = new Point(400, 6), Size = new Size(235, 24), BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9.0f) };
             txtSearch.TextChanged += (s, e) => RenderActionCards();
+            searchBox.Controls.Add(btnStartSelected);
             searchBox.Controls.Add(btnSelectVisible);
             searchBox.Controls.Add(btnClearSelection);
+            searchBox.Controls.Add(lblFind);
             searchBox.Controls.Add(txtSearch);
 
-            topBar.Controls.Add(categoryBar);
             topBar.Controls.Add(searchBox);
+            topBar.Controls.Add(categoryBar);
 
             // Right-Side Drag-and-Drop Execution Queue Panel
             queuePanel = new Panel { Dock = DockStyle.Right, Width = 320, Padding = new Padding(12, 8, 12, 10) };
@@ -158,7 +179,7 @@ namespace TotalSolutionsSuite
             btnQueueRemove = new Button { Text = "✕ Remove", FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI Semibold", 8.0f, FontStyle.Bold), Location = new Point(148, 1), Size = new Size(80, 25), Cursor = Cursors.Hand };
             btnQueueRemove.Click += (s, e) => RemoveQueueItem();
             btnQueueClear = new Button { Text = "Clear", FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 8.0f), Location = new Point(233, 1), Size = new Size(58, 25), Cursor = Cursors.Hand };
-            btnQueueClear.Click += (s, e) => { foreach (ToolkitActionItem a in allActions) a.IsSelected = false; selectedQueue.Clear(); RenderActionCards(); RefreshJobQueueUi(); };
+            btnQueueClear.Click += (s, e) => { if (host.IsBusy) return; foreach (ToolkitActionItem a in allActions) a.IsSelected = false; selectedQueue.Clear(); RenderActionCards(); RefreshJobQueueUi(); };
             qTools.Controls.Add(btnQueueUp); qTools.Controls.Add(btnQueueDown); qTools.Controls.Add(btnQueueRemove); qTools.Controls.Add(btnQueueClear);
             qHeader.Controls.Add(lblQueueHeader);
             qHeader.Controls.Add(lblQueueSub);
@@ -174,10 +195,10 @@ namespace TotalSolutionsSuite
                 IntegralHeight = false
             };
             lstJobQueue.DrawItem += LstJobQueue_DrawItem;
-            lstJobQueue.MouseDown += (s, e) => { if (e.Button == MouseButtons.Left) { dragSourceIndex = lstJobQueue.IndexFromPoint(e.Location); dragStartPoint = e.Location; } };
+            lstJobQueue.MouseDown += (s, e) => { if (!host.IsBusy && e.Button == MouseButtons.Left) { dragSourceIndex = lstJobQueue.IndexFromPoint(e.Location); dragStartPoint = e.Location; } };
             lstJobQueue.MouseMove += (s, e) =>
             {
-                if (e.Button == MouseButtons.Left && dragSourceIndex >= 0 && dragSourceIndex < selectedQueue.Count)
+                if (!host.IsBusy && e.Button == MouseButtons.Left && dragSourceIndex >= 0 && dragSourceIndex < selectedQueue.Count)
                 {
                     if (Math.Abs(e.X - dragStartPoint.X) > 4 || Math.Abs(e.Y - dragStartPoint.Y) > 4)
                     {
@@ -188,12 +209,18 @@ namespace TotalSolutionsSuite
             };
             lstJobQueue.DragOver += (s, e) =>
             {
+                if (host.IsBusy || !e.Data.GetDataPresent(typeof(ToolkitActionItem)))
+                {
+                    e.Effect = DragDropEffects.None;
+                    return;
+                }
                 e.Effect = DragDropEffects.Move;
                 int idx = lstJobQueue.IndexFromPoint(lstJobQueue.PointToClient(new Point(e.X, e.Y)));
                 if (idx >= 0 && idx < lstJobQueue.Items.Count) lstJobQueue.SelectedIndex = idx;
             };
             lstJobQueue.DragDrop += (s, e) =>
             {
+                if (host.IsBusy) return;
                 ToolkitActionItem dropped = e.Data.GetData(typeof(ToolkitActionItem)) as ToolkitActionItem;
                 if (dropped == null) return;
                 int target = lstJobQueue.IndexFromPoint(lstJobQueue.PointToClient(new Point(e.X, e.Y)));
@@ -208,7 +235,7 @@ namespace TotalSolutionsSuite
             Panel qFooter = new Panel { Dock = DockStyle.Bottom, Height = 44, Padding = new Padding(0, 8, 0, 0) };
             btnQueueRun = new Button
             {
-                Text = "▶ Run Queue in Order (0)",
+                Text = "\u25B6 Start Queue (0)",
                 Font = new Font("Segoe UI Semibold", 9.25f, FontStyle.Bold),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
@@ -232,6 +259,36 @@ namespace TotalSolutionsSuite
             Controls.Add(topBar);
         }
 
+        private void StyleCategoryButtons(ThemePalette t)
+        {
+            foreach (Button b in categoryButtons)
+            {
+                bool active = string.Equals((string)b.Tag, activeCategory, StringComparison.OrdinalIgnoreCase);
+                b.BackColor = active ? t.Btn1 : t.Bg;
+                b.ForeColor = active ? Color.White : t.SubText;
+                b.FlatAppearance.BorderColor = active ? t.Btn1 : t.Border;
+            }
+        }
+
+        public void SetControlsEnabled(bool enabled)
+        {
+            if (btnStartSelected != null) btnStartSelected.Enabled = enabled;
+            if (btnSelectVisible != null) btnSelectVisible.Enabled = enabled;
+            if (btnClearSelection != null) btnClearSelection.Enabled = enabled;
+            if (txtSearch != null) txtSearch.Enabled = enabled;
+            if (btnQueueUp != null) btnQueueUp.Enabled = enabled;
+            if (btnQueueDown != null) btnQueueDown.Enabled = enabled;
+            if (btnQueueRemove != null) btnQueueRemove.Enabled = enabled;
+            if (btnQueueClear != null) btnQueueClear.Enabled = enabled;
+            if (btnQueueRun != null) btnQueueRun.Enabled = enabled;
+            if (lstJobQueue != null) lstJobQueue.Enabled = enabled;
+            foreach (Button b in categoryButtons) if (b != null) b.Enabled = enabled;
+            if (cardsContainer != null)
+            {
+                foreach (Control c in cardsContainer.Controls) c.Enabled = enabled;
+            }
+        }
+
         public void ApplyTheme(ThemePalette t)
         {
             BackColor = t.Bg;
@@ -242,7 +299,14 @@ namespace TotalSolutionsSuite
             lblQueueSub.ForeColor = t.SubText;
             txtSearch.BackColor = t.Input; txtSearch.ForeColor = t.Text;
             lstJobQueue.BackColor = t.Input; lstJobQueue.ForeColor = t.Text;
+            btnStartSelected.BackColor = t.Danger;
             btnQueueRun.BackColor = t.Danger;
+
+            foreach (Control c in topBar.Controls)
+            {
+                foreach (Control child in c.Controls)
+                    if (child is Label) child.ForeColor = t.SubText;
+            }
 
             foreach (Button b in new[] { btnSelectVisible, btnClearSelection, btnQueueUp, btnQueueDown, btnQueueClear })
             {
@@ -250,13 +314,7 @@ namespace TotalSolutionsSuite
             }
             btnQueueRemove.BackColor = t.Bg; btnQueueRemove.ForeColor = t.Danger; btnQueueRemove.FlatAppearance.BorderColor = t.Danger;
 
-            foreach (Button b in categoryButtons)
-            {
-                bool active = string.Equals((string)b.Tag, activeCategory, StringComparison.OrdinalIgnoreCase);
-                b.BackColor = active ? t.Btn1 : t.Bg;
-                b.ForeColor = active ? Color.White : t.SubText;
-                b.FlatAppearance.BorderColor = active ? t.Btn1 : t.Border;
-            }
+            StyleCategoryButtons(t);
             RenderActionCards();
             lstJobQueue.Invalidate();
         }
@@ -274,7 +332,12 @@ namespace TotalSolutionsSuite
         {
             ThemePalette t = host.CurrentTheme;
             cardsContainer.SuspendLayout();
-            cardsContainer.Controls.Clear();
+            while (cardsContainer.Controls.Count > 0)
+            {
+                Control old = cardsContainer.Controls[0];
+                cardsContainer.Controls.RemoveAt(0);
+                old.Dispose();
+            }
             foreach (ToolkitActionItem item in GetFilteredActions())
             {
                 Panel card = new Panel { Size = new Size(760, 68), BackColor = item.IsSelected ? t.CardSelected : t.Card, BorderStyle = BorderStyle.FixedSingle };
@@ -324,11 +387,13 @@ namespace TotalSolutionsSuite
             if (selectIndex >= 0 && selectIndex < lstJobQueue.Items.Count) lstJobQueue.SelectedIndex = selectIndex;
             lstJobQueue.EndUpdate();
             lblQueueHeader.Text = string.Format("Execution Queue ({0})", selectedQueue.Count);
-            btnQueueRun.Text = string.Format("▶ Run Queue in Order ({0})", selectedQueue.Count);
+            if (btnStartSelected != null) btnStartSelected.Text = string.Format("\u25B6 Start Selected ({0})", selectedQueue.Count);
+            btnQueueRun.Text = string.Format("\u25B6 Start Queue ({0})", selectedQueue.Count);
         }
 
         private void MoveQueueItem(int delta)
         {
+            if (host.IsBusy) return;
             int idx = lstJobQueue.SelectedIndex;
             int target = idx + delta;
             if (idx < 0 || target < 0 || target >= selectedQueue.Count) return;
@@ -340,6 +405,7 @@ namespace TotalSolutionsSuite
 
         private void RemoveQueueItem()
         {
+            if (host.IsBusy) return;
             int idx = lstJobQueue.SelectedIndex;
             if (idx < 0) return;
             selectedQueue[idx].IsSelected = false;
@@ -351,15 +417,19 @@ namespace TotalSolutionsSuite
         private void LstJobQueue_DrawItem(object sender, DrawItemEventArgs e)
         {
             if (e.Index < 0 || e.Index >= selectedQueue.Count) return;
+            if (queueHandleFont == null) queueHandleFont = new Font("Segoe UI", 10f, FontStyle.Bold);
+            if (queueNumFont == null) queueNumFont = new Font("Segoe UI Semibold", 8.75f, FontStyle.Bold);
+            if (queueTitleFont == null) queueTitleFont = new Font("Segoe UI Semibold", 8.25f, FontStyle.Bold);
+            if (queueCatFont == null) queueCatFont = new Font("Segoe UI", 7.5f);
             ThemePalette t = host.CurrentTheme;
             ToolkitActionItem item = selectedQueue[e.Index];
             bool sel = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
             using (SolidBrush bg = new SolidBrush(sel ? t.CardSelected : t.Card)) e.Graphics.FillRectangle(bg, e.Bounds);
             using (SolidBrush bar = new SolidBrush(t.Btn1)) e.Graphics.FillRectangle(bar, e.Bounds.X + 2, e.Bounds.Y + 3, 4, e.Bounds.Height - 6);
-            TextRenderer.DrawText(e.Graphics, "≡", new Font("Segoe UI", 10f, FontStyle.Bold), new Rectangle(e.Bounds.X + 10, e.Bounds.Y + 10, 18, 22), t.SubText);
-            TextRenderer.DrawText(e.Graphics, string.Format("{0}.", e.Index + 1), new Font("Segoe UI Semibold", 8.75f, FontStyle.Bold), new Rectangle(e.Bounds.X + 28, e.Bounds.Y + 5, 24, 18), t.Btn1);
-            TextRenderer.DrawText(e.Graphics, item.Title, new Font("Segoe UI Semibold", 8.25f, FontStyle.Bold), new Rectangle(e.Bounds.X + 48, e.Bounds.Y + 4, e.Bounds.Width - 54, 18), t.Text, TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
-            TextRenderer.DrawText(e.Graphics, item.Category, new Font("Segoe UI", 7.5f), new Rectangle(e.Bounds.X + 48, e.Bounds.Y + 22, e.Bounds.Width - 54, 16), t.SubText, TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
+            TextRenderer.DrawText(e.Graphics, "\u2261", queueHandleFont, new Rectangle(e.Bounds.X + 10, e.Bounds.Y + 10, 18, 22), t.SubText);
+            TextRenderer.DrawText(e.Graphics, string.Format("{0}.", e.Index + 1), queueNumFont, new Rectangle(e.Bounds.X + 28, e.Bounds.Y + 5, 24, 18), t.Btn1);
+            TextRenderer.DrawText(e.Graphics, item.Title, queueTitleFont, new Rectangle(e.Bounds.X + 48, e.Bounds.Y + 4, e.Bounds.Width - 54, 18), t.Text, TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
+            TextRenderer.DrawText(e.Graphics, item.Category, queueCatFont, new Rectangle(e.Bounds.X + 48, e.Bounds.Y + 22, e.Bounds.Width - 54, 16), t.SubText, TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
             using (Pen p = new Pen(t.Border)) e.Graphics.DrawLine(p, e.Bounds.X, e.Bounds.Bottom - 1, e.Bounds.Right, e.Bounds.Bottom - 1);
         }
 
@@ -380,23 +450,29 @@ namespace TotalSolutionsSuite
 
         private async Task RunQueueAsync()
         {
-            if (host.IsBusy || selectedQueue.Count == 0) return;
+            if (host.IsBusy) return;
+            List<ToolkitActionItem> snapshot = selectedQueue.Where(a => a.IsSelected && a.Selectable).ToList();
+            if (snapshot.Count == 0)
+            {
+                MessageBox.Show("Please check one or more cards to add them to the Execution Queue before starting.", "No Tasks Selected", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
             try
             {
                 host.IsBusy = true; host.BeginRunLog(); host.SetProgress(0, false);
-                host.AppendLog(string.Format("\n=== Running Execution Queue ({0} job(s)) ===\n", selectedQueue.Count), Color.FromArgb(125, 211, 252));
-                for (int i = 0; i < selectedQueue.Count; i++)
+                host.AppendLog(string.Format("\n=== Running Execution Queue ({0} job(s)) ===\n", snapshot.Count), Color.FromArgb(125, 211, 252));
+                for (int i = 0; i < snapshot.Count; i++)
                 {
-                    ToolkitActionItem item = selectedQueue[i];
-                    host.SetStatus(string.Format("Queue ({0}/{1}): {2}", i + 1, selectedQueue.Count, item.Title));
-                    host.AppendLog(string.Format("\n--- ({0}/{1}) {2} ---\n", i + 1, selectedQueue.Count, item.Title), Color.FromArgb(125, 211, 252));
+                    ToolkitActionItem item = snapshot[i];
+                    host.SetStatus(string.Format("Queue ({0}/{1}): {2}", i + 1, snapshot.Count, item.Title));
+                    host.AppendLog(string.Format("\n--- ({0}/{1}) {2} ---\n", i + 1, snapshot.Count, item.Title), Color.FromArgb(125, 211, 252));
                     await item.Handler();
-                    host.SetProgress((int)(((i + 1) / (double)selectedQueue.Count) * 100), false);
+                    host.SetProgress((int)(((i + 1) / (double)snapshot.Count) * 100), false);
                 }
                 host.SetStatus("Execution Queue completed.");
             }
             catch (Exception ex) { host.AppendLog("[Queue Error] " + ex.Message + "\n", Color.FromArgb(248, 113, 113)); }
-            finally { host.FinishRunLog("SystemQueue"); host.IsBusy = false; }
+            finally { host.SetProgress(100, false); host.FinishRunLog("SystemQueue"); host.IsBusy = false; }
         }
 
         // --- Action Implementations ---
@@ -426,26 +502,39 @@ namespace TotalSolutionsSuite
             string pfx86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
             foreach (string name in targetNames)
             {
-                paths.Add(Path.Combine(pfx86, name));
-                paths.Add(Path.Combine(pf, name));
+                string c86 = Path.Combine(pfx86, name);
+                if (!string.IsNullOrEmpty(pfx86) && Directory.Exists(c86)) paths.Add(c86);
+                string cpf = Path.Combine(pf, name);
+                if (!string.IsNullOrEmpty(pf) && Directory.Exists(cpf)) paths.Add(cpf);
             }
             foreach (DriveInfo d in DriveInfo.GetDrives())
             {
-                if (d.DriveType != DriveType.Fixed || !d.IsReady) continue;
-                foreach (string name in targetNames)
+                try
                 {
-                    string candidate = Path.Combine(d.RootDirectory.FullName, name);
-                    if (Directory.Exists(candidate)) paths.Add(candidate);
+                    if (d.DriveType != DriveType.Fixed || !d.IsReady) continue;
+                    foreach (string name in targetNames)
+                    {
+                        string candidate = Path.Combine(d.RootDirectory.FullName, name);
+                        if (Directory.Exists(candidate)) paths.Add(candidate);
+                    }
                 }
+                catch { }
             }
             paths = paths.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
             host.AppendLog(string.Format("Applying {0} known exclusion path(s) to Windows Security (Microsoft Defender)...\n", paths.Count), Color.FromArgb(125, 211, 252));
+            int defFailures = 0;
             foreach (string p in paths)
             {
-                await host.RunProcessAsync("powershell.exe", string.Format("-NoProfile -ExecutionPolicy Bypass -Command \"Add-MpPreference -ExclusionPath '{0}' -ErrorAction SilentlyContinue\"", p.Replace("'", "''")), true);
+                string psCmd = string.Format("Add-MpPreference -ExclusionPath '{0}' -ErrorAction Stop", p.Replace("'", "''"));
+                string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(psCmd));
+                int code = await host.RunProcessAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -EncodedCommand " + encoded, true);
+                if (code != 0) defFailures++;
             }
-            host.AppendLog("[OK] Windows Security exclusions updated.\n", Color.FromArgb(134, 239, 172));
+            if (defFailures == 0)
+                host.AppendLog("[OK] Windows Security exclusions updated.\n", Color.FromArgb(134, 239, 172));
+            else
+                host.AppendLog(string.Format("[Warning] {0} of {1} Windows Security exclusions could not be added (ensure Administrator / Defender active).\n", defFailures, paths.Count), Color.FromArgb(253, 224, 71));
 
             // Symantec Endpoint Protection (SEP) local directory exclusions
             string[] sepRoots = new[]
@@ -514,13 +603,26 @@ namespace TotalSolutionsSuite
 
         private Task ExecuteClearTempAsync()
         {
-            string[] dirs = new[] { Path.GetTempPath(), @"C:\Windows\Temp", @"C:\Windows\Prefetch" };
+            string winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            string[] dirs = new[]
+            {
+                Path.GetTempPath().TrimEnd('\\'),
+                Path.Combine(winDir, "Temp"),
+                Environment.GetFolderPath(Environment.SpecialFolder.Recent),
+                Path.Combine(winDir, "Prefetch")
+            };
             foreach (string d in dirs)
             {
-                if (!Directory.Exists(d)) continue;
-                int count = 0;
-                foreach (string f in Directory.GetFiles(d)) { try { File.Delete(f); count++; } catch { } }
-                host.AppendLog(string.Format("Cleaned {0} file(s) in {1}\n", count, d), Color.FromArgb(134, 239, 172));
+                if (string.IsNullOrEmpty(d) || !Directory.Exists(d)) continue;
+                int fileCount = 0;
+                int dirCount = 0;
+                try
+                {
+                    foreach (string f in Directory.GetFiles(d)) { try { File.Delete(f); fileCount++; } catch { } }
+                    foreach (string sub in Directory.GetDirectories(d)) { try { Directory.Delete(sub, true); dirCount++; } catch { } }
+                }
+                catch { }
+                host.AppendLog(string.Format("Cleaned {0} file(s), {1} subfolder(s) in {2}\n", fileCount, dirCount, d), Color.FromArgb(134, 239, 172));
             }
             return Task.FromResult(0);
         }
