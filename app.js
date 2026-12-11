@@ -24,6 +24,7 @@
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyZHlqaWF0cXpkdmtqd2lydW9wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg1ODM1OTAsImV4cCI6MjEwNDE1OTU5MH0.Agbn6e-iyygekRCHhqDklHnt_svgePv5pnAwQEOb0dA";
   const DISABLED_STORAGE_KEY = "eplus_disabled_links_v1";
   const ADMIN_PASS_SESSION_KEY = "eplus_admin_pass_session";
+  const MOBILE_THEME_STORAGE_KEY = "eplus_mobile_theme_v1";
 
   // State
   let activeCategory = "all";
@@ -31,6 +32,8 @@
   let currentView = localStorage.getItem("eplus_view") || config.site.defaultView || "grid";
   let currentTheme = localStorage.getItem("eplus_theme_v2") || config.site.defaultTheme || "light";
   let currentLang = localStorage.getItem("eplus_lang_v1") || "en";
+  let mobileThemePref = localStorage.getItem(MOBILE_THEME_STORAGE_KEY) || "auto";
+  const mobileMediaQuery = window.matchMedia ? window.matchMedia("(max-width: 768px)") : null;
   let toastTimeout = null;
   let disabledFiles = new Set();
   let disabledPermanent = new Set();
@@ -164,6 +167,19 @@
       sizeFilterTitle: "Filter by file size (> larger than, < smaller than)",
       sizeOpTitle: "Comparison: > greater than, < less than",
       sizeClearTitle: "Clear size filter",
+      mobileThemeEnable: "Switch to Mobile Compact Theme",
+      mobileThemeDisable: "Switch to Desktop Layout",
+      toastMobileOn: "Mobile compact theme enabled",
+      toastMobileOff: "Standard desktop layout enabled",
+      mnavDownloads: "Downloads",
+      mnavSearch: "Search",
+      mnavCatalog: "Catalog",
+      mnavControl: "Control",
+      mnavMenu: "Menu",
+      msheetTitle: "Quick Navigation",
+      msheetLang: "Language",
+      msheetTheme: "Theme",
+      msheetDesktop: "Desktop View",
       categories: {}
     },
     ar: {
@@ -281,6 +297,19 @@
       sizeFilterTitle: "تصفية حسب حجم الملف (> أكبر من، < أصغر من)",
       sizeOpTitle: "المقارنة: > أكبر من، < أصغر من",
       sizeClearTitle: "مسح فلتر الحجم",
+      mobileThemeEnable: "التبديل إلى ثيم الجوال المصغّر",
+      mobileThemeDisable: "التبديل إلى عرض سطح المكتب",
+      toastMobileOn: "تم تفعيل ثيم الجوال المصغّر",
+      toastMobileOff: "تم تفعيل عرض سطح المكتب",
+      mnavDownloads: "التحميلات",
+      mnavSearch: "بحث",
+      mnavCatalog: "الفهرس",
+      mnavControl: "التحكم",
+      mnavMenu: "القائمة",
+      msheetTitle: "التنقل السريع",
+      msheetLang: "اللغة",
+      msheetTheme: "المظهر",
+      msheetDesktop: "عرض سطح المكتب",
       categories: {
         "whats-new": {
           name: "ما الجديد (سجل التحديثات والإصدارات)",
@@ -438,6 +467,25 @@
   const cpSizeValueInput = document.getElementById("cp-size-value-input");
   const cpSizeUnitSelect = document.getElementById("cp-size-unit-select");
   const cpSizeClearBtn = document.getElementById("cp-size-clear-btn");
+
+  // Mobile Theme & Navigation DOM Elements
+  const mobileThemeBtn = document.getElementById("mobile-theme-btn");
+  const mobileBottomNav = document.getElementById("mobile-bottom-nav");
+  const mnavDownloadsBtn = document.getElementById("mnav-downloads");
+  const mnavSearchBtn = document.getElementById("mnav-search");
+  const mnavCatalogBtn = document.getElementById("mnav-catalog");
+  const mnavControlBtn = document.getElementById("mnav-control");
+  const mnavMenuBtn = document.getElementById("mnav-menu");
+  const mnavCpBadge = document.getElementById("mnav-cp-badge");
+  const mobileSheetBackdrop = document.getElementById("mobile-sheet-backdrop");
+  const mobileSheetCloseBtn = document.getElementById("mobile-sheet-close");
+  const msheetCpBtn = document.getElementById("msheet-cp-btn");
+  const msheetCpBadge = document.getElementById("msheet-cp-badge");
+  const msheetLangBtn = document.getElementById("msheet-lang-btn");
+  const msheetThemeBtn = document.getElementById("msheet-theme-btn");
+  const msheetDesktopBtn = document.getElementById("msheet-desktop-btn");
+  const msheetAuthBtn = document.getElementById("msheet-auth-btn");
+  const msheetAuthLabel = document.getElementById("msheet-auth-label");
 
   // SVG Icons
   const ICONS = {
@@ -699,6 +747,7 @@
     if (cpSizeClearBtn) cpSizeClearBtn.title = t("sizeClearTitle");
 
     applyTheme(currentTheme);
+    applyMobileTheme(mobileThemePref, false);
     updateAuthUI();
     applyDisabledPermanentLinks();
     updateCpSyncBadge();
@@ -990,6 +1039,8 @@
         if (unlockIcon) unlockIcon.style.display = "inline-block";
       }
       if (authBtnLabel) authBtnLabel.textContent = t("logOut");
+      if (msheetAuthLabel) msheetAuthLabel.textContent = t("logOut");
+      if (msheetAuthBtn) msheetAuthBtn.classList.add("authenticated");
       if (searchInputEl) {
         const activeCount = Array.isArray(config.files)
           ? config.files.filter((f) => !isFileDisabled(f)).length
@@ -1009,6 +1060,8 @@
         if (unlockIcon) unlockIcon.style.display = "none";
       }
       if (authBtnLabel) authBtnLabel.textContent = t("logIn");
+      if (msheetAuthLabel) msheetAuthLabel.textContent = t("logIn");
+      if (msheetAuthBtn) msheetAuthBtn.classList.remove("authenticated");
       if (searchInputEl) {
         searchInputEl.placeholder = t("searchLocked");
         searchInputEl.readOnly = true;
@@ -1152,10 +1205,18 @@
       heroPermBox.hidden = cards.length > 0 && visibleCount === 0;
     }
 
+    const totalDisabled = disabledFiles.size + disabledPermanent.size;
     if (cpDisabledBadge) {
-      const totalDisabled = disabledFiles.size + disabledPermanent.size;
       cpDisabledBadge.textContent = String(totalDisabled);
       cpDisabledBadge.hidden = totalDisabled === 0;
+    }
+    if (mnavCpBadge) {
+      mnavCpBadge.textContent = String(totalDisabled);
+      mnavCpBadge.hidden = totalDisabled === 0;
+    }
+    if (msheetCpBadge) {
+      msheetCpBadge.textContent = String(totalDisabled);
+      msheetCpBadge.hidden = totalDisabled === 0;
     }
   }
 
@@ -1514,7 +1575,83 @@
     }
   }
 
+  function isMobileThemeActive() {
+    if (mobileThemePref === "mobile") return true;
+    if (mobileThemePref === "desktop") return false;
+    return !!(mobileMediaQuery && mobileMediaQuery.matches);
+  }
+
+  function applyMobileTheme(pref, showFeedback = false) {
+    if (pref === "mobile" || pref === "desktop" || pref === "auto") {
+      mobileThemePref = pref;
+      localStorage.setItem(MOBILE_THEME_STORAGE_KEY, mobileThemePref);
+    }
+    const active = isMobileThemeActive();
+    document.documentElement.setAttribute("data-mobile-theme", active ? "on" : "off");
+    if (mobileThemeBtn) {
+      mobileThemeBtn.setAttribute("aria-pressed", active ? "true" : "false");
+      const label = active ? t("mobileThemeDisable") : t("mobileThemeEnable");
+      mobileThemeBtn.setAttribute("title", label);
+      mobileThemeBtn.setAttribute("aria-label", label);
+      mobileThemeBtn.classList.toggle("active", active);
+    }
+    if (!active) {
+      closeMobileSheet();
+    }
+    requestAnimationFrame(() => {
+      const topbarEl = document.getElementById("topbar") || document.querySelector(".topbar");
+      if (topbarEl) {
+        const h = Math.ceil(topbarEl.getBoundingClientRect().height);
+        if (h > 0) {
+          document.documentElement.style.setProperty("--topbar-height", `${h}px`);
+        }
+      }
+    });
+    if (showFeedback) {
+      showToast(active ? t("toastMobileOn") : t("toastMobileOff"));
+    }
+  }
+
+  function setActiveMnav(activeId) {
+    if (!mobileBottomNav) return;
+    mobileBottomNav.querySelectorAll(".mnav-item").forEach((btn) => {
+      btn.classList.toggle("active", btn.id === activeId);
+    });
+  }
+
+  function openMobileSheet() {
+    if (!mobileSheetBackdrop) return;
+    mobileSheetBackdrop.hidden = false;
+    setActiveMnav("mnav-menu");
+  }
+
+  function closeMobileSheet() {
+    if (mobileSheetBackdrop) {
+      mobileSheetBackdrop.hidden = true;
+    }
+  }
+
+  function initTopbarHeightSync() {
+    const topbarEl = document.getElementById("topbar") || document.querySelector(".topbar");
+    if (!topbarEl) return;
+    const sync = () => {
+      const h = Math.ceil(topbarEl.getBoundingClientRect().height);
+      if (h > 0) {
+        document.documentElement.style.setProperty("--topbar-height", `${h}px`);
+      }
+    };
+    sync();
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(sync);
+      ro.observe(topbarEl);
+    }
+    window.addEventListener("resize", sync);
+  }
+
   function init() {
+    initTopbarHeightSync();
+    applyMobileTheme(mobileThemePref, false);
+
     // 0. Load disabled links from localStorage & exclude skipped file extensions (.txt, .xls, .xlsx)
     loadDisabledFromLocal();
     if (Array.isArray(config.files)) {
@@ -1805,6 +1942,11 @@
 
     // Keyboard shortcut '/' or 'Ctrl+K' to focus search bar or trigger auth
     document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && mobileSheetBackdrop && !mobileSheetBackdrop.hidden) {
+        closeMobileSheet();
+        return;
+      }
+
       if (e.key === "Escape" && cpModalBackdrop && !cpModalBackdrop.hidden) {
         closeControlPanel();
         return;
@@ -1854,10 +1996,139 @@
       }
     });
 
-    // Theme & View Listeners
+    // Theme, Mobile Theme, Bottom Nav & View Listeners
     if (themeToggleBtn) {
       themeToggleBtn.addEventListener("click", () => {
         applyTheme(currentTheme === "dark" ? "light" : "dark");
+      });
+    }
+
+    if (mobileThemeBtn) {
+      mobileThemeBtn.addEventListener("click", () => {
+        applyMobileTheme(isMobileThemeActive() ? "desktop" : "mobile", true);
+      });
+    }
+
+    if (mobileMediaQuery) {
+      const onViewportChange = () => {
+        if (mobileThemePref === "auto") {
+          applyMobileTheme("auto", false);
+        }
+      };
+      if (typeof mobileMediaQuery.addEventListener === "function") {
+        mobileMediaQuery.addEventListener("change", onViewportChange);
+      } else if (typeof mobileMediaQuery.addListener === "function") {
+        mobileMediaQuery.addListener(onViewportChange);
+      }
+    }
+
+    if (mnavDownloadsBtn) {
+      mnavDownloadsBtn.addEventListener("click", () => {
+        setActiveMnav("mnav-downloads");
+        closeMobileSheet();
+        const permEl = document.querySelector(".hero-permanent-tools");
+        if (permEl && !permEl.hidden) {
+          permEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      });
+    }
+
+    if (mnavSearchBtn) {
+      mnavSearchBtn.addEventListener("click", () => {
+        setActiveMnav("mnav-search");
+        closeMobileSheet();
+        if (!isAuthenticated) {
+          openAuthModal();
+          return;
+        }
+        if (searchInputEl) {
+          searchInputEl.scrollIntoView({ behavior: "smooth", block: "center" });
+          setTimeout(() => searchInputEl.focus(), 160);
+        }
+      });
+    }
+
+    if (mnavCatalogBtn) {
+      mnavCatalogBtn.addEventListener("click", () => {
+        setActiveMnav("mnav-catalog");
+        closeMobileSheet();
+        if (!isAuthenticated) {
+          openAuthModal();
+          return;
+        }
+        const targetEl = document.querySelector(".controls-bar") || directoryContentEl;
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    }
+
+    if (mnavControlBtn) {
+      mnavControlBtn.addEventListener("click", () => {
+        setActiveMnav("mnav-control");
+        closeMobileSheet();
+        if (controlPanelBtn) {
+          controlPanelBtn.click();
+        }
+      });
+    }
+
+    if (mnavMenuBtn) {
+      mnavMenuBtn.addEventListener("click", () => {
+        if (mobileSheetBackdrop && !mobileSheetBackdrop.hidden) {
+          closeMobileSheet();
+        } else {
+          openMobileSheet();
+        }
+      });
+    }
+
+    if (mobileSheetCloseBtn) {
+      mobileSheetCloseBtn.addEventListener("click", closeMobileSheet);
+    }
+
+    if (mobileSheetBackdrop) {
+      mobileSheetBackdrop.addEventListener("click", (e) => {
+        if (e.target === mobileSheetBackdrop) {
+          closeMobileSheet();
+        }
+      });
+      mobileSheetBackdrop.querySelectorAll("a.mobile-sheet-item").forEach((linkEl) => {
+        linkEl.addEventListener("click", closeMobileSheet);
+      });
+    }
+
+    if (msheetCpBtn) {
+      msheetCpBtn.addEventListener("click", () => {
+        closeMobileSheet();
+        if (controlPanelBtn) controlPanelBtn.click();
+      });
+    }
+
+    if (msheetLangBtn) {
+      msheetLangBtn.addEventListener("click", () => {
+        applyLanguage(currentLang === "ar" ? "en" : "ar");
+      });
+    }
+
+    if (msheetThemeBtn) {
+      msheetThemeBtn.addEventListener("click", () => {
+        applyTheme(currentTheme === "dark" ? "light" : "dark");
+      });
+    }
+
+    if (msheetDesktopBtn) {
+      msheetDesktopBtn.addEventListener("click", () => {
+        applyMobileTheme("desktop", true);
+      });
+    }
+
+    if (msheetAuthBtn) {
+      msheetAuthBtn.addEventListener("click", () => {
+        closeMobileSheet();
+        if (authToggleBtn) authToggleBtn.click();
       });
     }
 
