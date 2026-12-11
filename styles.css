@@ -4215,3 +4215,445 @@ html[data-skin="emerald"] .skin-active-dot {
 html[data-skin="emerald"] .perm-tool-card {
   background: var(--bg-subtle);
 }
+
+/* ============================================================================
+   TECHNICIAN USABILITY: QUICK-LAUNCH BAR, QUICK FILTERS & TEAM PINNING
+   ============================================================================ */
+
+body.unauthenticated .quick-access-panel,
+body.unauthenticated .quick-filter-bar {
+  display: none !important;
+}
+
+/* Collapsible Pinned & Recent Quick-Launch Panel */
+.quick-access-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  padding: 0.72rem 0.95rem;
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.15s ease;
+}
+
+.qa-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.qa-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.qa-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  height: 32px;
+  padding: 0 0.72rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: all 0.14s ease;
+}
+
+.qa-tab-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-default);
+}
+
+.qa-tab-btn.active {
+  background: var(--accent-bg);
+  color: var(--accent-text);
+  border-color: var(--accent-bg);
+}
+
+#qa-tab-pinned svg {
+  color: #f59e0b;
+}
+
+#qa-tab-pinned.active svg {
+  color: #fde68a;
+}
+
+.qa-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: rgba(15, 23, 42, 0.08);
+  color: inherit;
+}
+
+.qa-tab-btn.active .qa-count {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.qa-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.qa-clear-btn {
+  height: 28px;
+  padding: 0 0.62rem;
+  border-radius: 7px;
+  border: 1px solid rgba(225, 29, 72, 0.26);
+  background: rgba(225, 29, 72, 0.08);
+  color: #e11d48;
+  font-size: 0.72rem;
+  font-weight: 600;
+  transition: all 0.14s ease;
+}
+
+.qa-clear-btn:hover {
+  background: #e11d48;
+  border-color: #e11d48;
+  color: #ffffff;
+}
+
+.qa-clear-btn[hidden] {
+  display: none !important;
+}
+
+.qa-collapse-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.qa-collapse-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-hover);
+}
+
+.qa-collapse-btn svg {
+  transition: transform 0.18s ease;
+}
+
+.quick-access-panel.is-collapsed .qa-collapse-btn svg {
+  transform: rotate(-90deg);
+}
+
+[dir="rtl"] .quick-access-panel.is-collapsed .qa-collapse-btn svg {
+  transform: rotate(90deg);
+}
+
+.qa-body {
+  margin-top: 0.68rem;
+  padding-top: 0.68rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.quick-access-panel.is-collapsed .qa-body {
+  display: none;
+}
+
+.qa-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.45rem;
+}
+
+.qa-item {
+  display: flex;
+  align-items: center;
+  gap: 0.52rem;
+  min-height: 44px;
+  padding: 0.42rem 0.62rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: all 0.14s ease;
+}
+
+.qa-item:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.16);
+}
+
+.qa-item-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  border: 1px solid var(--badge-border);
+}
+
+.qa-item-icon.is-pinned {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.36);
+  color: #d97706;
+}
+
+[data-theme="dark"] .qa-item-icon.is-pinned {
+  color: #fbbf24;
+}
+
+.qa-item-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.qa-item-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qa-item-meta {
+  font-size: 0.67rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qa-item-dl {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.qa-item:hover .qa-item-dl {
+  color: var(--accent-bg);
+}
+
+.qa-empty {
+  grid-column: 1 / -1;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  padding: 0.45rem 0.2rem;
+}
+
+/* One-Tap Quick Filter Chips */
+.quick-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.qf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  height: 30px;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.qf-chip svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.qf-chip:hover {
+  color: var(--text-primary);
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.qf-chip.active {
+  background: var(--accent-bg);
+  border-color: var(--accent-bg);
+  color: var(--accent-text);
+  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.22);
+}
+
+.qf-clear-btn {
+  height: 28px;
+  padding: 0 0.62rem;
+  border-radius: 999px;
+  border: 1px dashed rgba(225, 29, 72, 0.35);
+  background: rgba(225, 29, 72, 0.06);
+  color: #e11d48;
+  font-size: 0.72rem;
+  font-weight: 600;
+  transition: all 0.14s ease;
+}
+
+.qf-clear-btn:hover {
+  background: #e11d48;
+  border-color: #e11d48;
+  color: #ffffff;
+}
+
+.qf-clear-btn[hidden] {
+  display: none !important;
+}
+
+/* Read-Only Pinned Badges on Cards & Control Panel Pin Controls */
+.pinned-star-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.38);
+  color: #b45309;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .pinned-star-badge {
+  color: #fcd34d;
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.4);
+}
+
+.perm-pinned-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #d97706;
+  font-size: 0.68rem;
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .perm-pinned-star {
+  color: #fbbf24;
+}
+
+.tab-btn-special {
+  border-color: var(--border-default);
+}
+
+.tab-btn-special svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.cp-stat-pinned {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #b45309;
+}
+
+[data-theme="dark"] .cp-stat-pinned {
+  color: #fbbf24;
+}
+
+.cp-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cp-pin-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.cp-pin-btn:hover {
+  border-color: #f59e0b;
+  color: #d97706;
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.cp-pin-btn.is-pinned {
+  color: #f59e0b;
+  border-color: rgba(245, 158, 11, 0.48);
+  background: rgba(245, 158, 11, 0.14);
+}
+
+[data-theme="dark"] .cp-pin-btn.is-pinned {
+  color: #fbbf24;
+}
+
+/* Mobile Compact Theme Adjustments for Quick-Launch & Filter Chips */
+html[data-mobile-theme="on"] .quick-access-panel {
+  padding: 0.55rem 0.68rem;
+  border-radius: 10px;
+}
+
+html[data-mobile-theme="on"] .qa-tab-btn {
+  height: 28px;
+  padding: 0 0.55rem;
+  font-size: 0.72rem;
+}
+
+html[data-mobile-theme="on"] .qa-grid {
+  grid-template-columns: 1fr;
+  gap: 0.35rem;
+}
+
+html[data-mobile-theme="on"] .qa-item {
+  min-height: 40px;
+  padding: 0.35rem 0.5rem;
+}
+
+html[data-mobile-theme="on"] .qf-chip {
+  height: 26px;
+  padding: 0 0.55rem;
+  font-size: 0.69rem;
+}
+
+html[data-mobile-theme="on"] .qf-chip svg {
+  width: 11px;
+  height: 11px;
+}

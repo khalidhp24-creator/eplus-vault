@@ -574,6 +574,46 @@
         </div>
       </div>
 
+      <!-- Collapsible Quick-Launch Panel (Team Pinned & Recent Downloads — Visible when logged in) -->
+      <div class="quick-access-panel" id="quick-access-panel" aria-label="Pinned and Recent Downloads">
+        <div class="qa-header">
+          <div class="qa-tabs" role="tablist" aria-label="Quick access views">
+            <button type="button" class="qa-tab-btn active" id="qa-tab-pinned" role="tab" aria-selected="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+              <span data-i18n="qaTabPinned">المثبّتة للفريق</span>
+              <span class="qa-count mono" id="qa-pinned-count">0</span>
+            </button>
+
+            <button type="button" class="qa-tab-btn" id="qa-tab-recent" role="tab" aria-selected="false">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              <span data-i18n="qaTabRecent">التحميلات الأخيرة</span>
+              <span class="qa-count mono" id="qa-recent-count">0</span>
+            </button>
+          </div>
+
+          <div class="qa-header-actions">
+            <button type="button" class="qa-clear-btn" id="qa-clear-recent-btn" data-i18n="qaClearRecent" hidden>مسح السجل</button>
+            <button type="button" class="qa-collapse-btn" id="qa-collapse-btn" aria-expanded="true" aria-controls="qa-panel-body"
+              aria-label="طي أو توسيع شريط الوصول السريع" title="طي أو توسيع شريط الوصول السريع">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="qa-body" id="qa-panel-body">
+          <div class="qa-grid" id="qa-items-grid"></div>
+        </div>
+      </div>
             <div class="search-bar-row">
 <div class="search-wrapper">
         <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -618,6 +658,54 @@
           </select>
           <button type="button" id="size-clear-btn" class="size-clear-btn" aria-label="Clear size filter" title="Clear size filter" hidden>&times;</button>
         </div>
+      </div>
+
+      <!-- One-Tap Quick Filter Chips (Visible when logged in) -->
+      <div class="quick-filter-bar" id="quick-filter-bar" role="group" aria-label="Quick file type filters">
+        <button type="button" class="qf-chip" data-qf="archives" aria-pressed="false">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="20" height="5" x="2" y="3" rx="1" />
+            <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+            <path d="M10 12h4" />
+          </svg>
+          <span data-i18n="qfArchives">الأرشيفات (RAR/ZIP)</span>
+        </button>
+
+        <button type="button" class="qf-chip" data-qf="installers" aria-pressed="false">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 17 10 11 4 5" />
+            <line x1="12" x2="20" y1="19" y2="19" />
+          </svg>
+          <span data-i18n="qfInstallers">أدوات التثبيت (EXE/BAT)</span>
+        </button>
+
+        <button type="button" class="qf-chip" data-qf="docs" aria-pressed="false">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="16" x2="8" y1="13" y2="13" />
+            <line x1="16" x2="8" y1="17" y2="17" />
+          </svg>
+          <span data-i18n="qfDocs">المستندات (PDF/DOC)</span>
+        </button>
+
+        <button type="button" class="qf-chip" data-qf="videos" aria-pressed="false">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 3 19 12 5 21 5 3" />
+          </svg>
+          <span data-i18n="qfVideos">الفيديوهات (MP4/WMV)</span>
+        </button>
+
+        <button type="button" class="qf-chip" data-qf="password" aria-pressed="false">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4" />
+            <path d="m21 2-9.6 9.6" />
+            <circle cx="7.5" cy="15.5" r="5.5" />
+          </svg>
+          <span data-i18n="qfPassword">محمي بكلمة مرور</span>
+        </button>
+
+        <button type="button" class="qf-clear-btn" id="qf-clear-btn" data-i18n="qfClear" hidden>مسح الفلاتر</button>
       </div>
     </div>
   </section>
@@ -770,6 +858,7 @@
             <span class="cp-stat-pill mono" id="cp-stat-total">0 Total</span>
             <span class="cp-stat-pill cp-stat-active mono" id="cp-stat-active">0 Active</span>
             <span class="cp-stat-pill cp-stat-disabled mono" id="cp-stat-disabled">0 Disabled</span>
+            <span class="cp-stat-pill cp-stat-pinned mono" id="cp-stat-pinned">0 Pinned</span>
           </div>
           <span class="cp-sync-pill mono" id="cp-sync-status" data-state="synced">Cloud Synced</span>
           <button type="button" class="cp-close-btn" id="cp-modal-close-btn" aria-label="Close Control Panel">&times;</button>
@@ -833,6 +922,7 @@
             <button type="button" class="cp-pill-btn" data-cp-filter="catalog" data-i18n="cpFilterCatalog">Catalog</button>
             <button type="button" class="cp-pill-btn" data-cp-filter="active" data-i18n="cpFilterActive">Active</button>
             <button type="button" class="cp-pill-btn" data-cp-filter="disabled" data-i18n="cpFilterDisabled">Disabled</button>
+            <button type="button" class="cp-pill-btn" data-cp-filter="pinned" data-i18n="cpFilterPinned">Pinned</button>
           </div>
 
           <div class="cp-bulk-actions">

@@ -20,9 +20,17 @@
     "https://urdyjiatqzdvkjwiruop.supabase.co/rest/v1/eplus_vault_config?id=eq.disabled_links&select=payload";
   const SUPABASE_SAVE_DISABLED_RPC =
     "https://urdyjiatqzdvkjwiruop.supabase.co/rest/v1/rpc/save_eplus_disabled_links";
+  const SUPABASE_PINNED_URL =
+    "https://urdyjiatqzdvkjwiruop.supabase.co/rest/v1/eplus_vault_config?id=eq.pinned_links&select=payload";
+  const SUPABASE_SAVE_PINNED_RPC =
+    "https://urdyjiatqzdvkjwiruop.supabase.co/rest/v1/rpc/save_eplus_pinned_links";
   const SUPABASE_ANON_KEY =
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyZHlqaWF0cXpkdmtqd2lydW9wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg1ODM1OTAsImV4cCI6MjEwNDE1OTU5MH0.Agbn6e-iyygekRCHhqDklHnt_svgePv5pnAwQEOb0dA";
   const DISABLED_STORAGE_KEY = "eplus_disabled_links_v1";
+  const PINNED_STORAGE_KEY = "eplus_pinned_links_v1";
+  const RECENT_STORAGE_KEY = "eplus_recent_downloads_v1";
+  const QA_COLLAPSED_KEY = "eplus_qa_collapsed_v1";
+  const MAX_RECENT_DOWNLOADS = 12;
   const ADMIN_PASS_SESSION_KEY = "eplus_admin_pass_session";
   const MOBILE_THEME_STORAGE_KEY = "eplus_mobile_theme_v1";
   const SKIN_STORAGE_KEY = "eplus_skin_v1";
@@ -42,11 +50,18 @@
   let toastTimeout = null;
   let disabledFiles = new Set();
   let disabledPermanent = new Set();
+  let pinnedFiles = new Set();
+  let pinnedPermanent = new Set();
+  let recentDownloads = [];
+  let activeQuickFilters = new Set();
+  let qaActiveTab = "pinned";
+  let qaCollapsed = localStorage.getItem(QA_COLLAPSED_KEY) === "true";
   let pendingOpenControlPanel = false;
   let cpSearchQuery = "";
   let cpFilter = "all";
   let cpCategory = "all";
   let cpSaveTimer = null;
+  let cpPinSaveTimer = null;
   let cpSyncState = "synced";
   let sizeFilterOp = ">";
   let sizeFilterValue = "";
@@ -197,6 +212,31 @@
       skinEmeraldName: "Emerald Vault",
       skinEmeraldSub: "Original Emerald Look",
       skinChangedToast: (name) => `Style switched to ${name}`,
+      qaTabPinned: "Team Pinned",
+      qaTabRecent: "Recent Downloads",
+      qaClearRecent: "Clear History",
+      qaCollapseTitle: "Collapse or expand Quick-Launch bar",
+      qaEmptyPinned: "No team-pinned links yet. Pin frequent tools from the Control Panel.",
+      qaEmptyRecent: "No downloads recorded yet. Downloaded files will appear here automatically.",
+      qaRecentClearedToast: "Recent download history cleared",
+      tabPinned: "Pinned",
+      tabRecent: "Recent",
+      pinnedBadgeTitle: "Team Pinned Favorite",
+      qfArchives: "Archives (RAR/ZIP)",
+      qfInstallers: "Installers (EXE/BAT)",
+      qfDocs: "Docs (PDF/DOC)",
+      qfVideos: "Videos (MP4/WMV)",
+      qfPassword: "Has Password",
+      qfClear: "Clear Filters",
+      cpStatPinned: (n) => `${n} Pinned`,
+      cpFilterPinned: "Pinned",
+      cpPinTitle: (pinned) => (pinned ? "Unpin from Team Favorites" : "Pin to Team Favorites"),
+      cpPinnedToast: (name) => `Pinned "${name}" for the team`,
+      cpUnpinnedToast: (name) => `Unpinned "${name}"`,
+      sectionPinnedTitle: "Team Pinned Favorites",
+      sectionPinnedDesc: "Tools and packages pinned by the team inside the Control Panel.",
+      sectionRecentTitle: "Recent Downloads",
+      sectionRecentDesc: "Your last 12 downloaded tools and archives in this browser.",
       categories: {}
     },
     ar: {
@@ -339,6 +379,31 @@
       skinEmeraldName: "الزمردي الأصلي",
       skinEmeraldSub: "إطلالة Emerald Vault",
       skinChangedToast: (name) => `تم تغيير الإطلالة إلى: ${name}`,
+      qaTabPinned: "المثبّتة للفريق",
+      qaTabRecent: "التحميلات الأخيرة",
+      qaClearRecent: "مسح السجل",
+      qaCollapseTitle: "طي أو توسيع شريط الوصول السريع",
+      qaEmptyPinned: "لا توجد روابط مثبّتة حالياً. يمكنك تثبيت الأدوات المتكررة من لوحة التحكم.",
+      qaEmptyRecent: "لم يتم تسجيل تحميلات بعد. ستظهر أحدث ملفاتك المحمّلة هنا تلقائياً.",
+      qaRecentClearedToast: "تم مسح سجل التحميلات الأخيرة",
+      tabPinned: "المثبّتة",
+      tabRecent: "الأخيرة",
+      pinnedBadgeTitle: "أداة مثبّتة للفريق",
+      qfArchives: "الأرشيفات (RAR/ZIP)",
+      qfInstallers: "أدوات التثبيت (EXE/BAT)",
+      qfDocs: "المستندات (PDF/DOC)",
+      qfVideos: "الفيديوهات (MP4/WMV)",
+      qfPassword: "محمي بكلمة مرور",
+      qfClear: "مسح الفلاتر",
+      cpStatPinned: (n) => `${n} مثبّت`,
+      cpFilterPinned: "المثبّتة",
+      cpPinTitle: (pinned) => (pinned ? "إلغاء تثبيت الرابط للفريق" : "تثبيت الرابط للفريق"),
+      cpPinnedToast: (name) => `تم تثبيت "${name}" للفريق`,
+      cpUnpinnedToast: (name) => `تم إلغاء تثبيت "${name}"`,
+      sectionPinnedTitle: "المثبّتة للفريق",
+      sectionPinnedDesc: "الأدوات والملفات المثبّتة عبر لوحة التحكم لتكون في متناول الفريق فوراً.",
+      sectionRecentTitle: "التحميلات الأخيرة",
+      sectionRecentDesc: "آخر 12 ملفاً قمت بتحميلها من هذا المتصفح.",
       categories: {
         "whats-new": {
           name: "ما الجديد (سجل التحديثات والإصدارات)",
@@ -496,6 +561,20 @@
   const cpSizeValueInput = document.getElementById("cp-size-value-input");
   const cpSizeUnitSelect = document.getElementById("cp-size-unit-select");
   const cpSizeClearBtn = document.getElementById("cp-size-clear-btn");
+  const cpStatPinned = document.getElementById("cp-stat-pinned");
+
+  // Quick-Launch Panel & Quick Filter Chips DOM Elements
+  const quickAccessPanelEl = document.getElementById("quick-access-panel");
+  const qaTabPinnedBtn = document.getElementById("qa-tab-pinned");
+  const qaTabRecentBtn = document.getElementById("qa-tab-recent");
+  const qaPinnedCountEl = document.getElementById("qa-pinned-count");
+  const qaRecentCountEl = document.getElementById("qa-recent-count");
+  const qaClearRecentBtn = document.getElementById("qa-clear-recent-btn");
+  const qaCollapseBtn = document.getElementById("qa-collapse-btn");
+  const qaPanelBodyEl = document.getElementById("qa-panel-body");
+  const qaItemsGridEl = document.getElementById("qa-items-grid");
+  const quickFilterBarEl = document.getElementById("quick-filter-bar");
+  const qfClearBtn = document.getElementById("qf-clear-btn");
 
   // Skin Switcher DOM Elements
   const skinSwitcherEl = document.getElementById("skin-switcher");
@@ -656,8 +735,39 @@
     return { textTerms, sizeChecks };
   }
 
+  function getFileExtension(item) {
+    const raw = String(item.filename || item.url || "")
+      .split("?")[0]
+      .split("#")[0]
+      .replace(/\/file$/i, "");
+    const match = raw.match(/\.([a-zA-Z0-9]+)$/);
+    return match ? match[1].toLowerCase() : "";
+  }
+
+  function matchesQuickFilters(item) {
+    if (activeQuickFilters.size === 0) return true;
+    if (activeQuickFilters.has("password")) {
+      if (!item.password || !String(item.password).trim()) return false;
+    }
+
+    const typeChips = ["archives", "installers", "docs", "videos"].filter((k) =>
+      activeQuickFilters.has(k)
+    );
+    if (typeChips.length === 0) return true;
+
+    const ext = getFileExtension(item);
+    const extGroups = {
+      archives: ["rar", "zip", "7z", "tar", "gz"],
+      installers: ["exe", "bat", "msi", "cmd", "ps1"],
+      docs: ["pdf", "doc", "docx", "txt", "html", "htm"],
+      videos: ["mp4", "wmv", "mkv", "avi", "mov"]
+    };
+    return typeChips.some((chip) => (extGroups[chip] || []).includes(ext));
+  }
+
   function matchesSearch(item, q) {
     if (isSkippedFile(item) || isFileDisabled(item)) return false;
+    if (!matchesQuickFilters(item)) return false;
     if (!matchesSizeControl(item.size, sizeFilterOp, sizeFilterValue, sizeFilterUnit)) return false;
 
     const { textTerms, sizeChecks } = extractInlineSizeFilters(q);
@@ -783,6 +893,11 @@
     if (sizeClearBtn) sizeClearBtn.title = t("sizeClearTitle");
     if (cpSizeClearBtn) cpSizeClearBtn.title = t("sizeClearTitle");
 
+    if (qaCollapseBtn) {
+      const cTitle = t("qaCollapseTitle");
+      qaCollapseBtn.title = cTitle;
+      qaCollapseBtn.setAttribute("aria-label", cTitle);
+    }
     applyTheme(currentTheme);
     applySkin(currentSkin, { autoColorMode: false, showFeedback: false });
     applyMobileTheme(mobileThemePref, false);
@@ -793,6 +908,8 @@
     }
     updateAuthUI();
     applyDisabledPermanentLinks();
+    applyPinnedPermanentIndicators();
+    renderQuickAccessPanel();
     updateCpSyncBadge();
 
     if (cpModalBackdrop && !cpModalBackdrop.hidden) {
@@ -841,15 +958,29 @@
     const prevScrollLeft = categoryTabsEl ? categoryTabsEl.scrollLeft : 0;
     const matchingFiles = config.files.filter((f) => matchesSearch(f, searchQuery));
     const totalCount = matchingFiles.length;
+    const pinnedEntries = getPinnedCatalogEntries().filter((item) => matchesSearch(item, searchQuery));
+    const recentEntries = getRecentCatalogEntries().filter((item) => matchesSearch(item, searchQuery));
 
     let html = `
       <button type="button" class="tab-btn ${activeCategory === "all" ? "active" : ""}" data-cat="all">
         <span>${escapeHtml(t("tabAll"))}</span>
         <span class="tab-count mono">${totalCount}</span>
       </button>
+      <button type="button" class="tab-btn tab-btn-special ${activeCategory === "__pinned__" ? "active" : ""}" data-cat="__pinned__">
+        <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span>${escapeHtml(t("tabPinned"))}</span>
+        <span class="tab-count mono">${pinnedEntries.length}</span>
+      </button>
+      <button type="button" class="tab-btn tab-btn-special ${activeCategory === "__recent__" ? "active" : ""}" data-cat="__recent__">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>${escapeHtml(t("tabRecent"))}</span>
+        <span class="tab-count mono">${recentEntries.length}</span>
+      </button>
     `;
 
-    const hasActiveFilter = Boolean(searchQuery.trim() || String(sizeFilterValue || "").trim());
+    const hasActiveFilter = Boolean(
+      searchQuery.trim() || String(sizeFilterValue || "").trim() || activeQuickFilters.size > 0
+    );
     config.categories.forEach((cat) => {
       const count = matchingFiles.filter((f) => f.category === cat.id).length;
       if (count === 0 && !hasActiveFilter) return;
@@ -883,9 +1014,11 @@
 
   // Render Single File Card / Row
   function renderFileItem(item) {
-    const isFolder = item.category === "folders" || item.size === "Subfolder";
+    const isPermanent = Boolean(item.isPermanent);
+    const isFolder = !isPermanent && (item.category === "folders" || item.size === "Subfolder");
     const actionIcon = isFolder ? ICONS.external : ICONS.download;
     const actionLabel = translateActionLabel(item.urlLabel, isFolder);
+    const isPinned = isPermanent ? pinnedPermanent.has(item.id) : pinnedFiles.has(item.id);
 
     // Metadata Pills (Size, Password, Checksum)
     let metaPillsHtml = "";
@@ -948,8 +1081,12 @@
       `
       : "";
 
+    const pinnedBadgeHtml = isPinned
+      ? `<span class="pinned-star-badge" title="${escapeHtml(t("pinnedBadgeTitle"))}" aria-label="${escapeHtml(t("pinnedBadgeTitle"))}">★</span>`
+      : "";
+
     return `
-      <article class="file-item" data-category="${escapeHtml(isFolder ? "folders" : item.category)}">
+      <article class="file-item" data-file-id="${escapeHtml(item.id)}" data-item-kind="${isPermanent ? "permanent" : "file"}" data-category="${escapeHtml(isFolder ? "folders" : item.category)}">
         ${floatingNoteHtml}
         <div class="item-top">
           <div class="item-header-row">
@@ -961,6 +1098,7 @@
               </div>
             </div>
             <div class="item-badges-right">
+              ${pinnedBadgeHtml}
               ${noteBadgeHtml}
               ${item.tag ? `<span class="item-tag mono">${escapeHtml(item.tag)}</span>` : ""}
             </div>
@@ -987,51 +1125,86 @@
   // Render Grouped Directory Sections
   function renderDirectory() {
     const viewClass = currentView === "list" ? "list-view" : "grid-view";
-    const categoriesToShow =
-      activeCategory === "all"
-        ? config.categories
-        : config.categories.filter((c) => c.id === activeCategory);
-
     let sectionsHtml = "";
 
-    categoriesToShow.forEach((cat) => {
-      const items = config.files.filter(
-        (f) => f.category === cat.id && matchesSearch(f, searchQuery)
-      );
-      if (items.length === 0) return;
-
-      const catText = getCategoryText(cat);
-      const itemsHtml = items.map(renderFileItem).join("");
-      const folderLinkHtml = cat.folderUrl
-        ? `<a href="${escapeHtml(cat.folderUrl)}" target="_blank" rel="noopener noreferrer" class="section-folder-link mono" title="${escapeHtml(t("openFolderTooltip")(catText.name))}">${ICONS.external} <span>${escapeHtml(t("mediafireFolder"))}</span></a>`
-        : "";
-
-      const countWord = items.length === 1 ? t("itemSingular") : t("itemPlural");
-
-      sectionsHtml += `
-        <section class="category-section" id="section-${escapeHtml(cat.id)}">
-          <div class="section-header">
-            <div class="section-title-wrap">
-              <h2 class="section-title">${escapeHtml(catText.name)}</h2>
-              ${catText.description ? `<span class="section-desc">${escapeHtml(catText.description)}</span>` : ""}
+    if (activeCategory === "__pinned__" || activeCategory === "__recent__") {
+      const isPinnedView = activeCategory === "__pinned__";
+      const sourceItems = isPinnedView ? getPinnedCatalogEntries() : getRecentCatalogEntries();
+      const items = sourceItems.filter((item) => matchesSearch(item, searchQuery));
+      if (items.length > 0) {
+        const title = isPinnedView ? t("sectionPinnedTitle") : t("sectionRecentTitle");
+        const desc = isPinnedView ? t("sectionPinnedDesc") : t("sectionRecentDesc");
+        const countWord = items.length === 1 ? t("itemSingular") : t("itemPlural");
+        sectionsHtml = `
+          <section class="category-section" id="section-${isPinnedView ? "pinned" : "recent"}">
+            <div class="section-header">
+              <div class="section-title-wrap">
+                <h2 class="section-title">${escapeHtml(title)}</h2>
+                <span class="section-desc">${escapeHtml(desc)}</span>
+              </div>
+              <div class="section-meta-right">
+                <span class="section-count mono">${items.length} ${escapeHtml(countWord)}</span>
+              </div>
             </div>
-            <div class="section-meta-right">
-              ${folderLinkHtml}
-              <span class="section-count mono">${items.length} ${escapeHtml(countWord)}</span>
+            <div class="items-container ${viewClass}">
+              ${items.map(renderFileItem).join("")}
             </div>
+          </section>
+        `;
+      } else if (!searchQuery.trim() && !String(sizeFilterValue || "").trim() && activeQuickFilters.size === 0) {
+        sectionsHtml = `
+          <div class="empty-search-state">
+            <div class="empty-search-title">${escapeHtml(isPinnedView ? t("sectionPinnedTitle") : t("sectionRecentTitle"))}</div>
+            <div class="empty-search-sub">${escapeHtml(isPinnedView ? t("qaEmptyPinned") : t("qaEmptyRecent"))}</div>
           </div>
-          <div class="items-container ${viewClass}">
-            ${itemsHtml}
-          </div>
-        </section>
-      `;
-    });
+        `;
+      }
+    } else {
+      const categoriesToShow =
+        activeCategory === "all"
+          ? config.categories
+          : config.categories.filter((c) => c.id === activeCategory);
+
+      categoriesToShow.forEach((cat) => {
+        const items = config.files.filter(
+          (f) => f.category === cat.id && matchesSearch(f, searchQuery)
+        );
+        if (items.length === 0) return;
+
+        const catText = getCategoryText(cat);
+        const itemsHtml = items.map(renderFileItem).join("");
+        const folderLinkHtml = cat.folderUrl
+          ? `<a href="${escapeHtml(cat.folderUrl)}" target="_blank" rel="noopener noreferrer" class="section-folder-link mono" title="${escapeHtml(t("openFolderTooltip")(catText.name))}">${ICONS.external} <span>${escapeHtml(t("mediafireFolder"))}</span></a>`
+          : "";
+
+        const countWord = items.length === 1 ? t("itemSingular") : t("itemPlural");
+
+        sectionsHtml += `
+          <section class="category-section" id="section-${escapeHtml(cat.id)}">
+            <div class="section-header">
+              <div class="section-title-wrap">
+                <h2 class="section-title">${escapeHtml(catText.name)}</h2>
+                ${catText.description ? `<span class="section-desc">${escapeHtml(catText.description)}</span>` : ""}
+              </div>
+              <div class="section-meta-right">
+                ${folderLinkHtml}
+                <span class="section-count mono">${items.length} ${escapeHtml(countWord)}</span>
+              </div>
+            </div>
+            <div class="items-container ${viewClass}">
+              ${itemsHtml}
+            </div>
+          </section>
+        `;
+      });
+    }
 
     if (!sectionsHtml) {
       const sizeLabel = String(sizeFilterValue || "").trim()
         ? `${sizeFilterOp} ${String(sizeFilterValue).trim()} ${sizeFilterUnit}`
         : "";
-      const activeLabel = [searchQuery.trim(), sizeLabel].filter(Boolean).join(" · ");
+      const qfLabels = Array.from(activeQuickFilters);
+      const activeLabel = [searchQuery.trim(), sizeLabel, ...qfLabels].filter(Boolean).join(" · ");
       sectionsHtml = `
         <div class="empty-search-state">
           <div class="empty-search-title">${escapeHtml(t("emptyTitle")(escapeHtml(activeLabel)))}</div>
@@ -1111,6 +1284,7 @@
       }
       if (sizeValueInput) sizeValueInput.readOnly = true;
     }
+    renderQuickAccessPanel();
   }
 
   function openAuthModal() {
@@ -1265,6 +1439,7 @@
 
   function refreshSiteAfterDisableChange() {
     applyDisabledPermanentLinks();
+    applyPinnedPermanentIndicators();
     updateAuthUI();
     if (isAuthenticated) {
       renderTabs();
@@ -1382,6 +1557,324 @@
       });
   }
 
+  function loadPinnedFromLocal() {
+    try {
+      const raw = localStorage.getItem(PINNED_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.files)) {
+        pinnedFiles = new Set(parsed.files.map(String));
+      }
+      if (parsed && Array.isArray(parsed.permanent)) {
+        pinnedPermanent = new Set(parsed.permanent.map(String));
+      }
+    } catch (err) {
+      console.warn("Could not parse local pinned links:", err);
+    }
+  }
+
+  function savePinnedToLocal() {
+    try {
+      localStorage.setItem(
+        PINNED_STORAGE_KEY,
+        JSON.stringify({
+          files: Array.from(pinnedFiles),
+          permanent: Array.from(pinnedPermanent)
+        })
+      );
+    } catch (err) {
+      console.warn("Could not store local pinned links:", err);
+    }
+  }
+
+  function applyPinnedPayload(payload) {
+    if (!payload || typeof payload !== "object") return;
+    pinnedFiles = new Set(Array.isArray(payload.files) ? payload.files.map(String) : []);
+    pinnedPermanent = new Set(Array.isArray(payload.permanent) ? payload.permanent.map(String) : []);
+    savePinnedToLocal();
+  }
+
+  function applyPinnedPermanentIndicators() {
+    document.querySelectorAll(".perm-tool-card[data-perm-id]").forEach((card) => {
+      const id = card.getAttribute("data-perm-id");
+      const isPinned = Boolean(id && pinnedPermanent.has(id));
+      let star = card.querySelector(".perm-pinned-star");
+      if (isPinned) {
+        if (!star) {
+          star = document.createElement("span");
+          star.className = "perm-pinned-star";
+          star.textContent = "★";
+          const dlNode = card.querySelector(".perm-card-dl");
+          if (dlNode) card.insertBefore(star, dlNode);
+          else card.appendChild(star);
+        }
+        star.title = t("pinnedBadgeTitle");
+        star.setAttribute("aria-label", t("pinnedBadgeTitle"));
+      } else if (star) {
+        star.remove();
+      }
+    });
+  }
+
+  async function savePinnedLinksToSupabase(showFeedback) {
+    const passcode = sessionStorage.getItem(ADMIN_PASS_SESSION_KEY);
+    if (!passcode) {
+      updateCpSyncBadge("local");
+      if (showFeedback) {
+        updateCpUnlockBanner();
+        showToast(t("cpCloudSyncErrToast"));
+      }
+      return false;
+    }
+
+    updateCpSyncBadge("saving");
+    const payload = {
+      files: Array.from(pinnedFiles),
+      permanent: Array.from(pinnedPermanent)
+    };
+
+    try {
+      const res = await fetch(SUPABASE_SAVE_PINNED_RPC, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+        },
+        body: JSON.stringify({
+          p_passcode: passcode,
+          p_payload: payload
+        })
+      });
+
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const saved = await res.json();
+      if (saved && typeof saved === "object") {
+        applyPinnedPayload(saved);
+        refreshSiteAfterDisableChange();
+      }
+      updateCpSyncBadge("synced");
+      if (showFeedback) showToast(t("cpCloudSyncedToast"));
+      return true;
+    } catch (err) {
+      console.error("Failed to save pinned links to Supabase:", err);
+      updateCpSyncBadge("error");
+      if (showFeedback) showToast(t("cpCloudSyncErrToast"));
+      return false;
+    }
+  }
+
+  function scheduleSavePinnedLinks() {
+    savePinnedToLocal();
+    if (cpPinSaveTimer) clearTimeout(cpPinSaveTimer);
+    if (!sessionStorage.getItem(ADMIN_PASS_SESSION_KEY)) {
+      updateCpSyncBadge("local");
+      return;
+    }
+    updateCpSyncBadge("saving");
+    cpPinSaveTimer = setTimeout(() => {
+      savePinnedLinksToSupabase(false);
+    }, 350);
+  }
+
+  function fetchPinnedLinksFromSupabase() {
+    return fetch(SUPABASE_PINNED_URL, {
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+      }
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((rows) => {
+        if (Array.isArray(rows) && rows[0] && rows[0].payload) {
+          applyPinnedPayload(rows[0].payload);
+          refreshSiteAfterDisableChange();
+          if (cpModalBackdrop && !cpModalBackdrop.hidden) {
+            renderControlPanel();
+          }
+        }
+      })
+      .catch(() => {
+        // Offline or local fallback already applied
+      });
+  }
+
+  function loadRecentFromLocal() {
+    try {
+      const raw = localStorage.getItem(RECENT_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        recentDownloads = parsed
+          .filter((r) => r && r.id && r.kind)
+          .slice(0, MAX_RECENT_DOWNLOADS);
+      }
+    } catch (err) {
+      console.warn("Could not parse recent downloads:", err);
+    }
+  }
+
+  function saveRecentToLocal() {
+    try {
+      localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(recentDownloads));
+    } catch (err) {
+      console.warn("Could not store recent downloads:", err);
+    }
+  }
+
+  function recordRecentDownload(entry) {
+    if (!entry || !entry.id || !entry.kind) return;
+    recentDownloads = recentDownloads.filter(
+      (r) => !(r.kind === entry.kind && r.id === entry.id)
+    );
+    recentDownloads.unshift({
+      kind: entry.kind,
+      id: String(entry.id),
+      name: String(entry.name || entry.id),
+      filename: String(entry.filename || ""),
+      size: String(entry.size || ""),
+      tag: String(entry.tag || ""),
+      url: String(entry.url || ""),
+      isExternal: Boolean(entry.isExternal),
+      ts: Date.now()
+    });
+    if (recentDownloads.length > MAX_RECENT_DOWNLOADS) {
+      recentDownloads = recentDownloads.slice(0, MAX_RECENT_DOWNLOADS);
+    }
+    saveRecentToLocal();
+    renderQuickAccessPanel();
+    if (isAuthenticated) {
+      renderTabs();
+      if (activeCategory === "__recent__") {
+        renderDirectory();
+      }
+    }
+  }
+
+  function clearRecentDownloads() {
+    recentDownloads = [];
+    saveRecentToLocal();
+    renderQuickAccessPanel();
+    if (isAuthenticated) {
+      renderTabs();
+      if (activeCategory === "__recent__") {
+        renderDirectory();
+      }
+    }
+    showToast(t("qaRecentClearedToast"));
+  }
+
+  function permCardToCatalogItem(entry) {
+    return {
+      id: entry.id,
+      isPermanent: true,
+      name: entry.name,
+      filename: entry.filename,
+      description: entry.tooltip || entry.name,
+      category: "permanent",
+      tag: entry.tag,
+      size: entry.size,
+      url: entry.url,
+      urlLabel: "Download",
+      mirrors: [],
+      password: "",
+      checksum: ""
+    };
+  }
+
+  function getPinnedCatalogEntries() {
+    const permList = getPermanentLinkEntries()
+      .filter((p) => !p.disabled && pinnedPermanent.has(p.id))
+      .map(permCardToCatalogItem);
+    const fileList = Array.isArray(config.files)
+      ? config.files.filter((f) => !isFileDisabled(f) && pinnedFiles.has(f.id))
+      : [];
+    return permList.concat(fileList);
+  }
+
+  function getRecentCatalogEntries() {
+    const permMap = new Map();
+    getPermanentLinkEntries().forEach((p) => {
+      if (!p.disabled) permMap.set(p.id, permCardToCatalogItem(p));
+    });
+    const fileMap = new Map();
+    if (Array.isArray(config.files)) {
+      config.files.forEach((f) => {
+        if (!isFileDisabled(f)) fileMap.set(f.id, f);
+      });
+    }
+    const resolved = [];
+    recentDownloads.forEach((r) => {
+      if (r.kind === "permanent") {
+        const item = permMap.get(r.id);
+        if (item) resolved.push(item);
+      } else {
+        const item = fileMap.get(r.id);
+        if (item) resolved.push(item);
+      }
+    });
+    return resolved;
+  }
+
+  function renderQuickAccessPanel() {
+    if (!quickAccessPanelEl || !qaItemsGridEl) return;
+    quickAccessPanelEl.classList.toggle("is-collapsed", qaCollapsed);
+    if (qaCollapseBtn) {
+      qaCollapseBtn.setAttribute("aria-expanded", qaCollapsed ? "false" : "true");
+    }
+
+    const pinnedList = getPinnedCatalogEntries();
+    const recentList = getRecentCatalogEntries();
+
+    if (qaPinnedCountEl) qaPinnedCountEl.textContent = String(pinnedList.length);
+    if (qaRecentCountEl) qaRecentCountEl.textContent = String(recentList.length);
+    if (qaTabPinnedBtn) {
+      const isPinActive = qaActiveTab === "pinned";
+      qaTabPinnedBtn.classList.toggle("active", isPinActive);
+      qaTabPinnedBtn.setAttribute("aria-selected", isPinActive ? "true" : "false");
+    }
+    if (qaTabRecentBtn) {
+      const isRecActive = qaActiveTab === "recent";
+      qaTabRecentBtn.classList.toggle("active", isRecActive);
+      qaTabRecentBtn.setAttribute("aria-selected", isRecActive ? "true" : "false");
+    }
+    if (qaClearRecentBtn) {
+      qaClearRecentBtn.hidden = !(qaActiveTab === "recent" && recentList.length > 0);
+    }
+
+    const activeList = qaActiveTab === "recent" ? recentList : pinnedList;
+    if (activeList.length === 0) {
+      const emptyMsg = qaActiveTab === "recent" ? t("qaEmptyRecent") : t("qaEmptyPinned");
+      qaItemsGridEl.innerHTML = `<div class="qa-empty">${escapeHtml(emptyMsg)}</div>`;
+      return;
+    }
+
+    const isPinTab = qaActiveTab !== "recent";
+    qaItemsGridEl.innerHTML = activeList
+      .map((item) => {
+        const kind = item.isPermanent ? "permanent" : "file";
+        const isExt = String(item.url || "").startsWith("http");
+        const meta = [item.size, item.tag].filter(Boolean).join(" · ");
+        const iconSvg = isPinTab
+          ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`
+          : `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
+        return `
+          <a href="${escapeHtml(item.url)}" ${isExt ? 'target="_blank" rel="noopener noreferrer"' : `download="${escapeHtml(item.filename || "")}"`}
+            class="qa-item" data-qa-kind="${kind}" data-qa-id="${escapeHtml(item.id)}" title="${escapeHtml(item.name)}">
+            <span class="qa-item-icon ${isPinTab ? "is-pinned" : ""}">${iconSvg}</span>
+            <span class="qa-item-content">
+              <span class="qa-item-title">${escapeHtml(item.name)}</span>
+              ${meta ? `<span class="qa-item-meta mono">${escapeHtml(meta)}</span>` : ""}
+            </span>
+            <span class="qa-item-dl">${isExt ? ICONS.external : ICONS.download}</span>
+          </a>
+        `;
+      })
+      .join("");
+  }
+
   function getPermanentLinkEntries() {
     const cards = document.querySelectorAll(".perm-tool-card[data-perm-id]");
     const list = [];
@@ -1400,12 +1893,14 @@
         kind: "permanent",
         name: title,
         filename,
+        tooltip: card.getAttribute("title") || title,
         category: "permanent",
         categoryName: t("cpKindPerm"),
         tag: pill,
         size: meta,
         url: card.getAttribute("href") || "",
-        disabled: disabledPermanent.has(id)
+        disabled: disabledPermanent.has(id),
+        pinned: pinnedPermanent.has(id)
       });
     });
     return list;
@@ -1430,7 +1925,8 @@
           tag: item.tag || "",
           size: item.size || "",
           url: item.url || "",
-          disabled: disabledFiles.has(item.id)
+          disabled: disabledFiles.has(item.id),
+          pinned: pinnedFiles.has(item.id)
         }))
       : [];
     return permItems.concat(catalogItems);
@@ -1443,6 +1939,7 @@
       if (cpFilter === "catalog" && item.kind !== "file") return false;
       if (cpFilter === "active" && item.disabled) return false;
       if (cpFilter === "disabled" && !item.disabled) return false;
+      if (cpFilter === "pinned" && !item.pinned) return false;
       if (cpCategory !== "all" && item.category !== cpCategory) return false;
       if (!matchesSizeControl(item.size, cpSizeFilterOp, cpSizeFilterValue, cpSizeFilterUnit)) {
         return false;
@@ -1500,10 +1997,12 @@
     const total = allItems.length;
     const disabledCount = allItems.filter((i) => i.disabled).length;
     const activeCount = total - disabledCount;
+    const pinnedCount = allItems.filter((i) => i.pinned).length;
 
     if (cpStatTotal) cpStatTotal.textContent = t("cpStatTotal")(total);
     if (cpStatActive) cpStatActive.textContent = t("cpStatActive")(activeCount);
     if (cpStatDisabled) cpStatDisabled.textContent = t("cpStatDisabled")(disabledCount);
+    if (cpStatPinned) cpStatPinned.textContent = t("cpStatPinned")(pinnedCount);
 
     if (cpFilterPills) {
       cpFilterPills.querySelectorAll(".cp-pill-btn").forEach((btn) => {
@@ -1522,6 +2021,9 @@
           const kindLabel = item.kind === "permanent" ? t("cpKindPerm") : t("cpKindCatalog");
           const kindClass = item.kind === "permanent" ? "kind-perm" : "";
           const metaParts = [item.filename, item.categoryName, item.size, item.url].filter(Boolean);
+          const pinStarSvg = item.pinned
+            ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`
+            : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
           return `
             <div class="cp-row ${item.disabled ? "is-disabled" : ""}" role="listitem" data-cp-kind="${escapeHtml(item.kind)}" data-cp-id="${escapeHtml(item.id)}">
               <div class="cp-row-main">
@@ -1534,6 +2036,9 @@
                 <div class="cp-row-meta mono">${escapeHtml(metaParts.join(" · "))}</div>
               </div>
               <div class="cp-row-actions">
+                <button type="button" class="cp-pin-btn ${item.pinned ? "is-pinned" : ""}" aria-pressed="${item.pinned ? "true" : "false"}" title="${escapeHtml(t("cpPinTitle")(item.pinned))}" aria-label="${escapeHtml(t("cpPinTitle")(item.pinned))}">
+                  ${pinStarSvg}
+                </button>
                 <label class="cp-switch" title="${escapeHtml(t("cpToggleTitle")(isEnabled))}">
                   <input type="checkbox" class="cp-row-toggle" ${isEnabled ? "checked" : ""} aria-label="${escapeHtml(item.name)}" />
                   <span class="cp-switch-track"></span>
@@ -1543,6 +2048,19 @@
           `;
         })
         .join("");
+
+      cpListEl.querySelectorAll(".cp-pin-btn").forEach((pinBtn) => {
+        pinBtn.addEventListener("click", () => {
+          const row = pinBtn.closest(".cp-row");
+          if (!row) return;
+          const kind = row.getAttribute("data-cp-kind");
+          const id = row.getAttribute("data-cp-id");
+          const titleEl = row.querySelector(".cp-row-title");
+          const name = titleEl ? titleEl.textContent : id;
+          const currentlyPinned = pinBtn.classList.contains("is-pinned");
+          toggleLinkPinned(kind, id, !currentlyPinned, name);
+        });
+      });
 
       cpListEl.querySelectorAll(".cp-row-toggle").forEach((checkbox) => {
         checkbox.addEventListener("change", () => {
@@ -1560,6 +2078,22 @@
     cpListEl.scrollTop = prevScroll;
     if (cpFooterSummary) {
       cpFooterSummary.textContent = t("cpFooterSummary")(filtered.length, total);
+    }
+  }
+
+  function toggleLinkPinned(kind, id, shouldPin, displayName) {
+    if (!id) return;
+    const targetSet = kind === "permanent" ? pinnedPermanent : pinnedFiles;
+    if (shouldPin) {
+      targetSet.add(id);
+    } else {
+      targetSet.delete(id);
+    }
+    refreshSiteAfterDisableChange();
+    renderControlPanel();
+    scheduleSavePinnedLinks();
+    if (displayName) {
+      showToast(shouldPin ? t("cpPinnedToast")(displayName) : t("cpUnpinnedToast")(displayName));
     }
   }
 
@@ -1759,8 +2293,10 @@
     applySkin(currentSkin, { autoColorMode: false, showFeedback: false });
     applyMobileTheme(mobileThemePref, false);
 
-    // 0. Load disabled links from localStorage & exclude skipped file extensions (.txt, .xls, .xlsx)
+    // 0. Load disabled, pinned & recent links from localStorage & exclude skipped file extensions (.txt, .xls, .xlsx)
     loadDisabledFromLocal();
+    loadPinnedFromLocal();
+    loadRecentFromLocal();
     if (Array.isArray(config.files)) {
       config.files = config.files.filter((f) => !isSkippedFile(f));
     }
@@ -1842,8 +2378,9 @@
           sessionStorage.setItem(ADMIN_PASS_SESSION_KEY, pass);
           cpPasscodeInput.value = "";
           updateCpUnlockBanner();
-          const ok = await saveDisabledLinksToSupabase(false);
-          showToast(ok ? t("cpUnlockSuccess") : t("cpCloudSyncErrToast"));
+          const okDis = await saveDisabledLinksToSupabase(false);
+          const okPin = await savePinnedLinksToSupabase(false);
+          showToast(okDis && okPin ? t("cpUnlockSuccess") : t("cpCloudSyncErrToast"));
         } else {
           showToast(t("cpUnlockInvalid"));
           cpPasscodeInput.select();
@@ -1890,7 +2427,180 @@
       cpEnableAllBtn.addEventListener("click", enableAllLinks);
     }
     if (cpSyncNowBtn) {
-      cpSyncNowBtn.addEventListener("click", () => saveDisabledLinksToSupabase(true));
+      cpSyncNowBtn.addEventListener("click", async () => {
+        const okDis = await saveDisabledLinksToSupabase(false);
+        const okPin = await savePinnedLinksToSupabase(false);
+        showToast(okDis && okPin ? t("cpCloudSyncedToast") : t("cpCloudSyncErrToast"));
+      });
+    }
+
+    // 4c. Collapsible Quick-Launch Panel, Quick Filter Chips & Download Tracking
+    if (qaTabPinnedBtn) {
+      qaTabPinnedBtn.addEventListener("click", () => {
+        qaActiveTab = "pinned";
+        renderQuickAccessPanel();
+      });
+    }
+    if (qaTabRecentBtn) {
+      qaTabRecentBtn.addEventListener("click", () => {
+        qaActiveTab = "recent";
+        renderQuickAccessPanel();
+      });
+    }
+    if (qaCollapseBtn) {
+      qaCollapseBtn.addEventListener("click", () => {
+        qaCollapsed = !qaCollapsed;
+        localStorage.setItem(QA_COLLAPSED_KEY, qaCollapsed ? "true" : "false");
+        renderQuickAccessPanel();
+      });
+    }
+    if (qaClearRecentBtn) {
+      qaClearRecentBtn.addEventListener("click", clearRecentDownloads);
+    }
+    if (quickFilterBarEl) {
+      const syncQfUi = () => {
+        quickFilterBarEl.querySelectorAll(".qf-chip[data-qf]").forEach((chipBtn) => {
+          const key = chipBtn.getAttribute("data-qf");
+          const isOn = Boolean(key && activeQuickFilters.has(key));
+          chipBtn.classList.toggle("active", isOn);
+          chipBtn.setAttribute("aria-pressed", isOn ? "true" : "false");
+        });
+        if (qfClearBtn) {
+          qfClearBtn.hidden = activeQuickFilters.size === 0;
+        }
+      };
+
+      quickFilterBarEl.querySelectorAll(".qf-chip[data-qf]").forEach((chipBtn) => {
+        chipBtn.addEventListener("click", () => {
+          if (!isAuthenticated) {
+            openAuthModal();
+            return;
+          }
+          const key = chipBtn.getAttribute("data-qf");
+          if (!key) return;
+          if (activeQuickFilters.has(key)) {
+            activeQuickFilters.delete(key);
+          } else {
+            activeQuickFilters.add(key);
+          }
+          syncQfUi();
+          renderTabs();
+          renderDirectory();
+        });
+      });
+
+      if (qfClearBtn) {
+        qfClearBtn.addEventListener("click", () => {
+          activeQuickFilters.clear();
+          syncQfUi();
+          renderTabs();
+          renderDirectory();
+        });
+      }
+    }
+
+    const permGridEl = document.querySelector(".perm-tools-grid");
+    if (permGridEl) {
+      permGridEl.addEventListener("click", (e) => {
+        if (e.target.closest(".perm-card-help-btn")) return;
+        const card = e.target.closest(".perm-tool-card[data-perm-id]");
+        if (!card) return;
+        const id = card.getAttribute("data-perm-id");
+        const titleEl = card.querySelector(".perm-card-title");
+        const pillEl = card.querySelector(".perm-pill");
+        const metaEl = card.querySelector(".perm-card-meta");
+        const url = card.getAttribute("href") || "";
+        recordRecentDownload({
+          kind: "permanent",
+          id,
+          name: titleEl ? titleEl.textContent.trim() : id,
+          filename: card.getAttribute("data-tooltip") || "",
+          size: metaEl ? metaEl.textContent.trim() : "",
+          tag: pillEl ? pillEl.textContent.trim() : "",
+          url,
+          isExternal: url.startsWith("http")
+        });
+      });
+    }
+
+    if (directoryContentEl) {
+      directoryContentEl.addEventListener("click", (e) => {
+        const dlLink = e.target.closest("a.btn-primary, a.btn-mirror");
+        if (!dlLink) return;
+        const article = dlLink.closest(".file-item[data-file-id]");
+        if (!article) return;
+        const id = article.getAttribute("data-file-id");
+        const kind = article.getAttribute("data-item-kind") === "permanent" ? "permanent" : "file";
+        if (kind === "permanent") {
+          const permMatch = getPermanentLinkEntries().find((p) => p.id === id);
+          if (permMatch) {
+            recordRecentDownload({
+              kind: "permanent",
+              id: permMatch.id,
+              name: permMatch.name,
+              filename: permMatch.filename,
+              size: permMatch.size,
+              tag: permMatch.tag,
+              url: dlLink.getAttribute("href") || permMatch.url,
+              isExternal: String(dlLink.getAttribute("href") || "").startsWith("http")
+            });
+          }
+        } else if (Array.isArray(config.files)) {
+          const fileMatch = config.files.find((f) => f.id === id);
+          if (fileMatch) {
+            const url = dlLink.getAttribute("href") || fileMatch.url || "";
+            recordRecentDownload({
+              kind: "file",
+              id: fileMatch.id,
+              name: fileMatch.name || fileMatch.filename || fileMatch.id,
+              filename: fileMatch.filename || "",
+              size: fileMatch.size || "",
+              tag: fileMatch.tag || "",
+              url,
+              isExternal: url.startsWith("http")
+            });
+          }
+        }
+      });
+    }
+
+    if (qaItemsGridEl) {
+      qaItemsGridEl.addEventListener("click", (e) => {
+        const qaItem = e.target.closest("a.qa-item[data-qa-kind][data-qa-id]");
+        if (!qaItem) return;
+        const kind = qaItem.getAttribute("data-qa-kind");
+        const id = qaItem.getAttribute("data-qa-id");
+        if (kind === "permanent") {
+          const permMatch = getPermanentLinkEntries().find((p) => p.id === id);
+          if (permMatch) {
+            recordRecentDownload({
+              kind: "permanent",
+              id: permMatch.id,
+              name: permMatch.name,
+              filename: permMatch.filename,
+              size: permMatch.size,
+              tag: permMatch.tag,
+              url: permMatch.url,
+              isExternal: String(permMatch.url || "").startsWith("http")
+            });
+          }
+        } else if (Array.isArray(config.files)) {
+          const fileMatch = config.files.find((f) => f.id === id);
+          if (fileMatch) {
+            const url = fileMatch.url || "";
+            recordRecentDownload({
+              kind: "file",
+              id: fileMatch.id,
+              name: fileMatch.name || fileMatch.filename || fileMatch.id,
+              filename: fileMatch.filename || "",
+              size: fileMatch.size || "",
+              tag: fileMatch.tag || "",
+              url,
+              isExternal: url.startsWith("http")
+            });
+          }
+        }
+      });
     }
 
     // 4b. Control Panel File-Size Filter Events
@@ -2388,8 +3098,9 @@
         // Offline or local fallback already rendered from data.js
       });
 
-    // Fetch live disabled links from Supabase for all visitors
+    // Fetch live disabled & pinned links from Supabase for all visitors
     fetchDisabledLinksFromSupabase();
+    fetchPinnedLinksFromSupabase();
   }
 
   if (document.readyState === "loading") {
