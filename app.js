@@ -25,13 +25,18 @@
   const DISABLED_STORAGE_KEY = "eplus_disabled_links_v1";
   const ADMIN_PASS_SESSION_KEY = "eplus_admin_pass_session";
   const MOBILE_THEME_STORAGE_KEY = "eplus_mobile_theme_v1";
+  const SKIN_STORAGE_KEY = "eplus_skin_v1";
+  const LANG_STORAGE_KEY = "eplus_lang_v2";
+  const THEME_STORAGE_KEY = "eplus_theme_v3";
+  const VALID_SKINS = ["royal", "obsidian", "swiss", "emerald"];
 
   // State
   let activeCategory = "all";
   let searchQuery = "";
   let currentView = localStorage.getItem("eplus_view") || config.site.defaultView || "grid";
-  let currentTheme = localStorage.getItem("eplus_theme_v2") || config.site.defaultTheme || "light";
-  let currentLang = localStorage.getItem("eplus_lang_v1") || "en";
+  let currentTheme = localStorage.getItem(THEME_STORAGE_KEY) || "light";
+  let currentLang = localStorage.getItem(LANG_STORAGE_KEY) || "ar";
+  let currentSkin = localStorage.getItem(SKIN_STORAGE_KEY) || "royal";
   let mobileThemePref = localStorage.getItem(MOBILE_THEME_STORAGE_KEY) || "auto";
   const mobileMediaQuery = window.matchMedia ? window.matchMedia("(max-width: 768px)") : null;
   let toastTimeout = null;
@@ -180,6 +185,18 @@
       msheetLang: "Language",
       msheetTheme: "Theme",
       msheetDesktop: "Desktop View",
+      skinBtnLabel: "Style",
+      skinBtnTitle: "Switch visual style",
+      skinMenuTitle: "Choose Site Style",
+      skinRoyalName: "Royal Indigo & Gold",
+      skinRoyalSub: "Enterprise Pro (Default)",
+      skinObsidianName: "Midnight Obsidian",
+      skinObsidianSub: "Dark Glass & Neon Cyan",
+      skinSwissName: "Swiss Clean Bento",
+      skinSwissSub: "Frost Minimal Light",
+      skinEmeraldName: "Emerald Vault",
+      skinEmeraldSub: "Original Emerald Look",
+      skinChangedToast: (name) => `Style switched to ${name}`,
       categories: {}
     },
     ar: {
@@ -310,6 +327,18 @@
       msheetLang: "اللغة",
       msheetTheme: "المظهر",
       msheetDesktop: "عرض سطح المكتب",
+      skinBtnLabel: "الإطلالة",
+      skinBtnTitle: "تغيير تصميم وإطلالة الموقع",
+      skinMenuTitle: "اختر إطلالة الموقع",
+      skinRoyalName: "نيلي ملكي وذهبي",
+      skinRoyalSub: "الطابع المؤسسي (افتراضي)",
+      skinObsidianName: "أوبسيديان ليلي",
+      skinObsidianSub: "زجاجي داكن وسيان نيون",
+      skinSwissName: "سويس بينتو",
+      skinSwissSub: "نظيف عصري فاتح",
+      skinEmeraldName: "الزمردي الأصلي",
+      skinEmeraldSub: "إطلالة Emerald Vault",
+      skinChangedToast: (name) => `تم تغيير الإطلالة إلى: ${name}`,
       categories: {
         "whats-new": {
           name: "ما الجديد (سجل التحديثات والإصدارات)",
@@ -467,6 +496,14 @@
   const cpSizeValueInput = document.getElementById("cp-size-value-input");
   const cpSizeUnitSelect = document.getElementById("cp-size-unit-select");
   const cpSizeClearBtn = document.getElementById("cp-size-clear-btn");
+
+  // Skin Switcher DOM Elements
+  const skinSwitcherEl = document.getElementById("skin-switcher");
+  const skinMenuBtn = document.getElementById("skin-menu-btn");
+  const skinMenuDropdown = document.getElementById("skin-menu-dropdown");
+  const skinMenuLabel = document.getElementById("skin-menu-label");
+  const msheetSkinBtn = document.getElementById("msheet-skin-btn");
+  const msheetSkinLabel = document.getElementById("msheet-skin-label");
 
   // Mobile Theme & Navigation DOM Elements
   const mobileThemeBtn = document.getElementById("mobile-theme-btn");
@@ -685,7 +722,7 @@
   function applyTheme(theme) {
     currentTheme = theme === "dark" ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", currentTheme);
-    localStorage.setItem("eplus_theme_v2", currentTheme);
+    localStorage.setItem(THEME_STORAGE_KEY, currentTheme);
     if (themeToggleBtn) {
       themeToggleBtn.innerHTML = currentTheme === "dark" ? ICONS.sun : ICONS.moon;
       const themeLabel = currentTheme === "dark" ? t("themeToLight") : t("themeToDark");
@@ -697,7 +734,7 @@
   // Apply Language (en / ar)
   function applyLanguage(lang) {
     currentLang = lang === "ar" ? "ar" : "en";
-    localStorage.setItem("eplus_lang_v1", currentLang);
+    localStorage.setItem(LANG_STORAGE_KEY, currentLang);
     document.documentElement.setAttribute("lang", currentLang);
     document.documentElement.setAttribute("dir", currentLang === "ar" ? "rtl" : "ltr");
 
@@ -747,7 +784,13 @@
     if (cpSizeClearBtn) cpSizeClearBtn.title = t("sizeClearTitle");
 
     applyTheme(currentTheme);
+    applySkin(currentSkin, { autoColorMode: false, showFeedback: false });
     applyMobileTheme(mobileThemePref, false);
+    if (skinMenuBtn) {
+      const skinTitle = t("skinBtnTitle");
+      skinMenuBtn.setAttribute("title", skinTitle);
+      skinMenuBtn.setAttribute("aria-label", skinTitle);
+    }
     updateAuthUI();
     applyDisabledPermanentLinks();
     updateCpSyncBadge();
@@ -1631,6 +1674,69 @@
     }
   }
 
+  function getSkinDisplayName(skin) {
+    const map = {
+      royal: t("skinRoyalName"),
+      obsidian: t("skinObsidianName"),
+      swiss: t("skinSwissName"),
+      emerald: t("skinEmeraldName")
+    };
+    return map[skin] || t("skinRoyalName");
+  }
+
+  function applySkin(skin, { autoColorMode = false, showFeedback = false } = {}) {
+    currentSkin = VALID_SKINS.includes(skin) ? skin : "royal";
+    document.documentElement.setAttribute("data-skin", currentSkin);
+    localStorage.setItem(SKIN_STORAGE_KEY, currentSkin);
+
+    if (autoColorMode) {
+      if (currentSkin === "obsidian") {
+        applyTheme("dark");
+      } else {
+        applyTheme("light");
+      }
+    }
+
+    if (skinMenuDropdown) {
+      skinMenuDropdown.querySelectorAll(".skin-option").forEach((opt) => {
+        const isMatch = opt.getAttribute("data-skin-value") === currentSkin;
+        opt.classList.toggle("active", isMatch);
+        opt.setAttribute("aria-checked", isMatch ? "true" : "false");
+      });
+    }
+
+    const skinLabelText = getSkinDisplayName(currentSkin);
+    if (msheetSkinLabel) {
+      msheetSkinLabel.textContent = skinLabelText;
+    }
+
+    requestAnimationFrame(() => {
+      const topbarEl = document.getElementById("topbar") || document.querySelector(".topbar");
+      if (topbarEl) {
+        const h = Math.ceil(topbarEl.getBoundingClientRect().height);
+        if (h > 0) {
+          document.documentElement.style.setProperty("--topbar-height", `${h}px`);
+        }
+      }
+    });
+
+    if (showFeedback) {
+      showToast(t("skinChangedToast")(skinLabelText));
+    }
+  }
+
+  function openSkinMenu() {
+    if (!skinMenuDropdown || !skinMenuBtn) return;
+    skinMenuDropdown.hidden = false;
+    skinMenuBtn.setAttribute("aria-expanded", "true");
+  }
+
+  function closeSkinMenu() {
+    if (!skinMenuDropdown || !skinMenuBtn) return;
+    skinMenuDropdown.hidden = true;
+    skinMenuBtn.setAttribute("aria-expanded", "false");
+  }
+
   function initTopbarHeightSync() {
     const topbarEl = document.getElementById("topbar") || document.querySelector(".topbar");
     if (!topbarEl) return;
@@ -1650,6 +1756,7 @@
 
   function init() {
     initTopbarHeightSync();
+    applySkin(currentSkin, { autoColorMode: false, showFeedback: false });
     applyMobileTheme(mobileThemePref, false);
 
     // 0. Load disabled links from localStorage & exclude skipped file extensions (.txt, .xls, .xlsx)
@@ -1942,6 +2049,11 @@
 
     // Keyboard shortcut '/' or 'Ctrl+K' to focus search bar or trigger auth
     document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && skinMenuDropdown && !skinMenuDropdown.hidden) {
+        closeSkinMenu();
+        return;
+      }
+
       if (e.key === "Escape" && mobileSheetBackdrop && !mobileSheetBackdrop.hidden) {
         closeMobileSheet();
         return;
@@ -2129,6 +2241,39 @@
       msheetAuthBtn.addEventListener("click", () => {
         closeMobileSheet();
         if (authToggleBtn) authToggleBtn.click();
+      });
+    }
+
+    if (skinMenuBtn && skinMenuDropdown) {
+      skinMenuBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (skinMenuDropdown.hidden) {
+          openSkinMenu();
+        } else {
+          closeSkinMenu();
+        }
+      });
+
+      skinMenuDropdown.querySelectorAll(".skin-option").forEach((optionEl) => {
+        optionEl.addEventListener("click", () => {
+          const nextSkin = optionEl.getAttribute("data-skin-value");
+          applySkin(nextSkin, { autoColorMode: true, showFeedback: true });
+          closeSkinMenu();
+        });
+      });
+
+      document.addEventListener("click", (e) => {
+        if (skinSwitcherEl && !skinSwitcherEl.contains(e.target) && !skinMenuDropdown.hidden) {
+          closeSkinMenu();
+        }
+      });
+    }
+
+    if (msheetSkinBtn) {
+      msheetSkinBtn.addEventListener("click", () => {
+        const idx = VALID_SKINS.indexOf(currentSkin);
+        const nextSkin = VALID_SKINS[(idx + 1) % VALID_SKINS.length];
+        applySkin(nextSkin, { autoColorMode: true, showFeedback: true });
       });
     }
 

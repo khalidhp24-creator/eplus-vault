@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="ar" dir="rtl" data-theme="light" data-skin="royal">
 
 <head>
   <meta charset="UTF-8" />
@@ -55,10 +55,71 @@
           </button>
           <button type="button" class="topbar-btn lang-toggle-btn" id="lang-toggle-btn"
             aria-label="Toggle language (English / العربية)" title="Switch language / تغيير اللغة">
-            <span class="lang-sign active" data-lang-sign="en">℮</span>
+            <span class="lang-sign" data-lang-sign="en">℮</span>
             <span class="lang-sep">/</span>
-            <span class="lang-sign" data-lang-sign="ar">؏</span>
+            <span class="lang-sign active" data-lang-sign="ar">؏</span>
           </button>
+
+          <div class="skin-switcher" id="skin-switcher">
+            <button type="button" class="topbar-btn skin-menu-btn" id="skin-menu-btn"
+              aria-haspopup="menu" aria-expanded="false" aria-controls="skin-menu-dropdown"
+              aria-label="تغيير تصميم الموقع" title="تغيير تصميم الموقع">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+                <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+                <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+                <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+              </svg>
+              <span class="skin-active-dot" id="skin-active-dot" aria-hidden="true"></span>
+              <span class="skin-menu-label" id="skin-menu-label" data-i18n="skinBtnLabel">الإطلالة</span>
+              <svg class="skin-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+
+            <div class="skin-dropdown" id="skin-menu-dropdown" role="menu" aria-labelledby="skin-menu-btn" hidden>
+              <div class="skin-dropdown-header" data-i18n="skinMenuTitle">اختر إطلالة الموقع</div>
+
+              <button type="button" class="skin-option active" role="menuitemradio" aria-checked="true" data-skin-value="royal">
+                <span class="skin-swatch swatch-royal" aria-hidden="true"></span>
+                <span class="skin-option-text">
+                  <span class="skin-option-name" data-i18n="skinRoyalName">نيلي ملكي وذهبي</span>
+                  <span class="skin-option-sub" data-i18n="skinRoyalSub">الطابع المؤسسي (افتراضي)</span>
+                </span>
+                <svg class="skin-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+              </button>
+
+              <button type="button" class="skin-option" role="menuitemradio" aria-checked="false" data-skin-value="obsidian">
+                <span class="skin-swatch swatch-obsidian" aria-hidden="true"></span>
+                <span class="skin-option-text">
+                  <span class="skin-option-name" data-i18n="skinObsidianName">أوبسيديان ليلي</span>
+                  <span class="skin-option-sub" data-i18n="skinObsidianSub">زجاجي داكن وسيان نيون</span>
+                </span>
+                <svg class="skin-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+              </button>
+
+              <button type="button" class="skin-option" role="menuitemradio" aria-checked="false" data-skin-value="swiss">
+                <span class="skin-swatch swatch-swiss" aria-hidden="true"></span>
+                <span class="skin-option-text">
+                  <span class="skin-option-name" data-i18n="skinSwissName">سويس بينتو</span>
+                  <span class="skin-option-sub" data-i18n="skinSwissSub">نظيف عصري فاتح</span>
+                </span>
+                <svg class="skin-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+              </button>
+
+              <button type="button" class="skin-option" role="menuitemradio" aria-checked="false" data-skin-value="emerald">
+                <span class="skin-swatch swatch-emerald" aria-hidden="true"></span>
+                <span class="skin-option-text">
+                  <span class="skin-option-name" data-i18n="skinEmeraldName">الزمردي الأصلي</span>
+                  <span class="skin-option-sub" data-i18n="skinEmeraldSub">إطلالة Emerald Vault</span>
+                </span>
+                <svg class="skin-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+              </button>
+            </div>
+          </div>
 
           <button type="button" class="topbar-btn icon-btn" id="theme-toggle-btn" aria-label="Toggle color theme"
             title="Toggle color theme"></button>
@@ -958,6 +1019,18 @@
             <path d="M7 11V7a5 5 0 0 1 10 0v4" />
           </svg>
           <span id="msheet-auth-label">Log In</span>
+        </button>
+
+        <button type="button" class="mobile-sheet-chip mobile-sheet-chip-wide" id="msheet-skin-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+          </svg>
+          <span id="msheet-skin-label" data-i18n="skinRoyalName">نيلي ملكي وذهبي</span>
         </button>
       </div>
     </div>
