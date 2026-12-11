@@ -7407,14 +7407,14 @@ window.SITE_CONFIG = {
     "checksum":  ""
 },
 {
-    "id":  "mf-xvp0zhzgox4qtt9",
+    "id":  "mf-bqcgdf3p03hc6u9",
     "name":  "EPlusPharmacyUpgrade13.0.121.0",
     "filename":  "EPlusPharmacyUpgrade13.0.121.0.rar",
     "description":  "Synced from MediaFire (#EPLUS/E-plus+13.0.121/E-plus13.0.121).",
     "category":  "eplus-db",
     "tag":  "E-plus 13.0.121",
     "size":  "63.18 MB",
-    "url":  "https://www.mediafire.com/file_premium/xvp0zhzgox4qtt9/EPlusPharmacyUpgrade13.0.121.0.rar/file",
+    "url":  "https://www.mediafire.com/file_premium/bqcgdf3p03hc6u9/EPlusPharmacyUpgrade13.0.121.0.rar/file",
     "urlLabel":  "Download",
     "mirrors":  [
 

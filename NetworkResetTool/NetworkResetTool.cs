@@ -12,12 +12,12 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("Windows Network & Shared Printer Quick-Connect Utility v2.3")]
-[assembly: AssemblyDescription("GUI utility v2.3 to easily discover, fix, and connect network shared printers (0x0000011b / 0x00000709 / 0x00000bcb) and reset Winsock, TCP/IP stack, and DNS cache.")]
+[assembly: AssemblyTitle("Windows Network & Shared Printer Quick-Connect Utility v2.5")]
+[assembly: AssemblyDescription("GUI utility v2.5 to easily discover, fix, and connect network shared printers (0x0000011b / 0x00000709 / 0x00000bcb) and reset Winsock, TCP/IP stack, and DNS cache.")]
 [assembly: AssemblyCompany("Network Utilities")]
 [assembly: AssemblyProduct("NetworkResetTool")]
-[assembly: AssemblyVersion("2.3.0.0")]
-[assembly: AssemblyFileVersion("2.3.0.0")]
+[assembly: AssemblyVersion("2.5.0.0")]
+[assembly: AssemblyFileVersion("2.5.0.0")]
 
 namespace NetworkResetUtility
 {
@@ -137,7 +137,7 @@ namespace NetworkResetUtility
         private void InitializeUi()
         {
             Text = string.Format(
-                "Windows Network & Shared Printer Quick-Connect v2.3 ({0}-bit Mode)",
+                "Windows Network & Shared Printer Quick-Connect v2.5 ({0}-bit Mode)",
                 IntPtr.Size == 8 ? "64" : "32");
             Size = new Size(860, 760);
             MinimumSize = new Size(800, 680);
@@ -178,7 +178,7 @@ namespace NetworkResetUtility
 
             Label lblTitle = new Label
             {
-                Text = "Network & Shared Printer Quick-Connect v2.3",
+                Text = "Network & Shared Printer Quick-Connect v2.5",
                 Font = new Font("Segoe UI Semibold", 14.5f, FontStyle.Bold),
                 ForeColor = Color.FromArgb(44, 42, 38),
                 AutoSize = true,

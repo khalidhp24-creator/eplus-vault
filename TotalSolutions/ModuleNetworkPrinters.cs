@@ -230,65 +230,68 @@ namespace TotalSolutionsSuite
             bool cleanIpc = false;
             try
             {
-                host.IsBusy = true; host.BeginRunLog(); host.SetProgress(0, true);
-                lstPrinters.Items.Clear();
-                host.SetStatus("Discovering shared printers on \\\\" + h + "...");
-                host.AppendLog("\n=== Discovering Shared Printers on \\\\" + h + " ===\n", Color.FromArgb(125, 211, 252));
-
-                cleanIpc = await ApplyHostCredentialsAsync(h);
-
-                List<string> discovered = new List<string>();
-                string output = await host.RunProcessCaptureAsync("net.exe", "view " + QuoteCliArg("\\\\" + h) + " /all");
-                foreach (string line in output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                try
                 {
-                    int idx = line.LastIndexOf(" Print ", StringComparison.OrdinalIgnoreCase);
-                    if (idx > 0)
+                    host.IsBusy = true; host.BeginRunLog(); host.SetProgress(0, true);
+                    lstPrinters.Items.Clear();
+                    host.SetStatus("Discovering shared printers on \\\\" + h + "...");
+                    host.AppendLog("\n=== Discovering Shared Printers on \\\\" + h + " ===\n", Color.FromArgb(125, 211, 252));
+
+                    cleanIpc = await ApplyHostCredentialsAsync(h);
+
+                    List<string> discovered = new List<string>();
+                    string output = await host.RunProcessCaptureAsync("net.exe", "view " + QuoteCliArg("\\\\" + h) + " /all");
+                    foreach (string line in output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
                     {
-                        string shareName = line.Substring(0, idx).Trim();
-                        if (!string.IsNullOrEmpty(shareName))
+                        int idx = line.LastIndexOf(" Print ", StringComparison.OrdinalIgnoreCase);
+                        if (idx > 0)
                         {
-                            string uncPath = "\\\\" + h + "\\" + shareName;
+                            string shareName = line.Substring(0, idx).Trim();
+                            if (!string.IsNullOrEmpty(shareName))
+                            {
+                                string uncPath = "\\\\" + h + "\\" + shareName;
+                                if (!discovered.Contains(uncPath)) discovered.Add(uncPath);
+                            }
+                        }
+                    }
+
+                    if (discovered.Count == 0)
+                    {
+                        string psScript = "$h = '" + h.Replace("'", "''") + "'; " +
+                            "try { Get-CimInstance -ClassName Win32_Share -ComputerName $h -Filter 'Type=1' -ErrorAction Stop | Select-Object -ExpandProperty Name } " +
+                            "catch { Get-WmiObject -Class Win32_Share -ComputerName $h -Filter 'Type=1' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name }";
+                        string wmiOut = await host.RunProcessCaptureAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -EncodedCommand " + EncodePsCommand(psScript));
+                        foreach (string line in wmiOut.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            string t = line.Trim();
+                            if (string.IsNullOrEmpty(t) || t.StartsWith("[")) continue;
+                            string uncPath = "\\\\" + h + "\\" + t;
                             if (!discovered.Contains(uncPath)) discovered.Add(uncPath);
                         }
                     }
-                }
 
-                if (discovered.Count == 0)
-                {
-                    string psScript = "$h = '" + h.Replace("'", "''") + "'; " +
-                        "try { Get-CimInstance -ClassName Win32_Share -ComputerName $h -Filter 'Type=1' -ErrorAction Stop | Select-Object -ExpandProperty Name } " +
-                        "catch { Get-WmiObject -Class Win32_Share -ComputerName $h -Filter 'Type=1' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name }";
-                    string wmiOut = await host.RunProcessCaptureAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -EncodedCommand " + EncodePsCommand(psScript));
-                    foreach (string line in wmiOut.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                    foreach (string unc in discovered) lstPrinters.Items.Add(unc);
+                    if (discovered.Count > 0)
                     {
-                        string t = line.Trim();
-                        if (string.IsNullOrEmpty(t) || t.StartsWith("[")) continue;
-                        string uncPath = "\\\\" + h + "\\" + t;
-                        if (!discovered.Contains(uncPath)) discovered.Add(uncPath);
+                        lstPrinters.SelectedIndex = 0;
+                        host.AppendLog("Found " + discovered.Count + " shared printer(s).\n", Color.FromArgb(134, 239, 172));
+                        host.SetStatus("Found " + discovered.Count + " shared printer(s).");
+                    }
+                    else
+                    {
+                        host.AppendLog("No shared printers found. Try 'Fix Client PC + SMB/SMB2 Sharing' first.\n", Color.FromArgb(253, 224, 71));
+                        host.SetStatus("No shared printers found.");
                     }
                 }
-
-                foreach (string unc in discovered) lstPrinters.Items.Add(unc);
-                if (discovered.Count > 0)
+                catch (Exception ex)
                 {
-                    lstPrinters.SelectedIndex = 0;
-                    host.AppendLog("Found " + discovered.Count + " shared printer(s).\n", Color.FromArgb(134, 239, 172));
-                    host.SetStatus("Found " + discovered.Count + " shared printer(s).");
+                    host.AppendLog("[Discovery Error] " + ex.Message + "\n", Color.FromArgb(248, 113, 113));
+                    host.SetStatus("Discovery error.");
                 }
-                else
-                {
-                    host.AppendLog("No shared printers found. Try 'Fix Client PC + SMB/SMB2 Sharing' first.\n", Color.FromArgb(253, 224, 71));
-                    host.SetStatus("No shared printers found.");
-                }
-            }
-            catch (Exception ex)
-            {
-                host.AppendLog("[Discovery Error] " + ex.Message + "\n", Color.FromArgb(248, 113, 113));
-                host.SetStatus("Discovery error.");
+                await CleanupTempIpcAsync(h, cleanIpc);
             }
             finally
             {
-                await CleanupTempIpcAsync(h, cleanIpc);
                 host.SetProgress(100, false); host.FinishRunLog("DiscoverPrinters"); host.IsBusy = false;
             }
         }
@@ -306,26 +309,29 @@ namespace TotalSolutionsSuite
             bool cleanIpc = false;
             try
             {
-                host.IsBusy = true; host.BeginRunLog(); host.SetProgress(0, true);
-                host.SetStatus("Connecting to " + unc + "...");
-                cleanIpc = await ApplyHostCredentialsAsync(hostFromUnc);
-                int code = await host.RunProcessAsync("rundll32.exe", string.Format("printui.dll,PrintUIEntry /in /n {0}", QuoteCliArg(unc)));
-                if (code == 0 && setDefault)
+                try
                 {
-                    int defCode = await host.RunProcessAsync("rundll32.exe", string.Format("printui.dll,PrintUIEntry /y /n {0}", QuoteCliArg(unc)));
-                    if (defCode != 0)
-                        host.AppendLog("[Warning] Connected printer, but setting default returned code " + defCode + ".\n", Color.FromArgb(253, 224, 71));
+                    host.IsBusy = true; host.BeginRunLog(); host.SetProgress(0, true);
+                    host.SetStatus("Connecting to " + unc + "...");
+                    cleanIpc = await ApplyHostCredentialsAsync(hostFromUnc);
+                    int code = await host.RunProcessAsync("rundll32.exe", string.Format("printui.dll,PrintUIEntry /in /n {0}", QuoteCliArg(unc)));
+                    if (code == 0 && setDefault)
+                    {
+                        int defCode = await host.RunProcessAsync("rundll32.exe", string.Format("printui.dll,PrintUIEntry /y /n {0}", QuoteCliArg(unc)));
+                        if (defCode != 0)
+                            host.AppendLog("[Warning] Connected printer, but setting default returned code " + defCode + ".\n", Color.FromArgb(253, 224, 71));
+                    }
+                    host.SetStatus(code == 0 ? "Connected: " + unc : "Printer connection returned code " + code);
                 }
-                host.SetStatus(code == 0 ? "Connected: " + unc : "Printer connection returned code " + code);
-            }
-            catch (Exception ex)
-            {
-                host.AppendLog("[Connect Error] " + ex.Message + "\n", Color.FromArgb(248, 113, 113));
-                host.SetStatus("Printer connection error.");
+                catch (Exception ex)
+                {
+                    host.AppendLog("[Connect Error] " + ex.Message + "\n", Color.FromArgb(248, 113, 113));
+                    host.SetStatus("Printer connection error.");
+                }
+                await CleanupTempIpcAsync(hostFromUnc, cleanIpc);
             }
             finally
             {
-                await CleanupTempIpcAsync(hostFromUnc, cleanIpc);
                 host.SetProgress(100, false); host.FinishRunLog("ConnectPrinter"); host.IsBusy = false;
             }
         }

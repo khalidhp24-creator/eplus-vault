@@ -9,12 +9,12 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("Total Solutions Suite v1.2")]
+[assembly: AssemblyTitle("Total Solutions Suite v1.4")]
 [assembly: AssemblyDescription("All-in-One Windows Administration, Remote Viewers Manager, and Shared Printer / SMB2 Network Utility.")]
 [assembly: AssemblyCompany("System Utilities")]
 [assembly: AssemblyProduct("TotalSolutions")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
 
 namespace TotalSolutionsSuite
 {

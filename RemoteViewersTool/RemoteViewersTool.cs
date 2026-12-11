@@ -17,8 +17,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("Pro standalone utility to uninstall all remote viewer tools, clear AnyDesk configs/profiles, silently install a chosen set, and auto-export timestamped logs.")]
 [assembly: AssemblyCompany("ePlus Utilities")]
 [assembly: AssemblyProduct("RemoteViewersTool Pro")]
-[assembly: AssemblyVersion("2.1.0.0")]
-[assembly: AssemblyFileVersion("2.1.0.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
+[assembly: AssemblyFileVersion("2.3.0.0")]
 
 namespace EPlusRemoteViewersTool
 {
@@ -132,7 +132,7 @@ namespace EPlusRemoteViewersTool
                     MessageBox.Show("An operation is currently running. Please wait until it finishes before closing.", "Operation In Progress", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             };
-            AppendLog("ePlus Remote Viewers Manager Pro v2.1 ready. Auto-export timestamped .log is enabled.\n", Color.FromArgb(56, 189, 248));
+            AppendLog("ePlus Remote Viewers Manager Pro v2.3 ready. Auto-export timestamped .log is enabled.\n", Color.FromArgb(56, 189, 248));
         }
 
         private void InitializeTools()
@@ -312,7 +312,7 @@ namespace EPlusRemoteViewersTool
 
         private void InitializeUi()
         {
-            Text = "ePlus Remote Viewers Manager Pro v2.1 (Uninstall All & Install Chosen)";
+            Text = "ePlus Remote Viewers Manager Pro v2.3 (Uninstall All & Install Chosen)";
             Size = new Size(960, 770);
             MinimumSize = new Size(900, 640);
             StartPosition = FormStartPosition.CenterScreen;
@@ -338,7 +338,7 @@ namespace EPlusRemoteViewersTool
 
             Label lblTitle = new Label
             {
-                Text = "ePlus Remote Viewers Manager Pro  v2.1",
+                Text = "ePlus Remote Viewers Manager Pro  v2.3",
                 Font = new Font("Segoe UI Semibold", 14.5f, FontStyle.Bold),
                 ForeColor = TextPrimary,
                 AutoSize = true,
@@ -1615,7 +1615,7 @@ namespace EPlusRemoteViewersTool
 
                 StringBuilder sb = new StringBuilder();
                 sb.AppendLine("================================================================================");
-                sb.AppendLine(" ePlus Remote Viewers Manager Pro v2.1 — Run Log");
+                sb.AppendLine(" ePlus Remote Viewers Manager Pro v2.3 — Run Log");
                 sb.AppendLine("================================================================================");
                 sb.AppendLine("Timestamp   : " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
                 sb.AppendLine("Operation   : " + operationName);

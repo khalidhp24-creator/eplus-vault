@@ -67,7 +67,7 @@ namespace TotalSolutionsSuite
                     MessageBox.Show("An operation is currently running. Please wait for it to finish before closing.", "Operation In Progress", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             };
-            AppendLog("Total Solutions Suite v1.2 ready. Auto-export timestamped .log is enabled.\n", Color.FromArgb(125, 211, 252));
+            AppendLog("Total Solutions Suite v1.4 ready. Auto-export timestamped .log is enabled.\n", Color.FromArgb(125, 211, 252));
         }
 
         private void SetShellBusyState(bool busy)
@@ -90,7 +90,7 @@ namespace TotalSolutionsSuite
 
         private void InitializeUi()
         {
-            Text = string.Format("Total Solutions Suite v1.2 ({0}-bit Mode)", IntPtr.Size == 8 ? "64" : "32");
+            Text = string.Format("Total Solutions Suite v1.4 ({0}-bit Mode)", IntPtr.Size == 8 ? "64" : "32");
             Size = new Size(1240, 840);
             MinimumSize = new Size(1020, 700);
             StartPosition = FormStartPosition.CenterScreen;
@@ -111,7 +111,7 @@ namespace TotalSolutionsSuite
             themeBox.Controls.Add(lblTheme);
             themeBox.Controls.Add(cmbTheme);
 
-            lblTitle = new Label { Text = "Total Solutions Suite v1.2", Font = new Font("Segoe UI Semibold", 15f, FontStyle.Bold), Location = new Point(18, 12), AutoSize = true };
+            lblTitle = new Label { Text = "Total Solutions Suite v1.4", Font = new Font("Segoe UI Semibold", 15f, FontStyle.Bold), Location = new Point(18, 12), AutoSize = true };
             string admin = Program.IsAdministrator() ? "Administrator Mode" : "Standard User (Run as Admin Recommended)";
             lblSubtitle = new Label { Text = "System Toolkit & Queue  |  Remote Viewers Pro  |  Shared Printers & SMB/SMB2   •   " + admin, Font = new Font("Segoe UI Semibold", 8.75f, FontStyle.Bold), Location = new Point(20, 42), AutoSize = true };
 
@@ -310,7 +310,7 @@ namespace TotalSolutionsSuite
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 string file = Path.Combine(dir, string.Format("TotalSolutions_{0}_{1}.log", opTag, DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss")));
                 StringBuilder sb = new StringBuilder();
-                sb.AppendLine("Total Solutions Suite v1.2 — Run Log");
+                sb.AppendLine("Total Solutions Suite v1.4 — Run Log");
                 sb.AppendLine("Timestamp : " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
                 sb.AppendLine("Operation : " + opTag);
                 sb.AppendLine("Computer  : " + Environment.MachineName + " | User: " + Environment.UserName);

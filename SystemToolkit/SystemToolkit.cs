@@ -17,12 +17,12 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("ePlus System Administration & Maintenance Toolkit v2.1")]
-[assembly: AssemblyDescription("All-in-One C# GUI Toolkit v2.1 for Windows Administration, Remote Viewers Management, Drag-and-Drop Job Queue, Network, Power, Security, Printer Sharing, and System Repair (32-bit & 64-bit).")]
+[assembly: AssemblyTitle("ePlus System Administration & Maintenance Toolkit v2.3")]
+[assembly: AssemblyDescription("All-in-One C# GUI Toolkit v2.3 for Windows Administration, Remote Viewers Management, Drag-and-Drop Job Queue, Network, Power, Security, Printer Sharing, and System Repair (32-bit & 64-bit).")]
 [assembly: AssemblyCompany("ePlus Utilities")]
 [assembly: AssemblyProduct("SystemToolkit")]
-[assembly: AssemblyVersion("2.1.0.0")]
-[assembly: AssemblyFileVersion("2.1.0.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
+[assembly: AssemblyFileVersion("2.3.0.0")]
 
 namespace EPlusSystemToolkit
 {
@@ -403,7 +403,7 @@ namespace EPlusSystemToolkit
         private void InitializeUi()
         {
             Text = string.Format(
-                "ePlus Multi-Option System Administration Toolkit v2.1 ({0}-bit Mode)",
+                "ePlus Multi-Option System Administration Toolkit v2.3 ({0}-bit Mode)",
                 IntPtr.Size == 8 ? "64" : "32");
             Size = new Size(1280, 840);
             MinimumSize = new Size(1060, 720);
@@ -455,7 +455,7 @@ namespace EPlusSystemToolkit
 
             Label lblTitle = new Label
             {
-                Text = "ePlus System Administration & Maintenance Center v2.1",
+                Text = "ePlus System Administration & Maintenance Center v2.3",
                 Font = new Font("Segoe UI Semibold", 15f, FontStyle.Bold),
                 ForeColor = TextPrimary,
                 AutoSize = true,
