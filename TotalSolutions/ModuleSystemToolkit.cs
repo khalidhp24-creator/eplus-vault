@@ -99,6 +99,9 @@ namespace TotalSolutionsSuite
 
             allActions.Add(new ToolkitActionItem(16, "Region & Language", "[16] Set Regional Settings (dd/MM/yyyy, en-US)", "Configures HKCU International short date (dd/MM/yyyy), time (hh:mm:ss tt), and en-US digits.", ExecuteRegionSettingsAsync));
             allActions.Add(new ToolkitActionItem(17, "Region & Language", "[17] Set Keyboard Layout to EN (US) & AR (Egypt)", "Resets HKCU\\Keyboard Layout\\Preload to 1=00000409 (EN-US) and 2=00000c01 (AR-EG).", ExecuteSetKeyboardAsync));
+
+            allActions.Add(new ToolkitActionItem(18, "Maintenance & Repair", "[18] Enable / Restore Microsoft Store (Win 10 & 11)", "Unblocks Store policies, starts required AppX/Store services, re-registers Microsoft Store, and triggers wsreset -i if missing.", ExecuteEnableMicrosoftStoreAsync));
+            allActions.Add(new ToolkitActionItem(19, "Maintenance & Repair", "[19] Enable / Restore Microsoft Defender & Security UI (Win 10 & 11)", "Clears Defender disable policies, restores Windows-Defender feature & services, enables Real-Time Protection, and repairs Windows Security (SecHealthUI).", ExecuteEnableMicrosoftDefenderAsync));
         }
 
         private void InitializeUi()
@@ -655,6 +658,179 @@ namespace TotalSolutionsSuite
             }
             host.AppendLog("Keyboard layout set to EN-US (1) and AR-EG (2).\n", Color.FromArgb(134, 239, 172));
             return Task.FromResult(0);
+        }
+
+        private static string EncodePsCommand(string script)
+        {
+            return Convert.ToBase64String(Encoding.Unicode.GetBytes(script ?? ""));
+        }
+
+        private void DeleteRegValueIfExists(RegistryKey root, string subKeyPath, string valueName)
+        {
+            try
+            {
+                using (RegistryKey key = root.OpenSubKey(subKeyPath, true))
+                {
+                    if (key != null && key.GetValue(valueName) != null)
+                    {
+                        key.DeleteValue(valueName, false);
+                        host.AppendLog(string.Format("Removed policy block: {0}\\{1}\n", subKeyPath, valueName), Color.FromArgb(134, 239, 172));
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                host.AppendLog(string.Format("[Reg Notice] Could not remove {0}\\{1}: {2}\n", subKeyPath, valueName, ex.Message), Color.FromArgb(253, 224, 71));
+            }
+        }
+
+        private static bool IsDefenderBinaryPresent()
+        {
+            try
+            {
+                string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+                if (!string.IsNullOrEmpty(pf) && File.Exists(Path.Combine(pf, @"Windows Defender\MsMpEng.exe")))
+                    return true;
+                string pd = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+                string platformRoot = !string.IsNullOrEmpty(pd) ? Path.Combine(pd, @"Microsoft\Windows Defender\Platform") : "";
+                if (!string.IsNullOrEmpty(platformRoot) && Directory.Exists(platformRoot))
+                {
+                    foreach (string dir in Directory.GetDirectories(platformRoot))
+                    {
+                        if (File.Exists(Path.Combine(dir, "MsMpEng.exe")))
+                            return true;
+                    }
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        private async Task ExecuteEnableMicrosoftStoreAsync()
+        {
+            host.AppendLog("Unblocking Microsoft Store policies...\n", Color.FromArgb(125, 211, 252));
+            string storePolicy = @"SOFTWARE\Policies\Microsoft\WindowsStore";
+            foreach (RegistryKey root in new[] { Registry.LocalMachine, Registry.CurrentUser })
+            {
+                DeleteRegValueIfExists(root, storePolicy, "RemoveWindowsStore");
+                DeleteRegValueIfExists(root, storePolicy, "DisableStoreApps");
+            }
+
+            host.AppendLog("Ensuring AppX and Microsoft Store services are enabled and running...\n", Color.FromArgb(125, 211, 252));
+            string[] demandServices = new[] { "InstallService", "ClipSVC", "AppXSvc", "LicenseManager", "BITS" };
+            foreach (string svc in demandServices)
+            {
+                await host.RunProcessAsync("sc.exe", "config " + svc + " start= demand", true);
+                await host.RunProcessAsync("sc.exe", "start " + svc, true);
+            }
+            await host.RunProcessAsync("sc.exe", "config wuauserv start= auto", true);
+            await host.RunProcessAsync("sc.exe", "start wuauserv", true);
+
+            string psStore =
+                "$ErrorActionPreference = 'Continue'; " +
+                "$pkg = Get-AppxPackage -AllUsers Microsoft.WindowsStore -ErrorAction SilentlyContinue; " +
+                "if ($pkg) { " +
+                "  Write-Output 'Found existing Microsoft.WindowsStore package files. Re-registering manifests...'; " +
+                "  Get-AppxPackage -AllUsers Microsoft.WindowsStore | ForEach-Object { " +
+                "    $m = Join-Path $_.InstallLocation 'AppXManifest.xml'; " +
+                "    if (Test-Path $m) { Add-AppxPackage -DisableDevelopmentMode -Register $m -ErrorAction SilentlyContinue } " +
+                "  }; " +
+                "  Get-AppxPackage -AllUsers Microsoft.StorePurchaseApp | ForEach-Object { " +
+                "    $m = Join-Path $_.InstallLocation 'AppXManifest.xml'; " +
+                "    if (Test-Path $m) { Add-AppxPackage -DisableDevelopmentMode -Register $m -ErrorAction SilentlyContinue } " +
+                "  }; " +
+                "} " +
+                "$pkgAfter = Get-AppxPackage Microsoft.WindowsStore -ErrorAction SilentlyContinue; " +
+                "if (-not $pkgAfter) { " +
+                "  $ws = Join-Path $env:WINDIR 'System32\\wsreset.exe'; " +
+                "  if (Test-Path $ws) { " +
+                "    Write-Output 'Microsoft Store package not registered for current user. Triggering wsreset.exe -i (downloads from Microsoft servers; internet required)...'; " +
+                "    Start-Process -FilePath $ws -ArgumentList '-i' -ErrorAction SilentlyContinue; " +
+                "    $deadline = (Get-Date).AddSeconds(30); " +
+                "    while ((Get-Date) -lt $deadline) { " +
+                "      Start-Sleep -Seconds 3; " +
+                "      $pkgAfter = Get-AppxPackage Microsoft.WindowsStore -ErrorAction SilentlyContinue; " +
+                "      if ($pkgAfter) { break } " +
+                "    } " +
+                "    if ($pkgAfter) { Write-Output ('Microsoft Store registered: ' + $pkgAfter.PackageFullName) } " +
+                "    else { Write-Output 'Microsoft Store installation was triggered in the background via wsreset -i. Keep internet connected and check Start Menu in 1-2 minutes.' } " +
+                "  } else { " +
+                "    Write-Output 'wsreset.exe not found; Microsoft Store install requires Windows 10 21H2+ or Windows 11 with Store prerequisites.' " +
+                "  } " +
+                "} else { " +
+                "  Write-Output ('Microsoft Store ready: ' + $pkgAfter.PackageFullName) " +
+                "}";
+
+            int code = await host.RunProcessAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -EncodedCommand " + EncodePsCommand(psStore), false, 240000);
+            if (code == 0)
+                host.AppendLog("[OK] Microsoft Store enable/restore workflow completed.\n", Color.FromArgb(134, 239, 172));
+            else
+                host.AppendLog(string.Format("[Warning] Microsoft Store restore script exited with code {0}. Check output above.\n", code), Color.FromArgb(253, 224, 71));
+        }
+
+        private async Task ExecuteEnableMicrosoftDefenderAsync()
+        {
+            host.AppendLog("Clearing Microsoft Defender disable policies...\n", Color.FromArgb(125, 211, 252));
+            string defRoot = @"SOFTWARE\Policies\Microsoft\Windows Defender";
+            DeleteRegValueIfExists(Registry.LocalMachine, defRoot, "DisableAntiSpyware");
+            DeleteRegValueIfExists(Registry.LocalMachine, defRoot, "DisableAntiVirus");
+
+            string rtpPath = defRoot + @"\Real-Time Protection";
+            DeleteRegValueIfExists(Registry.LocalMachine, rtpPath, "DisableRealtimeMonitoring");
+            DeleteRegValueIfExists(Registry.LocalMachine, rtpPath, "DisableBehaviorMonitoring");
+            DeleteRegValueIfExists(Registry.LocalMachine, rtpPath, "DisableOnAccessProtection");
+            DeleteRegValueIfExists(Registry.LocalMachine, rtpPath, "DisableScanOnRealtimeEnable");
+            DeleteRegValueIfExists(Registry.LocalMachine, rtpPath, "DisableIOAVProtection");
+
+            DeleteRegValueIfExists(Registry.LocalMachine, defRoot + @"\Spynet", "DisableBlockAtFirstSeen");
+            DeleteRegValueIfExists(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Systray", "HideSystray");
+
+            if (!IsDefenderBinaryPresent())
+            {
+                host.AppendLog("MsMpEng.exe not found. Attempting DISM restore of Windows-Defender feature...\n", Color.FromArgb(253, 224, 71));
+                await host.RunProcessAsync("dism.exe", "/Online /Enable-Feature /FeatureName:Windows-Defender /All /NoRestart", false, 300000);
+                if (!IsDefenderBinaryPresent())
+                {
+                    host.AppendLog("[Warning] Microsoft Defender binaries (MsMpEng.exe) are still missing. This Windows installation may have had Defender stripped from the ISO — a Windows in-place repair upgrade is required to restore missing binaries.\n", Color.FromArgb(253, 224, 71));
+                }
+            }
+
+            host.AppendLog("Ensuring Windows Security & Defender services are enabled...\n", Color.FromArgb(125, 211, 252));
+            string[] secServices = new[] { "SecurityHealthService", "wscsvc", "mpssvc", "WinDefend", "WdNisSvc" };
+            foreach (string svc in secServices)
+            {
+                await host.RunProcessAsync("sc.exe", "config " + svc + " start= auto", true);
+                await host.RunProcessAsync("sc.exe", "start " + svc, true);
+            }
+
+            string psDef =
+                "$ErrorActionPreference = 'Continue'; " +
+                "try { Set-MpPreference -DisableRealtimeMonitoring $false -DisableBehaviorMonitoring $false -DisableIOAVProtection $false -ErrorAction SilentlyContinue } catch {}; " +
+                "$secPkg = Get-AppxPackage -AllUsers Microsoft.SecHealthUI -ErrorAction SilentlyContinue; " +
+                "if ($secPkg) { " +
+                "  Write-Output 'Repairing Windows Security UI (Microsoft.SecHealthUI)...'; " +
+                "  Get-AppxPackage -AllUsers Microsoft.SecHealthUI | ForEach-Object { " +
+                "    $m = Join-Path $_.InstallLocation 'AppXManifest.xml'; " +
+                "    if (Test-Path $m) { Add-AppxPackage -DisableDevelopmentMode -Register $m -ErrorAction SilentlyContinue } " +
+                "  }; " +
+                "  if (Get-Command Reset-AppxPackage -ErrorAction SilentlyContinue) { " +
+                "    Get-AppxPackage Microsoft.SecHealthUI | ForEach-Object { Reset-AppxPackage -Package $_.PackageFullName -ErrorAction SilentlyContinue } " +
+                "  } " +
+                "} else { " +
+                "  Write-Output 'Note: Microsoft.SecHealthUI package files were not found in WindowsApps.' " +
+                "} " +
+                "try { " +
+                "  $st = Get-MpComputerStatus -ErrorAction Stop; " +
+                "  Write-Output ('Defender Status -> AMServiceEnabled=' + $st.AMServiceEnabled + ', AntivirusEnabled=' + $st.AntivirusEnabled + ', RealTimeProtectionEnabled=' + $st.RealTimeProtectionEnabled) " +
+                "} catch { " +
+                "  Write-Output 'Defender status check unavailable right now (a restart may be needed, or Defender binaries are stripped on this image).' " +
+                "}";
+
+            int code = await host.RunProcessAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -EncodedCommand " + EncodePsCommand(psDef), false, 180000);
+            if (code == 0)
+                host.AppendLog("[OK] Microsoft Defender & Windows Security UI restore completed.\n", Color.FromArgb(134, 239, 172));
+            else
+                host.AppendLog(string.Format("[Warning] Defender restore script exited with code {0}. Review log above (restart may be required).\n", code), Color.FromArgb(253, 224, 71));
         }
     }
 }

@@ -162,16 +162,6 @@
           <span data-i18n="helpBtn">Help?</span>
         </a>
 
-        <a href="https://www.mediafire.com/folder/alo1p7uroxir1/%23EPLUS" target="_blank" rel="noopener noreferrer"
-          class="topbar-btn root-folder-link" id="root-folder-link" title="Open full #EPLUS MediaFire repository">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path
-              d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
-          </svg>
-          <span id="root-folder-label">Open Main MediaFire Folder</span>
-        </a>
-
         <button type="button" class="topbar-btn cp-open-btn" id="control-panel-btn" aria-label="Open Link Control Panel" title="Open Link Control Panel">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="4" x2="4" y1="21" y2="14" />
@@ -185,7 +175,6 @@
             <line x1="18" x2="22" y1="16" y2="16" />
           </svg>
           <span data-i18n="controlPanelBtn">Control Panel</span>
-          <span class="cp-disabled-badge mono" id="cp-disabled-badge" hidden>0</span>
         </button>
 
         <!-- Add future feature buttons here with class="topbar-btn" — uniform height & auto-wraps cleanly across 2+ lines -->
@@ -871,7 +860,7 @@
           </svg>
         </div>
         <h2 class="auth-modal-title" id="auth-modal-title" data-i18n="authTitle">Restricted Catalog Access</h2>
-        <p class="auth-modal-subtitle" data-i18n="authSubtitle">Enter the master passcode to unlock search and view the full file catalog.</p>
+        <p class="auth-modal-subtitle" id="auth-modal-subtitle" data-i18n="authSubtitle">Enter the master passcode to unlock search and view the full file catalog.</p>
       </div>
 
       <form class="auth-form" id="auth-form" onsubmit="return false;">
@@ -900,7 +889,7 @@
         </div>
 
         <button type="submit" class="auth-submit-btn" id="auth-submit-btn">
-          <span data-i18n="authSubmit">Unlock Catalog</span>
+          <span id="auth-submit-label" data-i18n="authSubmit">Unlock Catalog</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M5 12h14" />
             <path d="m12 5 7 7-7 7" />
@@ -935,6 +924,13 @@
         </div>
         <div class="cp-header-right">
           <div class="cp-stats-row">
+            <span class="cp-stat-pill cp-stat-visits mono" id="cp-stat-visits" title="Site Visits">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <span id="cp-stat-visits-text">0 Visits</span>
+            </span>
             <span class="cp-stat-pill mono" id="cp-stat-total">0 Total</span>
             <span class="cp-stat-pill cp-stat-active mono" id="cp-stat-active">0 Active</span>
             <span class="cp-stat-pill cp-stat-disabled mono" id="cp-stat-disabled">0 Disabled</span>
@@ -1077,7 +1073,6 @@
           <line x1="18" x2="22" y1="16" y2="16" />
         </svg>
         <span data-i18n="mnavControl">Control</span>
-        <span class="mnav-badge mono" id="mnav-cp-badge" hidden>0</span>
       </button>
 
       <button type="button" class="mnav-item" id="mnav-menu">
@@ -1125,16 +1120,6 @@
           <span data-i18n="helpBtn">Help?</span>
         </a>
 
-        <a href="https://www.mediafire.com/folder/alo1p7uroxir1/%23EPLUS" target="_blank" rel="noopener noreferrer"
-          class="mobile-sheet-item">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path
-              d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
-          </svg>
-          <span id="msheet-folder-label" data-i18n="rootFolderLabel">Open Main MediaFire Folder</span>
-        </a>
-
         <button type="button" class="mobile-sheet-item" id="msheet-cp-btn">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
@@ -1149,7 +1134,6 @@
             <line x1="18" x2="22" y1="16" y2="16" />
           </svg>
           <span data-i18n="controlPanelBtn">Control Panel</span>
-          <span class="cp-disabled-badge mono" id="msheet-cp-badge" hidden>0</span>
         </button>
       </div>
 

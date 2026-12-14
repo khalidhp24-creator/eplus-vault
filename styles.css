@@ -2276,6 +2276,15 @@ h1, h2, h3, h4, h5, h6,
   color: #e11d48;
 }
 
+.cp-stat-visits {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--accent-bg);
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+}
+
 [data-theme="dark"] .cp-stat-disabled {
   color: #fda4af;
 }

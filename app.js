@@ -24,11 +24,17 @@
     "https://urdyjiatqzdvkjwiruop.supabase.co/rest/v1/eplus_vault_config?id=eq.pinned_links&select=payload";
   const SUPABASE_SAVE_PINNED_RPC =
     "https://urdyjiatqzdvkjwiruop.supabase.co/rest/v1/rpc/save_eplus_pinned_links";
+  const SUPABASE_VISITS_URL =
+    "https://urdyjiatqzdvkjwiruop.supabase.co/rest/v1/eplus_vault_config?id=eq.visit_stats&select=payload";
+  const SUPABASE_RECORD_VISIT_RPC =
+    "https://urdyjiatqzdvkjwiruop.supabase.co/rest/v1/rpc/record_eplus_visit";
   const SUPABASE_ANON_KEY =
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyZHlqaWF0cXpkdmtqd2lydW9wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg1ODM1OTAsImV4cCI6MjEwNDE1OTU5MH0.Agbn6e-iyygekRCHhqDklHnt_svgePv5pnAwQEOb0dA";
   const DISABLED_STORAGE_KEY = "eplus_disabled_links_v1";
   const PINNED_STORAGE_KEY = "eplus_pinned_links_v1";
   const RECENT_STORAGE_KEY = "eplus_recent_downloads_v1";
+  const VISIT_SESSION_KEY = "eplus_visit_recorded_session_v1";
+  const VISIT_CACHE_KEY = "eplus_visit_stats_cache_v1";
   const QA_COLLAPSED_KEY = "eplus_qa_collapsed_v1";
   const MAX_RECENT_DOWNLOADS = 12;
   const ADMIN_PASS_SESSION_KEY = "eplus_admin_pass_session";
@@ -57,6 +63,8 @@
   let qaActiveTab = "pinned";
   let qaCollapsed = localStorage.getItem(QA_COLLAPSED_KEY) === "true";
   let pendingOpenControlPanel = false;
+  let authModalMode = "catalog";
+  let visitStats = { total: 0, today: 0, today_date: "", last_visit: "" };
   let cpSearchQuery = "";
   let cpFilter = "all";
   let cpCategory = "all";
@@ -134,6 +142,11 @@
       authSubmit: "Unlock Catalog",
       authErrEmpty: "Please enter the passcode.",
       authErrInvalid: "Incorrect passcode. Please try again.",
+      editorAuthTitle: "Catalog Editor Login",
+      editorAuthSubtitle: "Enter the editor passcode to open the Control Panel and manage catalog links.",
+      editorAuthPlaceholder: "Enter editor passcode",
+      editorAuthSubmit: "Unlock Editor",
+      editorAuthErrInvalid: "Incorrect editor passcode. Please enter the editor passcode.",
       toastUnlocked: "Access granted — Catalog unlocked!",
       toastLocked: "Logged out — Catalog locked.",
       confirmLogout: "Are you sure you want to log out and lock the catalog?",
@@ -229,6 +242,12 @@
       qfPassword: "Has Password",
       qfClear: "Clear Filters",
       cpStatPinned: (n) => `${n} Pinned`,
+      cpStatVisits: (total, today) =>
+        today > 0
+          ? `${total.toLocaleString("en-US")} Visits · ${today.toLocaleString("en-US")} Today`
+          : `${total.toLocaleString("en-US")} Visits`,
+      cpVisitsTitle: (last) =>
+        last ? `Total site visits (Last visit: ${last} Cairo time)` : "Total site visits",
       cpFilterPinned: "Pinned",
       cpPinTitle: (pinned) => (pinned ? "Unpin from Team Favorites" : "Pin to Team Favorites"),
       cpPinnedToast: (name) => `Pinned "${name}" for the team`,
@@ -301,6 +320,11 @@
       authSubmit: "فتح الدليل",
       authErrEmpty: "يرجى إدخال رمز المرور.",
       authErrInvalid: "رمز المرور غير صحيح، يرجى المحاولة مرة أخرى.",
+      editorAuthTitle: "دخول محرر الدليل",
+      editorAuthSubtitle: "أدخل رمز المحرر لفتح لوحة التحكم وتعديل روابط الفهرس.",
+      editorAuthPlaceholder: "أدخل رمز المحرر",
+      editorAuthSubmit: "فتح لوحة التحكم",
+      editorAuthErrInvalid: "رمز المحرر غير صحيح، يرجى إدخال رمز المحرر.",
       toastUnlocked: "تم السماح بالدخول — تم فتح دليل الملفات!",
       toastLocked: "تم تسجيل الخروج — تم قفل دليل الملفات.",
       confirmLogout: "هل أنت متأكد من تسجيل الخروج وقفل دليل الملفات؟",
@@ -396,6 +420,12 @@
       qfPassword: "محمي بكلمة مرور",
       qfClear: "مسح الفلاتر",
       cpStatPinned: (n) => `${n} مثبّت`,
+      cpStatVisits: (total, today) =>
+        today > 0
+          ? `${total.toLocaleString("en-US")} زيارة · ${today.toLocaleString("en-US")} اليوم`
+          : `${total.toLocaleString("en-US")} زيارة`,
+      cpVisitsTitle: (last) =>
+        last ? `إجمالي زيارات الموقع (آخر زيارة: ${last} بتوقيت القاهرة)` : "إجمالي زيارات الموقع",
       cpFilterPinned: "المثبّتة",
       cpPinTitle: (pinned) => (pinned ? "إلغاء تثبيت الرابط للفريق" : "تثبيت الرابط للفريق"),
       cpPinnedToast: (name) => `تم تثبيت "${name}" للفريق`,
@@ -489,8 +519,9 @@
     }
   }
 
-  // Master Passcode Auth Gate (SHA-256 hash of 'eplus2026')
+  // Passcode Auth Gates (Catalog: 'eplus2026', Catalog Editor / Control Panel: 'k2027')
   const MASTER_HASH = "abb48cfb7c3ef837d77c518a26ef8bcf949b82d74ca1b8c5db3623c8fbfe205e";
+  const EDITOR_HASH = "50694f4988613df5e1c8b2da1c05d940d763e5aa23a946cbfa5e4c8898c5e57c";
   const AUTH_STORAGE_KEY = "eplus_auth_verified_v1";
   let isAuthenticated = localStorage.getItem(AUTH_STORAGE_KEY) === "true";
 
@@ -499,8 +530,6 @@
   const brandBadgeEl = document.getElementById("brand-badge");
   const heroTitleEl = document.getElementById("hero-title");
   const heroSubtitleEl = document.getElementById("hero-subtitle");
-  const rootFolderLinkEl = document.getElementById("root-folder-link");
-  const rootFolderLabelEl = document.getElementById("root-folder-label");
   const toolkitDownloadBtn = document.getElementById("toolkit-download-btn");
   const toolkitHelpBtn = document.getElementById("toolkit-help-btn");
   const langToggleBtn = document.getElementById("lang-toggle-btn");
@@ -520,6 +549,9 @@
   const authModalBackdrop = document.getElementById("auth-modal-backdrop");
   const authModalCloseBtn = document.getElementById("auth-modal-close-btn");
   const authModalCard = authModalBackdrop ? authModalBackdrop.querySelector(".auth-modal-card") : null;
+  const authModalTitleEl = document.getElementById("auth-modal-title");
+  const authModalSubtitleEl = document.getElementById("auth-modal-subtitle");
+  const authSubmitLabelEl = document.getElementById("auth-submit-label");
   const authForm = document.getElementById("auth-form");
   const authPasscodeInput = document.getElementById("auth-passcode-input");
   const authVisibilityBtn = document.getElementById("auth-visibility-btn");
@@ -527,9 +559,10 @@
 
   // Control Panel DOM Elements
   const controlPanelBtn = document.getElementById("control-panel-btn");
-  const cpDisabledBadge = document.getElementById("cp-disabled-badge");
   const cpModalBackdrop = document.getElementById("cp-modal-backdrop");
   const cpModalCloseBtn = document.getElementById("cp-modal-close-btn");
+  const cpStatVisits = document.getElementById("cp-stat-visits");
+  const cpStatVisitsText = document.getElementById("cp-stat-visits-text");
   const cpStatTotal = document.getElementById("cp-stat-total");
   const cpStatActive = document.getElementById("cp-stat-active");
   const cpStatDisabled = document.getElementById("cp-stat-disabled");
@@ -592,11 +625,9 @@
   const mnavCatalogBtn = document.getElementById("mnav-catalog");
   const mnavControlBtn = document.getElementById("mnav-control");
   const mnavMenuBtn = document.getElementById("mnav-menu");
-  const mnavCpBadge = document.getElementById("mnav-cp-badge");
   const mobileSheetBackdrop = document.getElementById("mobile-sheet-backdrop");
   const mobileSheetCloseBtn = document.getElementById("mobile-sheet-close");
   const msheetCpBtn = document.getElementById("msheet-cp-btn");
-  const msheetCpBadge = document.getElementById("msheet-cp-badge");
   const msheetLangBtn = document.getElementById("msheet-lang-btn");
   const msheetThemeBtn = document.getElementById("msheet-theme-btn");
   const msheetDesktopBtn = document.getElementById("msheet-desktop-btn");
@@ -869,8 +900,6 @@
     document.title = `${titleText} — ${t("pageTitleSuffix")}`;
     if (brandBadgeEl) brandBadgeEl.textContent = t("siteBadge");
     if (heroSubtitleEl) heroSubtitleEl.textContent = t("siteSubtitle");
-    if (rootFolderLabelEl) rootFolderLabelEl.textContent = t("rootFolderLabel");
-    if (rootFolderLinkEl) rootFolderLinkEl.title = t("rootFolderTitle");
     if (toolkitDownloadBtn) toolkitDownloadBtn.title = t("toolkitTitle");
     if (toolkitHelpBtn) toolkitHelpBtn.title = t("helpTitle");
     document.querySelectorAll(".perm-card-help-btn").forEach((btn) => {
@@ -880,7 +909,7 @@
     if (viewListBtn) viewListBtn.title = t("viewListTitle");
     if (catScrollLeftBtn) catScrollLeftBtn.title = t("catScrollLeft");
     if (catScrollRightBtn) catScrollRightBtn.title = t("catScrollRight");
-    if (authPasscodeInput) authPasscodeInput.placeholder = t("authPlaceholder");
+    applyAuthModalCopy();
     if (controlPanelBtn) controlPanelBtn.title = t("controlPanelTitle");
     if (cpSearchInput) cpSearchInput.placeholder = t("cpSearchPlaceholder");
     if (cpPasscodeInput) cpPasscodeInput.placeholder = t("cpUnlockPlaceholder");
@@ -1240,7 +1269,29 @@
       }
     }
     // Simple fast fallback hash for compatibility
-    return (str === "eplus2026") ? MASTER_HASH : "invalid";
+    if (str === "eplus2026") return MASTER_HASH;
+    if (str === "k2027") return EDITOR_HASH;
+    return "invalid";
+  }
+
+  function isEditorAuthenticated() {
+    return Boolean(sessionStorage.getItem(ADMIN_PASS_SESSION_KEY));
+  }
+
+  function applyAuthModalCopy() {
+    const isEditor = authModalMode === "editor";
+    if (authModalTitleEl) {
+      authModalTitleEl.textContent = t(isEditor ? "editorAuthTitle" : "authTitle");
+    }
+    if (authModalSubtitleEl) {
+      authModalSubtitleEl.textContent = t(isEditor ? "editorAuthSubtitle" : "authSubtitle");
+    }
+    if (authPasscodeInput) {
+      authPasscodeInput.placeholder = t(isEditor ? "editorAuthPlaceholder" : "authPlaceholder");
+    }
+    if (authSubmitLabelEl) {
+      authSubmitLabelEl.textContent = t(isEditor ? "editorAuthSubmit" : "authSubmit");
+    }
   }
 
   function updateAuthUI() {
@@ -1287,7 +1338,9 @@
     renderQuickAccessPanel();
   }
 
-  function openAuthModal() {
+  function openAuthModal(mode = "catalog") {
+    authModalMode = mode === "editor" ? "editor" : "catalog";
+    applyAuthModalCopy();
     if (authModalBackdrop) {
       authModalBackdrop.hidden = false;
       if (authErrorMsg) {
@@ -1306,6 +1359,7 @@
       authModalBackdrop.hidden = true;
       if (authPasscodeInput) authPasscodeInput.blur();
     }
+    authModalMode = "catalog";
     pendingOpenControlPanel = false;
   }
 
@@ -1318,12 +1372,41 @@
     }
 
     const hashed = await sha256Hex(passcode);
-    if (hashed === MASTER_HASH || passcode === "eplus2026") {
+    const isEditorPass = hashed === EDITOR_HASH || passcode === "k2027";
+    const isCatalogPass = hashed === MASTER_HASH || passcode === "eplus2026";
+
+    if (authModalMode === "editor") {
+      if (!isEditorPass) {
+        showAuthError(t("editorAuthErrInvalid"));
+        return;
+      }
       const shouldOpenCp = pendingOpenControlPanel;
       pendingOpenControlPanel = false;
       isAuthenticated = true;
       localStorage.setItem(AUTH_STORAGE_KEY, "true");
       sessionStorage.setItem(ADMIN_PASS_SESSION_KEY, passcode);
+      updateAuthUI();
+      closeAuthModal();
+      showToast(t("toastUnlocked"));
+      renderTabs();
+      renderDirectory();
+      applyView(currentView);
+      if (shouldOpenCp) {
+        openControlPanel();
+      }
+      return;
+    }
+
+    if (isCatalogPass || isEditorPass) {
+      const shouldOpenCp = pendingOpenControlPanel && isEditorPass;
+      pendingOpenControlPanel = false;
+      isAuthenticated = true;
+      localStorage.setItem(AUTH_STORAGE_KEY, "true");
+      if (isEditorPass) {
+        sessionStorage.setItem(ADMIN_PASS_SESSION_KEY, passcode);
+      } else {
+        sessionStorage.removeItem(ADMIN_PASS_SESSION_KEY);
+      }
       updateAuthUI();
       closeAuthModal();
       showToast(t("toastUnlocked"));
@@ -1421,20 +1504,96 @@
     if (heroPermBox) {
       heroPermBox.hidden = cards.length > 0 && visibleCount === 0;
     }
+  }
 
-    const totalDisabled = disabledFiles.size + disabledPermanent.size;
-    if (cpDisabledBadge) {
-      cpDisabledBadge.textContent = String(totalDisabled);
-      cpDisabledBadge.hidden = totalDisabled === 0;
+  function loadVisitStatsFromLocal() {
+    try {
+      const raw = localStorage.getItem(VISIT_CACHE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        visitStats = {
+          total: Number(parsed.total) || 0,
+          today: Number(parsed.today) || 0,
+          today_date: String(parsed.today_date || ""),
+          last_visit: String(parsed.last_visit || "")
+        };
+      }
+    } catch (err) {
+      console.warn("Could not parse cached visit stats:", err);
     }
-    if (mnavCpBadge) {
-      mnavCpBadge.textContent = String(totalDisabled);
-      mnavCpBadge.hidden = totalDisabled === 0;
+  }
+
+  function saveVisitStatsToLocal() {
+    try {
+      localStorage.setItem(VISIT_CACHE_KEY, JSON.stringify(visitStats));
+    } catch (err) {
+      console.warn("Could not store cached visit stats:", err);
     }
-    if (msheetCpBadge) {
-      msheetCpBadge.textContent = String(totalDisabled);
-      msheetCpBadge.hidden = totalDisabled === 0;
+  }
+
+  function applyVisitStatsPayload(payload) {
+    if (!payload || typeof payload !== "object") return;
+    visitStats = {
+      total: Number(payload.total) || 0,
+      today: Number(payload.today) || 0,
+      today_date: String(payload.today_date || ""),
+      last_visit: String(payload.last_visit || "")
+    };
+    saveVisitStatsToLocal();
+    renderVisitCounter();
+  }
+
+  function renderVisitCounter() {
+    if (cpStatVisitsText) {
+      cpStatVisitsText.textContent = t("cpStatVisits")(visitStats.total || 0, visitStats.today || 0);
     }
+    if (cpStatVisits) {
+      cpStatVisits.title = t("cpVisitsTitle")(visitStats.last_visit || "");
+    }
+  }
+
+  function fetchVisitStatsFromSupabase() {
+    return fetch(SUPABASE_VISITS_URL, {
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+      }
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((rows) => {
+        if (Array.isArray(rows) && rows[0] && rows[0].payload) {
+          applyVisitStatsPayload(rows[0].payload);
+        }
+      })
+      .catch(() => {
+        // Offline or local fallback already applied
+      });
+  }
+
+  function recordSiteVisit() {
+    if (sessionStorage.getItem(VISIT_SESSION_KEY) === "1") {
+      return fetchVisitStatsFromSupabase();
+    }
+    return fetch(SUPABASE_RECORD_VISIT_RPC, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+      },
+      body: "{}"
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (payload && typeof payload === "object") {
+          sessionStorage.setItem(VISIT_SESSION_KEY, "1");
+          applyVisitStatsPayload(payload);
+        } else {
+          return fetchVisitStatsFromSupabase();
+        }
+      })
+      .catch(() => fetchVisitStatsFromSupabase());
   }
 
   function refreshSiteAfterDisableChange() {
@@ -2003,6 +2162,7 @@
     if (cpStatActive) cpStatActive.textContent = t("cpStatActive")(activeCount);
     if (cpStatDisabled) cpStatDisabled.textContent = t("cpStatDisabled")(disabledCount);
     if (cpStatPinned) cpStatPinned.textContent = t("cpStatPinned")(pinnedCount);
+    renderVisitCounter();
 
     if (cpFilterPills) {
       cpFilterPills.querySelectorAll(".cp-pill-btn").forEach((btn) => {
@@ -2141,6 +2301,7 @@
     cpModalBackdrop.hidden = false;
     updateCpUnlockBanner();
     renderControlPanel();
+    fetchVisitStatsFromSupabase();
     if (cpSearchInput) {
       setTimeout(() => cpSearchInput.focus(), 60);
     }
@@ -2293,10 +2454,14 @@
     applySkin(currentSkin, { autoColorMode: false, showFeedback: false });
     applyMobileTheme(mobileThemePref, false);
 
-    // 0. Load disabled, pinned & recent links from localStorage & exclude skipped file extensions (.txt, .xls, .xlsx)
+    // 0. Load disabled, pinned, recent & cached visit stats from localStorage & validate editor session
+    if (sessionStorage.getItem(ADMIN_PASS_SESSION_KEY) === "eplus2026") {
+      sessionStorage.removeItem(ADMIN_PASS_SESSION_KEY);
+    }
     loadDisabledFromLocal();
     loadPinnedFromLocal();
     loadRecentFromLocal();
+    loadVisitStatsFromLocal();
     if (Array.isArray(config.files)) {
       config.files = config.files.filter((f) => !isSkippedFile(f));
     }
@@ -2352,9 +2517,9 @@
     // 4. Link Control Panel Events
     if (controlPanelBtn) {
       controlPanelBtn.addEventListener("click", () => {
-        if (!isAuthenticated) {
+        if (!isEditorAuthenticated()) {
           pendingOpenControlPanel = true;
-          openAuthModal();
+          openAuthModal("editor");
           return;
         }
         openControlPanel();
@@ -2374,7 +2539,7 @@
         const pass = cpPasscodeInput.value.trim();
         if (!pass) return;
         const hashed = await sha256Hex(pass);
-        if (hashed === MASTER_HASH || pass === "eplus2026") {
+        if (hashed === EDITOR_HASH || pass === "k2027") {
           sessionStorage.setItem(ADMIN_PASS_SESSION_KEY, pass);
           cpPasscodeInput.value = "";
           updateCpUnlockBanner();
@@ -2636,10 +2801,6 @@
         cpSizeValueInput.focus();
         renderControlPanel();
       });
-    }
-
-    if (rootFolderLinkEl && config.site.rootFolderUrl) {
-      rootFolderLinkEl.href = config.site.rootFolderUrl;
     }
 
     applyLanguage(currentLang);
@@ -3098,9 +3259,10 @@
         // Offline or local fallback already rendered from data.js
       });
 
-    // Fetch live disabled & pinned links from Supabase for all visitors
+    // Fetch live disabled, pinned & visit counter stats from Supabase
     fetchDisabledLinksFromSupabase();
     fetchPinnedLinksFromSupabase();
+    recordSiteVisit();
   }
 
   if (document.readyState === "loading") {

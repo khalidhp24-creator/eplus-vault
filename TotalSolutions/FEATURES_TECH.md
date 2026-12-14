@@ -38,7 +38,7 @@
 
 ## 3. Complete Module Inventory
 
-### A. Module 1 — `ModuleSystemToolkit.cs` (17 Actions, `69-89`)
+### A. Module 1 — `ModuleSystemToolkit.cs` (19 Actions, `81-104`)
 - **UI (`97-225, 264-400`):** 6 category buttons (`All`, `System & Users`, `Power & Sleep`, `Network & Firewall`, `Maintenance & Repair`, `Region & Language`), live `txtSearch` (Title/Description), `Select Visible`, `Clear`, right-hand Drag-and-Drop `lstJobQueue` (`320px`) with `Up`/`Down`/`Remove`/`Clear`/`Run Queue in Order`.
 - **Actions:**
   - `[1]` *System Info (OS, Network, Adapters)* (non-selectable, `403-416`): Logs `MachineName`, `UserName`, `OSVersion`, active IPv4 adapters.
@@ -58,6 +58,8 @@
   - `[15]` *DISM Scan* (`86`): `dism.exe /Online /Cleanup-Image /RestoreHealth`.
   - `[16]` *Set Regional Settings (dd/MM/yyyy, en-US)* (`88, 528-541`): Sets `sShortDate`, `sTimeFormat`, `LocaleName` in `HKCU\Control Panel\International`.
   - `[17]` *Set Keyboard Layout to EN (US) & AR (Egypt)* (`89, 543-556`): Clears `HKCU\Keyboard Layout\Preload`, writes `"1"="00000409"`, `"2"="00000c01"`.
+  - `[18]` *Enable / Restore Microsoft Store (Win 10 & 11)*: Clears `RemoveWindowsStore`/`DisableStoreApps` policies (`HKLM`/`HKCU`), starts `InstallService`/`ClipSVC`/`AppXSvc`/`LicenseManager`/`BITS`/`wuauserv`, re-registers `Microsoft.WindowsStore` & `Microsoft.StorePurchaseApp`, and runs `wsreset.exe -i` if Store is missing.
+  - `[19]` *Enable / Restore Microsoft Defender & Security UI (Win 10 & 11)*: Clears Defender disable policies (`DisableAntiSpyware`, `DisableRealtimeMonitoring`, etc.), checks `MsMpEng.exe` and attempts `DISM /Enable-Feature /FeatureName:Windows-Defender` if missing, configures/starts `SecurityHealthService`/`wscsvc`/`mpssvc`/`WinDefend`/`WdNisSvc`, enables Real-Time Protection, repairs/re-registers `Microsoft.SecHealthUI`, and logs `Get-MpComputerStatus`.
 
 ### B. Module 2 — `ModuleRemoteViewers.cs` (8 Tools)
 - **Tools (`61-189`):** `AnyDesk` (default), `RustDesk` (default), `TeamViewer`, `UltraViewer`, `TightVNC`, `UltraVNC`, `RealVNC Viewer` (winget only), `Chrome Remote Desktop` (winget only).
