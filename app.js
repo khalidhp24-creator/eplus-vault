@@ -62,6 +62,9 @@
   let activeQuickFilters = new Set();
   let qaActiveTab = "pinned";
   let qaCollapsed = localStorage.getItem(QA_COLLAPSED_KEY) === "true";
+  let permPrintersExpanded = false;
+  let permPrintersBrand = "all";
+  let permPrintersQuery = "";
   let pendingOpenControlPanel = false;
   let authModalMode = "catalog";
   let visitStats = { total: 0, today: 0, today_date: "", last_visit: "" };
@@ -256,6 +259,20 @@
       sectionPinnedDesc: "Tools and packages pinned by the team inside the Control Panel.",
       sectionRecentTitle: "Recent Downloads",
       sectionRecentDesc: "Your last 12 downloaded tools and archives in this browser.",
+      permPrintersTitle: "Printer Drivers",
+      permPrintersSub: "Xprinter · Bixolon · Zebra · Epson · TSC/GoDEX · HP & POS",
+      permPrintersBadge: (n) => `${n} Drivers`,
+      permPrintersSearchPlaceholder: (n) =>
+        `Search ${n} printer drivers (Xprinter, Zebra, HP, APD)...`,
+      permPrintersEmpty: "No printer drivers match your current filter.",
+      permPrinterBrandAll: "All",
+      permPrinterBrandXprinter: "Xprinter / POS80",
+      permPrinterBrandBixolon: "Bixolon",
+      permPrinterBrandZebra: "Zebra",
+      permPrinterBrandEpson: "Epson (APD)",
+      permPrinterBrandBarcode: "Barcode & Label",
+      permPrinterBrandLaser: "HP & Laser",
+      permPrinterBrandPos: "Star / SPRT & POS",
       categories: {}
     },
     ar: {
@@ -434,6 +451,20 @@
       sectionPinnedDesc: "الأدوات والملفات المثبّتة عبر لوحة التحكم لتكون في متناول الفريق فوراً.",
       sectionRecentTitle: "التحميلات الأخيرة",
       sectionRecentDesc: "آخر 12 ملفاً قمت بتحميلها من هذا المتصفح.",
+      permPrintersTitle: "تعريفات الطابعات",
+      permPrintersSub: "Xprinter · Bixolon · Zebra · Epson · طابعات الباركود والليزر",
+      permPrintersBadge: (n) => `${n} تعريف`,
+      permPrintersSearchPlaceholder: (n) =>
+        `ابحث في ${n} تعريف طابعة (Xprinter، Zebra، HP، APD)...`,
+      permPrintersEmpty: "لا توجد تعريفات طابعات مطابقة للبحث الحالي.",
+      permPrinterBrandAll: "الكل",
+      permPrinterBrandXprinter: "Xprinter / POS80",
+      permPrinterBrandBixolon: "Bixolon",
+      permPrinterBrandZebra: "Zebra",
+      permPrinterBrandEpson: "Epson (APD)",
+      permPrinterBrandBarcode: "الباركود والملصقات",
+      permPrinterBrandLaser: "HP والليزر",
+      permPrinterBrandPos: "Star / SPRT وأدوات الكاشير",
       categories: {
         "whats-new": {
           name: "ما الجديد (سجل التحديثات والإصدارات)",
@@ -608,6 +639,16 @@
   const qaItemsGridEl = document.getElementById("qa-items-grid");
   const quickFilterBarEl = document.getElementById("quick-filter-bar");
   const qfClearBtn = document.getElementById("qf-clear-btn");
+
+  // Collapsible Printer Drivers Menu DOM Elements
+  const permPrintersMenuEl = document.getElementById("perm-printers-menu");
+  const permPrintersToggleBtn = document.getElementById("perm-printers-toggle");
+  const permPrintersBodyEl = document.getElementById("perm-printers-body");
+  const permPrintersCountEl = document.getElementById("perm-printers-count");
+  const permPrintersSearchInput = document.getElementById("perm-printers-search");
+  const permPrintersSearchClearBtn = document.getElementById("perm-printers-search-clear");
+  const permPrintersBrandsEl = document.getElementById("perm-printers-brands");
+  const permPrintersGridEl = document.getElementById("perm-printers-grid");
 
   // Skin Switcher DOM Elements
   const skinSwitcherEl = document.getElementById("skin-switcher");
@@ -938,6 +979,7 @@
     updateAuthUI();
     applyDisabledPermanentLinks();
     applyPinnedPermanentIndicators();
+    renderPermPrintersMenu();
     renderQuickAccessPanel();
     updateCpSyncBadge();
 
@@ -1500,9 +1542,15 @@
       if (!isOff) visibleCount++;
     });
 
+    const permGridBox = document.querySelector(".perm-tools-grid");
+    if (permGridBox) {
+      permGridBox.hidden = cards.length > 0 && visibleCount === 0;
+    }
+
     const heroPermBox = document.querySelector(".hero-permanent-tools");
     if (heroPermBox) {
-      heroPermBox.hidden = cards.length > 0 && visibleCount === 0;
+      heroPermBox.hidden =
+        cards.length > 0 && visibleCount === 0 && getAvailablePrinterDrivers().length === 0;
     }
   }
 
@@ -1599,6 +1647,7 @@
   function refreshSiteAfterDisableChange() {
     applyDisabledPermanentLinks();
     applyPinnedPermanentIndicators();
+    renderPermPrintersMenu();
     updateAuthUI();
     if (isAuthenticated) {
       renderTabs();
@@ -1923,6 +1972,128 @@
       }
     }
     showToast(t("qaRecentClearedToast"));
+  }
+
+  const PRINTER_BRAND_DEFS = [
+    { key: "xprinter", i18nKey: "permPrinterBrandXprinter", rx: /xprinter|xp80|xp-350|xp350|xinye|pos80|posprinter/i },
+    { key: "bixolon", i18nKey: "permPrinterBrandBixolon", rx: /bixolon|srp/i },
+    { key: "zebra", i18nKey: "permPrinterBrandZebra", rx: /zebra|zibra|lp2824/i },
+    { key: "epson", i18nKey: "permPrinterBrandEpson", rx: /epson|apd_|apd |t20|tm-/i },
+    {
+      key: "barcode",
+      i18nKey: "permPrinterBrandBarcode",
+      rx: /tsc|godex|argox|4barcode|gainscha|gprinter|rongta|citizen|honeywell|birch|datamax|intermec|sato|label|barcode/i
+    },
+    {
+      key: "laser",
+      i18nKey: "permPrinterBrandLaser",
+      rx: /\bhp\b|ljp|samsung|ml-|lexmark|fujitsu|canon|ricoh|brother|fineprint/i
+    },
+    { key: "pos", i18nKey: "permPrinterBrandPos", rx: null }
+  ];
+
+  function classifyPrinterBrand(item) {
+    const hay = `${item.name || ""} ${item.filename || ""}`.toLowerCase();
+    for (let i = 0; i < PRINTER_BRAND_DEFS.length - 1; i++) {
+      const def = PRINTER_BRAND_DEFS[i];
+      if (def.rx && def.rx.test(hay)) return def;
+    }
+    return PRINTER_BRAND_DEFS[PRINTER_BRAND_DEFS.length - 1];
+  }
+
+  function getAvailablePrinterDrivers() {
+    if (!Array.isArray(config.files)) return [];
+    return config.files
+      .filter((f) => f && f.category === "printer-drivers" && !isFileDisabled(f))
+      .slice()
+      .sort((a, b) =>
+        String(a.name || a.filename || "").localeCompare(
+          String(b.name || b.filename || ""),
+          undefined,
+          { sensitivity: "base" }
+        )
+      );
+  }
+
+  function renderPermPrintersMenu() {
+    if (!permPrintersMenuEl) return;
+    const allDrivers = getAvailablePrinterDrivers();
+    permPrintersMenuEl.hidden = allDrivers.length === 0;
+
+    if (permPrintersCountEl) {
+      permPrintersCountEl.textContent = t("permPrintersBadge")(allDrivers.length);
+    }
+    if (permPrintersSearchInput) {
+      permPrintersSearchInput.placeholder = t("permPrintersSearchPlaceholder")(allDrivers.length);
+    }
+    if (permPrintersToggleBtn) {
+      permPrintersToggleBtn.setAttribute("aria-expanded", permPrintersExpanded ? "true" : "false");
+      permPrintersToggleBtn.classList.toggle("is-expanded", permPrintersExpanded);
+    }
+    if (permPrintersBodyEl) {
+      permPrintersBodyEl.hidden = !permPrintersExpanded;
+    }
+    if (!permPrintersExpanded) return;
+
+    const brandCounts = {};
+    PRINTER_BRAND_DEFS.forEach((def) => {
+      brandCounts[def.key] = 0;
+    });
+    const annotated = allDrivers.map((item) => {
+      const brand = classifyPrinterBrand(item);
+      brandCounts[brand.key] = (brandCounts[brand.key] || 0) + 1;
+      return { item, brand };
+    });
+
+    if (permPrintersBrandsEl) {
+      let chipsHtml = `<button type="button" class="perm-printer-brand-btn ${permPrintersBrand === "all" ? "active" : ""}" data-printer-brand="all">${escapeHtml(t("permPrinterBrandAll"))} <span class="mono">(${allDrivers.length})</span></button>`;
+      PRINTER_BRAND_DEFS.forEach((def) => {
+        const cnt = brandCounts[def.key] || 0;
+        if (cnt === 0) return;
+        const active = permPrintersBrand === def.key;
+        chipsHtml += `<button type="button" class="perm-printer-brand-btn ${active ? "active" : ""}" data-printer-brand="${escapeHtml(def.key)}">${escapeHtml(t(def.i18nKey))} <span class="mono">(${cnt})</span></button>`;
+      });
+      permPrintersBrandsEl.innerHTML = chipsHtml;
+    }
+
+    if (permPrintersGridEl) {
+      const q = String(permPrintersQuery || "").trim().toLowerCase();
+      const filtered = annotated.filter(({ item, brand }) => {
+        if (permPrintersBrand !== "all" && brand.key !== permPrintersBrand) return false;
+        if (q) {
+          const hay = [item.name, item.filename, item.description, item.tag, item.size, t(brand.i18nKey)]
+            .join(" ")
+            .toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        permPrintersGridEl.innerHTML = `<div class="perm-printers-empty">${escapeHtml(t("permPrintersEmpty"))}</div>`;
+      } else {
+        permPrintersGridEl.innerHTML = filtered
+          .map(({ item, brand }) => {
+            const title = item.name || item.filename || item.id;
+            const url = item.url || "#";
+            const tooltip = item.description ? `${item.filename || title} — ${item.description}` : (item.filename || title);
+            return `
+              <a class="perm-printer-card" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" data-printer-id="${escapeHtml(item.id)}" title="${escapeHtml(tooltip)}">
+                <span class="perm-printer-card-icon" aria-hidden="true">${ICONS.download}</span>
+                <span class="perm-printer-card-body">
+                  <span class="perm-printer-card-name">${escapeHtml(title)}</span>
+                  <span class="perm-printer-card-meta mono">
+                    <span class="perm-printer-card-brand">${escapeHtml(t(brand.i18nKey))}</span>
+                    ${item.size ? `<span>${escapeHtml(item.size)}</span>` : ""}
+                  </span>
+                </span>
+                <span class="perm-printer-card-arrow" aria-hidden="true">${ICONS.external}</span>
+              </a>
+            `;
+          })
+          .join("");
+      }
+    }
   }
 
   function permCardToCatalogItem(entry) {
@@ -2664,6 +2835,64 @@
       }
     }
 
+    // 4d. Collapsible Printer Drivers Menu under Permanent Downloads
+    if (permPrintersToggleBtn) {
+      permPrintersToggleBtn.addEventListener("click", () => {
+        permPrintersExpanded = !permPrintersExpanded;
+        renderPermPrintersMenu();
+        if (permPrintersExpanded && permPrintersSearchInput) {
+          setTimeout(() => permPrintersSearchInput.focus(), 60);
+        }
+      });
+    }
+    if (permPrintersSearchInput) {
+      permPrintersSearchInput.addEventListener("input", () => {
+        permPrintersQuery = permPrintersSearchInput.value;
+        if (permPrintersSearchClearBtn) {
+          permPrintersSearchClearBtn.hidden = !permPrintersQuery;
+        }
+        renderPermPrintersMenu();
+      });
+    }
+    if (permPrintersSearchClearBtn && permPrintersSearchInput) {
+      permPrintersSearchClearBtn.addEventListener("click", () => {
+        permPrintersSearchInput.value = "";
+        permPrintersQuery = "";
+        permPrintersSearchClearBtn.hidden = true;
+        permPrintersSearchInput.focus();
+        renderPermPrintersMenu();
+      });
+    }
+    if (permPrintersBrandsEl) {
+      permPrintersBrandsEl.addEventListener("click", (e) => {
+        const chip = e.target.closest(".perm-printer-brand-btn[data-printer-brand]");
+        if (!chip) return;
+        permPrintersBrand = chip.getAttribute("data-printer-brand") || "all";
+        renderPermPrintersMenu();
+      });
+    }
+    if (permPrintersGridEl) {
+      permPrintersGridEl.addEventListener("click", (e) => {
+        const card = e.target.closest("a.perm-printer-card[data-printer-id]");
+        if (!card) return;
+        const id = card.getAttribute("data-printer-id");
+        const fileMatch = Array.isArray(config.files) ? config.files.find((f) => f.id === id) : null;
+        if (fileMatch) {
+          const url = card.getAttribute("href") || fileMatch.url || "";
+          recordRecentDownload({
+            kind: "file",
+            id: fileMatch.id,
+            name: fileMatch.name || fileMatch.filename || fileMatch.id,
+            filename: fileMatch.filename || "",
+            size: fileMatch.size || "",
+            tag: fileMatch.tag || "",
+            url,
+            isExternal: url.startsWith("http")
+          });
+        }
+      });
+    }
+
     const permGridEl = document.querySelector(".perm-tools-grid");
     if (permGridEl) {
       permGridEl.addEventListener("click", (e) => {
@@ -3240,6 +3469,8 @@
           if (remoteConfig.files.length >= config.files.length) {
             config = remoteConfig;
             window.SITE_CONFIG = remoteConfig;
+            applyDisabledPermanentLinks();
+            renderPermPrintersMenu();
             if (isAuthenticated) {
               if (searchInputEl) {
                 const activeCount = config.files.filter((f) => !isFileDisabled(f)).length;

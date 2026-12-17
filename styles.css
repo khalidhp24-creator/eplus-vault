@@ -4666,3 +4666,331 @@ html[data-mobile-theme="on"] .qf-chip svg {
   width: 11px;
   height: 11px;
 }
+
+/* ============================================================================
+   COLLAPSIBLE PRINTER DRIVERS MENU UNDER PERMANENT DOWNLOADS
+   ============================================================================ */
+.perm-printers-menu {
+  margin-top: 0.72rem;
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  background: var(--bg-card);
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.perm-printers-menu[hidden] {
+  display: none !important;
+}
+
+.perm-printers-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.62rem 0.85rem;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.perm-printers-toggle:hover {
+  background: var(--bg-card-hover);
+}
+
+.perm-printers-toggle-left {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.perm-printers-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--accent-bg);
+  color: var(--accent-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.perm-printers-heading-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.perm-printers-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.perm-printers-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.perm-printers-count {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.12rem 0.52rem;
+  border-radius: 999px;
+  background: var(--accent-bg);
+  color: var(--accent-text);
+  border: 1px solid var(--border-default);
+}
+
+.perm-printers-sub {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.perm-printers-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  transition: transform 0.2s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.perm-printers-toggle.is-expanded .perm-printers-chevron {
+  transform: rotate(180deg);
+  background: var(--accent-bg);
+  color: var(--accent-text);
+}
+
+.perm-printers-body {
+  border-top: 1px solid var(--border-subtle);
+  padding: 0.75rem 0.85rem;
+  background: var(--bg-card);
+}
+
+.perm-printers-body[hidden] {
+  display: none !important;
+}
+
+.perm-printers-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-bottom: 0.72rem;
+}
+
+.perm-printers-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.perm-printers-search-icon {
+  position: absolute;
+  inset-inline-start: 0.72rem;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.perm-printers-search {
+  width: 100%;
+  height: 36px;
+  padding-block: 0.35rem;
+  padding-inline-start: 2.15rem;
+  padding-inline-end: 2rem;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.perm-printers-search:focus {
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+
+.perm-printers-search-clear {
+  position: absolute;
+  inset-inline-end: 0.45rem;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: 1rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.perm-printers-search-clear:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.perm-printers-search-clear[hidden] {
+  display: none !important;
+}
+
+.perm-printers-brands {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.perm-printer-brand-btn {
+  height: 28px;
+  padding: 0 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  transition: all 0.14s ease;
+}
+
+.perm-printer-brand-btn:hover {
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+  border-color: var(--border-hover);
+}
+
+.perm-printer-brand-btn.active {
+  background: var(--accent-bg);
+  color: var(--accent-text);
+  border-color: var(--accent-text);
+}
+
+.perm-printers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 0.5rem;
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-hover) transparent;
+}
+
+.perm-printer-card {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.52rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  text-decoration: none;
+  min-width: 0;
+  transition: transform 0.12s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.perm-printer-card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--accent-text);
+  transform: translateY(-1px);
+}
+
+.perm-printer-card-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--accent-bg);
+  color: var(--accent-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.perm-printer-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.perm-printer-card-name {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.perm-printer-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.perm-printer-card-brand {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.perm-printer-card-arrow {
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  opacity: 0.75;
+}
+
+.perm-printer-card:hover .perm-printer-card-arrow {
+  color: var(--accent-text);
+  opacity: 1;
+}
+
+.perm-printers-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 1.25rem 0.75rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+html[data-mobile-theme="on"] .perm-printers-toggle {
+  padding: 0.5rem 0.68rem;
+}
+
+html[data-mobile-theme="on"] .perm-printers-grid {
+  grid-template-columns: 1fr;
+  max-height: 300px;
+}
+
+html[data-mobile-theme="on"] .perm-printer-brand-btn {
+  height: 25px;
+  padding: 0 0.52rem;
+  font-size: 0.69rem;
+}
