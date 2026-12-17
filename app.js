@@ -662,6 +662,7 @@
   // Control Panel DOM Elements
   const controlPanelBtn = document.getElementById("control-panel-btn");
   const cpModalBackdrop = document.getElementById("cp-modal-backdrop");
+  const cpModalCard = cpModalBackdrop ? cpModalBackdrop.querySelector(".cp-modal-card") : null;
   const cpModalCloseBtn = document.getElementById("cp-modal-close-btn");
   const cpStatVisits = document.getElementById("cp-stat-visits");
   const cpStatVisitsText = document.getElementById("cp-stat-visits-text");
@@ -2893,7 +2894,12 @@
     if (!cpAddPanel) return;
     populateCpAddCategorySelect();
     cpAddPanel.hidden = false;
-    if (cpAddToggleBtn) cpAddToggleBtn.setAttribute("aria-expanded", "true");
+    cpAddPanel.scrollTop = 0;
+    if (cpModalCard) cpModalCard.classList.add("is-adding-record");
+    if (cpAddToggleBtn) {
+      cpAddToggleBtn.setAttribute("aria-expanded", "true");
+      cpAddToggleBtn.classList.add("active");
+    }
     if (cpAddNameInput) {
       setTimeout(() => cpAddNameInput.focus(), 40);
     }
@@ -2901,7 +2907,11 @@
 
   function closeCpAddPanel(resetFields = false) {
     if (cpAddPanel) cpAddPanel.hidden = true;
-    if (cpAddToggleBtn) cpAddToggleBtn.setAttribute("aria-expanded", "false");
+    if (cpModalCard) cpModalCard.classList.remove("is-adding-record");
+    if (cpAddToggleBtn) {
+      cpAddToggleBtn.setAttribute("aria-expanded", "false");
+      cpAddToggleBtn.classList.remove("active");
+    }
     if (resetFields && cpAddForm) cpAddForm.reset();
   }
 
@@ -3718,6 +3728,10 @@
       }
 
       if (e.key === "Escape" && cpModalBackdrop && !cpModalBackdrop.hidden) {
+        if (cpAddPanel && !cpAddPanel.hidden) {
+          closeCpAddPanel(false);
+          return;
+        }
         closeControlPanel();
         return;
       }
