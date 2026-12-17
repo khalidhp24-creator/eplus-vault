@@ -4999,16 +4999,16 @@ html[data-mobile-theme="on"] .perm-printer-brand-btn {
    CONTROL PANEL ADD RECORD DRAWER & PERMANENT DELETE BUTTON
    ============================================================================ */
 .cp-bulk-add {
-  background: var(--accent-text);
-  border-color: var(--accent-text);
-  color: #ffffff;
+  background: var(--accent-bg);
+  border-color: var(--accent-bg);
+  color: var(--accent-text);
 }
 
 .cp-bulk-add:hover,
 .cp-bulk-add.active {
-  filter: brightness(1.08);
-  background: var(--accent-text);
-  color: #ffffff;
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-text);
 }
 
 .cp-add-panel {
@@ -5089,8 +5089,8 @@ html[data-mobile-theme="on"] .perm-printer-brand-btn {
 }
 
 .cp-add-input:focus {
-  border-color: var(--accent-text);
-  box-shadow: 0 0 0 3px var(--accent-bg);
+  border-color: var(--accent-bg);
+  box-shadow: 0 0 0 3px var(--badge-bg);
 }
 
 .cp-add-actions {
@@ -5112,12 +5112,18 @@ html[data-mobile-theme="on"] .perm-printer-brand-btn {
 }
 
 .cp-delete-btn {
-  width: 30px;
   height: 30px;
+  padding: 0 9px;
+  gap: 4px;
   border-radius: 7px;
   border: 1px solid rgba(225, 29, 72, 0.3);
   background: rgba(225, 29, 72, 0.06);
   color: #e11d48;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   justify-content: center;

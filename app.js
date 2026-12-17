@@ -307,6 +307,7 @@
       cpAddDescPlaceholder: "optional brief notes shown under this entry",
       cpAddCategoryPerm: "Permanent Direct Downloads (Top Section)",
       cpKindCustom: "Custom",
+      cpDeleteBtnLabel: "Delete",
       cpDeleteTitle: "Delete this record permanently",
       cpDeleteConfirm: (name) =>
         `Permanently delete "${name}" for all users?\n\nThis removes the record from the site and cloud permanently.`,
@@ -527,6 +528,7 @@
       cpAddDescPlaceholder: "ملاحظات مختصرة تظهر أسفل البطاقة (اختياري)",
       cpAddCategoryPerm: "التحميلات المباشرة السريعة (القسم العلوي)",
       cpKindCustom: "مضاف",
+      cpDeleteBtnLabel: "حذف",
       cpDeleteTitle: "حذف هذا الرابط نهائياً",
       cpDeleteConfirm: (name) =>
         `هل تريد حذف "${name}" نهائياً لجميع الزوار؟\n\nسيتم إزالة هذا السجل من الموقع والسحابة بشكل دائم.`,
@@ -2758,7 +2760,7 @@
                   ${pinStarSvg}
                 </button>
                 <button type="button" class="cp-delete-btn" title="${escapeHtml(t("cpDeleteTitle"))}" aria-label="${escapeHtml(t("cpDeleteTitle"))}">
-                  ${trashSvg}
+                  ${trashSvg}<span>${escapeHtml(t("cpDeleteBtnLabel"))}</span>
                 </button>
                 <label class="cp-switch" title="${escapeHtml(t("cpToggleTitle")(isEnabled))}">
                   <input type="checkbox" class="cp-row-toggle" ${isEnabled ? "checked" : ""} aria-label="${escapeHtml(item.name)}" />
