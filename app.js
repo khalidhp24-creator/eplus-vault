@@ -28,10 +28,15 @@
     "https://urdyjiatqzdvkjwiruop.supabase.co/rest/v1/eplus_vault_config?id=eq.visit_stats&select=payload";
   const SUPABASE_RECORD_VISIT_RPC =
     "https://urdyjiatqzdvkjwiruop.supabase.co/rest/v1/rpc/record_eplus_visit";
+  const SUPABASE_CUSTOM_RECORDS_URL =
+    "https://urdyjiatqzdvkjwiruop.supabase.co/rest/v1/eplus_vault_config?id=eq.custom_records&select=payload";
+  const SUPABASE_SAVE_CUSTOM_RECORDS_RPC =
+    "https://urdyjiatqzdvkjwiruop.supabase.co/rest/v1/rpc/save_eplus_custom_records";
   const SUPABASE_ANON_KEY =
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyZHlqaWF0cXpkdmtqd2lydW9wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg1ODM1OTAsImV4cCI6MjEwNDE1OTU5MH0.Agbn6e-iyygekRCHhqDklHnt_svgePv5pnAwQEOb0dA";
   const DISABLED_STORAGE_KEY = "eplus_disabled_links_v1";
   const PINNED_STORAGE_KEY = "eplus_pinned_links_v1";
+  const CUSTOM_RECORDS_STORAGE_KEY = "eplus_custom_records_v1";
   const RECENT_STORAGE_KEY = "eplus_recent_downloads_v1";
   const VISIT_SESSION_KEY = "eplus_visit_recorded_session_v1";
   const VISIT_CACHE_KEY = "eplus_visit_stats_cache_v1";
@@ -54,10 +59,18 @@
   let mobileThemePref = localStorage.getItem(MOBILE_THEME_STORAGE_KEY) || "auto";
   const mobileMediaQuery = window.matchMedia ? window.matchMedia("(max-width: 768px)") : null;
   let toastTimeout = null;
+  let baseCatalogFiles = Array.isArray(config.files) ? config.files.slice() : [];
   let disabledFiles = new Set();
   let disabledPermanent = new Set();
   let pinnedFiles = new Set();
   let pinnedPermanent = new Set();
+  let customRecords = {
+    addedFiles: [],
+    addedPermanent: [],
+    deletedFiles: [],
+    deletedPermanent: []
+  };
+  let cpCustomSaveTimer = null;
   let recentDownloads = [];
   let activeQuickFilters = new Set();
   let qaActiveTab = "pinned";
@@ -273,6 +286,34 @@
       permPrinterBrandBarcode: "Barcode & Label",
       permPrinterBrandLaser: "HP & Laser",
       permPrinterBrandPos: "Star / SPRT & POS",
+      cpAddRecordBtn: "+ Add Record",
+      cpAddTitle: "Add New Download Record",
+      cpAddCategoryLabel: "Destination / Category *",
+      cpAddNameLabel: "Title / Name *",
+      cpAddUrlLabel: "Download URL *",
+      cpAddFilenameLabel: "Filename",
+      cpAddTagLabel: "Version / Badge Tag",
+      cpAddSizeLabel: "File Size",
+      cpAddPasswordLabel: "Archive Password",
+      cpAddDescLabel: "Description / Notes",
+      cpAddCancelBtn: "Cancel",
+      cpAddSaveBtn: "Save & Publish Record",
+      cpAddNamePlaceholder: "e.g. XPrinter XP-350B Driver",
+      cpAddUrlPlaceholder: "https://www.mediafire.com/... or downloads/file.rar",
+      cpAddFilenamePlaceholder: "optional — auto-detected from URL",
+      cpAddTagPlaceholder: "e.g. v2.5 · MediaFire",
+      cpAddSizePlaceholder: "e.g. 14.5 MB",
+      cpAddPasswordPlaceholder: "optional",
+      cpAddDescPlaceholder: "optional brief notes shown under this entry",
+      cpAddCategoryPerm: "Permanent Direct Downloads (Top Section)",
+      cpKindCustom: "Custom",
+      cpDeleteTitle: "Delete this record permanently",
+      cpDeleteConfirm: (name) =>
+        `Permanently delete "${name}" for all users?\n\nThis removes the record from the site and cloud permanently.`,
+      cpDeletedToast: (name) => `Permanently deleted "${name}"`,
+      cpAddedToast: (name) => `Added "${name}"`,
+      cpAddValidationRequired: "Please enter a Title and Download URL.",
+      cpAddValidationUrl: "Please enter a valid http(s) URL or relative file path (e.g. downloads/...).",
       categories: {}
     },
     ar: {
@@ -465,6 +506,34 @@
       permPrinterBrandBarcode: "الباركود والملصقات",
       permPrinterBrandLaser: "HP والليزر",
       permPrinterBrandPos: "Star / SPRT وأدوات الكاشير",
+      cpAddRecordBtn: "+ إضافة رابط",
+      cpAddTitle: "إضافة رابط أو ملف جديد",
+      cpAddCategoryLabel: "الوجهة / التصنيف *",
+      cpAddNameLabel: "العنوان / الاسم *",
+      cpAddUrlLabel: "رابط التحميل *",
+      cpAddFilenameLabel: "اسم الملف",
+      cpAddTagLabel: "الإصدار / الوسم",
+      cpAddSizeLabel: "حجم الملف",
+      cpAddPasswordLabel: "كلمة مرور الأرشيف",
+      cpAddDescLabel: "الوصف / ملاحظات",
+      cpAddCancelBtn: "إلغاء",
+      cpAddSaveBtn: "حفظ ونشر الرابط",
+      cpAddNamePlaceholder: "مثال: تعريف طابعة XPrinter XP-350B",
+      cpAddUrlPlaceholder: "https://www.mediafire.com/... أو downloads/file.rar",
+      cpAddFilenamePlaceholder: "اختياري — يُستخرج تلقائياً من الرابط",
+      cpAddTagPlaceholder: "مثال: v2.5 · MediaFire",
+      cpAddSizePlaceholder: "مثال: 14.5 MB",
+      cpAddPasswordPlaceholder: "اختياري",
+      cpAddDescPlaceholder: "ملاحظات مختصرة تظهر أسفل البطاقة (اختياري)",
+      cpAddCategoryPerm: "التحميلات المباشرة السريعة (القسم العلوي)",
+      cpKindCustom: "مضاف",
+      cpDeleteTitle: "حذف هذا الرابط نهائياً",
+      cpDeleteConfirm: (name) =>
+        `هل تريد حذف "${name}" نهائياً لجميع الزوار؟\n\nسيتم إزالة هذا السجل من الموقع والسحابة بشكل دائم.`,
+      cpDeletedToast: (name) => `تم حذف "${name}" نهائياً`,
+      cpAddedToast: (name) => `تمت إضافة "${name}"`,
+      cpAddValidationRequired: "يرجى إدخال العنوان ورابط التحميل.",
+      cpAddValidationUrl: "يرجى إدخال رابط صحيح يبدأ بـ https:// أو http:// أو مساراً نسبياً (مثل downloads/...).",
       categories: {
         "whats-new": {
           name: "ما الجديد (سجل التحديثات والإصدارات)",
@@ -608,6 +677,20 @@
   const cpDisableFilteredBtn = document.getElementById("cp-disable-filtered-btn");
   const cpEnableFilteredBtn = document.getElementById("cp-enable-filtered-btn");
   const cpEnableAllBtn = document.getElementById("cp-enable-all-btn");
+  const cpAddToggleBtn = document.getElementById("cp-add-toggle-btn");
+  const cpAddPanel = document.getElementById("cp-add-panel");
+  const cpAddCancelX = document.getElementById("cp-add-cancel-x");
+  const cpAddForm = document.getElementById("cp-add-form");
+  const cpAddCategoryInput = document.getElementById("cp-add-category");
+  const cpAddNameInput = document.getElementById("cp-add-name");
+  const cpAddUrlInput = document.getElementById("cp-add-url");
+  const cpAddFilenameInput = document.getElementById("cp-add-filename");
+  const cpAddTagInput = document.getElementById("cp-add-tag");
+  const cpAddSizeInput = document.getElementById("cp-add-size");
+  const cpAddPasswordInput = document.getElementById("cp-add-password");
+  const cpAddDescInput = document.getElementById("cp-add-desc");
+  const cpAddCancelBtn = document.getElementById("cp-add-cancel-btn");
+  const cpAddSubmitBtn = document.getElementById("cp-add-submit-btn");
   const cpListEl = document.getElementById("cp-list");
   const cpFooterSummary = document.getElementById("cp-footer-summary");
   const cpSyncNowBtn = document.getElementById("cp-sync-now-btn");
@@ -954,6 +1037,14 @@
     if (controlPanelBtn) controlPanelBtn.title = t("controlPanelTitle");
     if (cpSearchInput) cpSearchInput.placeholder = t("cpSearchPlaceholder");
     if (cpPasscodeInput) cpPasscodeInput.placeholder = t("cpUnlockPlaceholder");
+    if (cpAddNameInput) cpAddNameInput.placeholder = t("cpAddNamePlaceholder");
+    if (cpAddUrlInput) cpAddUrlInput.placeholder = t("cpAddUrlPlaceholder");
+    if (cpAddFilenameInput) cpAddFilenameInput.placeholder = t("cpAddFilenamePlaceholder");
+    if (cpAddTagInput) cpAddTagInput.placeholder = t("cpAddTagPlaceholder");
+    if (cpAddSizeInput) cpAddSizeInput.placeholder = t("cpAddSizePlaceholder");
+    if (cpAddPasswordInput) cpAddPasswordInput.placeholder = t("cpAddPasswordPlaceholder");
+    if (cpAddDescInput) cpAddDescInput.placeholder = t("cpAddDescPlaceholder");
+    populateCpAddCategorySelect();
     if (sizeValueInput) sizeValueInput.placeholder = t("sizePlaceholder");
     if (cpSizeValueInput) cpSizeValueInput.placeholder = t("sizePlaceholder");
     if (mainSizeFilterEl) mainSizeFilterEl.title = t("sizeFilterTitle");
@@ -1533,8 +1624,14 @@
 
   function applyDisabledPermanentLinks() {
     const cards = document.querySelectorAll(".perm-tool-card[data-perm-id]");
+    let activeCardsCount = 0;
     let visibleCount = 0;
     cards.forEach((card) => {
+      if (card.hasAttribute("data-deleted-perm")) {
+        card.hidden = true;
+        return;
+      }
+      activeCardsCount++;
       const id = card.getAttribute("data-perm-id");
       const isOff = Boolean(id && disabledPermanent.has(id));
       card.classList.toggle("link-disabled", isOff);
@@ -1544,13 +1641,15 @@
 
     const permGridBox = document.querySelector(".perm-tools-grid");
     if (permGridBox) {
-      permGridBox.hidden = cards.length > 0 && visibleCount === 0;
+      permGridBox.hidden = activeCardsCount > 0 && visibleCount === 0;
     }
 
     const heroPermBox = document.querySelector(".hero-permanent-tools");
     if (heroPermBox) {
       heroPermBox.hidden =
-        cards.length > 0 && visibleCount === 0 && getAvailablePrinterDrivers().length === 0;
+        activeCardsCount === 0
+          ? getAvailablePrinterDrivers().length === 0
+          : visibleCount === 0 && getAvailablePrinterDrivers().length === 0;
     }
   }
 
@@ -1642,6 +1741,288 @@
         }
       })
       .catch(() => fetchVisitStatsFromSupabase());
+  }
+
+  function isSafeDownloadUrl(rawUrl) {
+    const trimmed = String(rawUrl || "").trim();
+    if (!trimmed) return false;
+    if (/^(javascript|data|vbscript):/i.test(trimmed)) return false;
+    if (/^https?:\/\//i.test(trimmed)) return true;
+    if (/^(\.\/|\/|downloads\/)/i.test(trimmed)) return true;
+    return !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed);
+  }
+
+  function extractFilenameFromUrl(url, fallbackName) {
+    try {
+      const clean = String(url || "").split("?")[0].split("#")[0].replace(/\/file\/?$/i, "");
+      const parts = clean.split("/").filter(Boolean);
+      const last = parts[parts.length - 1];
+      if (last && last.length <= 120) {
+        return decodeURIComponent(last).replace(/\+/g, " ");
+      }
+    } catch (_) {
+      // ignore URI decode issues
+    }
+    return String(fallbackName || "").trim();
+  }
+
+  function normalizeCustomRecordEntry(entry, isPermanent) {
+    if (!entry || typeof entry !== "object") return null;
+    const name = String(entry.name || "").trim();
+    const url = String(entry.url || "").trim();
+    if (!name || !isSafeDownloadUrl(url)) return null;
+    const id =
+      String(entry.id || "").trim() ||
+      `${isPermanent ? "perm-custom-" : "custom-"}${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const filename = String(entry.filename || "").trim() || extractFilenameFromUrl(url, name);
+    const out = {
+      id,
+      name,
+      url,
+      filename,
+      tag: String(entry.tag || "").trim(),
+      size: String(entry.size || "").trim(),
+      password: String(entry.password || "").trim(),
+      description: String(entry.description || "").trim(),
+      category: isPermanent ? "permanent" : String(entry.category || "other-tools").trim() || "other-tools"
+    };
+    if (entry.isFolder) out.isFolder = true;
+    if (entry.actionLabel) out.actionLabel = String(entry.actionLabel);
+    if (entry.createdAt) out.createdAt = String(entry.createdAt);
+    return out;
+  }
+
+  function normalizeCustomRecords(raw) {
+    const src = raw && typeof raw === "object" ? raw : {};
+    const dedupeById = (arr, isPermanent) => {
+      const seen = new Set();
+      const out = [];
+      if (!Array.isArray(arr)) return out;
+      arr.forEach((item) => {
+        const norm = normalizeCustomRecordEntry(item, isPermanent);
+        if (norm && !seen.has(norm.id)) {
+          seen.add(norm.id);
+          out.push(norm);
+        }
+      });
+      return out;
+    };
+    const deletedFiles = Array.isArray(src.deletedFiles)
+      ? Array.from(new Set(src.deletedFiles.map(String).filter(Boolean)))
+      : [];
+    const deletedPermanent = Array.isArray(src.deletedPermanent)
+      ? Array.from(new Set(src.deletedPermanent.map(String).filter(Boolean)))
+      : [];
+    return {
+      addedFiles: dedupeById(src.addedFiles, false),
+      addedPermanent: dedupeById(src.addedPermanent, true),
+      deletedFiles,
+      deletedPermanent
+    };
+  }
+
+  function loadCustomRecordsFromLocal() {
+    try {
+      const raw = localStorage.getItem(CUSTOM_RECORDS_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      customRecords = normalizeCustomRecords(parsed);
+    } catch (err) {
+      console.warn("Could not parse local custom records:", err);
+    }
+  }
+
+  function saveCustomRecordsToLocal() {
+    try {
+      localStorage.setItem(CUSTOM_RECORDS_STORAGE_KEY, JSON.stringify(customRecords));
+    } catch (err) {
+      console.warn("Could not store local custom records:", err);
+    }
+  }
+
+  function createCustomPermanentCardElement(entry) {
+    const isExt = /^https?:\/\//i.test(entry.url || "");
+    const card = document.createElement("a");
+    card.href = entry.url;
+    if (isExt) {
+      card.target = "_blank";
+      card.rel = "noopener noreferrer";
+    } else {
+      card.setAttribute("download", entry.filename || entry.name || "");
+    }
+    card.className = "perm-tool-card perm-tool-custom";
+    card.setAttribute("data-perm-id", entry.id);
+    card.setAttribute("data-custom-perm", "true");
+    card.setAttribute(
+      "title",
+      entry.description ? `${entry.name} — ${entry.description}` : entry.name
+    );
+    card.setAttribute("data-tooltip", entry.filename || entry.name);
+
+    const iconWrap = document.createElement("div");
+    iconWrap.className = "perm-card-icon-wrap icon-cyan";
+    iconWrap.innerHTML = isExt ? ICONS.external : ICONS.download;
+
+    const content = document.createElement("div");
+    content.className = "perm-card-content";
+
+    const titleSpan = document.createElement("span");
+    titleSpan.className = "perm-card-title";
+    titleSpan.title = entry.name;
+    titleSpan.textContent = entry.name;
+    content.appendChild(titleSpan);
+
+    if (entry.tag) {
+      const pill = document.createElement("span");
+      pill.className = "perm-pill pill-cyan";
+      pill.textContent = entry.tag;
+      content.appendChild(pill);
+    }
+
+    const metaParts = [entry.size, entry.password ? `PW: ${entry.password}` : ""].filter(Boolean);
+    if (metaParts.length > 0) {
+      const meta = document.createElement("span");
+      meta.className = "perm-card-meta";
+      meta.textContent = metaParts.join(" · ");
+      content.appendChild(meta);
+    }
+
+    const dlIcon = document.createElement("div");
+    dlIcon.className = "perm-card-dl";
+    dlIcon.innerHTML = isExt ? ICONS.external : ICONS.download;
+
+    card.appendChild(iconWrap);
+    card.appendChild(content);
+    card.appendChild(dlIcon);
+    return card;
+  }
+
+  function applyCustomRecordsToSite() {
+    const deletedPermSet = new Set(customRecords.deletedPermanent);
+    const deletedFileSet = new Set(customRecords.deletedFiles);
+
+    const permGridBox = document.querySelector(".perm-tools-grid");
+    if (permGridBox) {
+      permGridBox.querySelectorAll('[data-custom-perm="true"]').forEach((el) => el.remove());
+      permGridBox.querySelectorAll(".perm-tool-card[data-perm-id]").forEach((card) => {
+        const id = card.getAttribute("data-perm-id");
+        if (id && deletedPermSet.has(id)) {
+          card.setAttribute("data-deleted-perm", "true");
+          card.hidden = true;
+        } else {
+          card.removeAttribute("data-deleted-perm");
+        }
+      });
+      customRecords.addedPermanent.forEach((entry) => {
+        if (entry && entry.id && !deletedPermSet.has(entry.id)) {
+          permGridBox.appendChild(createCustomPermanentCardElement(entry));
+        }
+      });
+    }
+
+    const baseClean = (Array.isArray(baseCatalogFiles) ? baseCatalogFiles : []).filter(
+      (f) => f && !isSkippedFile(f) && !deletedFileSet.has(f.id)
+    );
+    const seenIds = new Set(baseClean.map((f) => f.id));
+    const extras = [];
+    customRecords.addedFiles.forEach((entry) => {
+      if (entry && entry.id && !deletedFileSet.has(entry.id) && !seenIds.has(entry.id)) {
+        seenIds.add(entry.id);
+        extras.push(entry);
+      }
+    });
+    config.files = baseClean.concat(extras);
+  }
+
+  function applyCustomRecordsPayload(payload) {
+    if (!payload || typeof payload !== "object") return;
+    customRecords = normalizeCustomRecords(payload);
+    saveCustomRecordsToLocal();
+    applyCustomRecordsToSite();
+  }
+
+  async function saveCustomRecordsToSupabase(showFeedback) {
+    const passcode = sessionStorage.getItem(ADMIN_PASS_SESSION_KEY);
+    if (!passcode) {
+      updateCpSyncBadge("local");
+      if (showFeedback) {
+        updateCpUnlockBanner();
+        showToast(t("cpCloudSyncErrToast"));
+      }
+      return false;
+    }
+
+    updateCpSyncBadge("saving");
+    try {
+      const res = await fetch(SUPABASE_SAVE_CUSTOM_RECORDS_RPC, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+        },
+        body: JSON.stringify({
+          p_passcode: passcode,
+          p_payload: customRecords
+        })
+      });
+
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const saved = await res.json();
+      if (saved && typeof saved === "object") {
+        applyCustomRecordsPayload(saved);
+        refreshSiteAfterDisableChange();
+        if (cpModalBackdrop && !cpModalBackdrop.hidden) {
+          renderControlPanel();
+        }
+      }
+      updateCpSyncBadge("synced");
+      if (showFeedback) showToast(t("cpCloudSyncedToast"));
+      return true;
+    } catch (err) {
+      console.error("Failed to save custom records to Supabase:", err);
+      updateCpSyncBadge("error");
+      if (showFeedback) showToast(t("cpCloudSyncErrToast"));
+      return false;
+    }
+  }
+
+  function scheduleSaveCustomRecords() {
+    saveCustomRecordsToLocal();
+    if (cpCustomSaveTimer) clearTimeout(cpCustomSaveTimer);
+    if (!sessionStorage.getItem(ADMIN_PASS_SESSION_KEY)) {
+      updateCpSyncBadge("local");
+      return;
+    }
+    updateCpSyncBadge("saving");
+    cpCustomSaveTimer = setTimeout(() => {
+      saveCustomRecordsToSupabase(false);
+    }, 250);
+  }
+
+  function fetchCustomRecordsFromSupabase() {
+    return fetch(SUPABASE_CUSTOM_RECORDS_URL, {
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+      }
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((rows) => {
+        if (Array.isArray(rows) && rows[0] && rows[0].payload) {
+          applyCustomRecordsPayload(rows[0].payload);
+          refreshSiteAfterDisableChange();
+          renderQuickAccessPanel();
+          if (cpModalBackdrop && !cpModalBackdrop.hidden) {
+            renderControlPanel();
+          }
+        }
+      })
+      .catch(() => {
+        // Offline or local fallback already applied
+      });
   }
 
   function refreshSiteAfterDisableChange() {
@@ -2209,6 +2590,7 @@
     const cards = document.querySelectorAll(".perm-tool-card[data-perm-id]");
     const list = [];
     cards.forEach((card) => {
+      if (card.hasAttribute("data-deleted-perm")) return;
       const id = card.getAttribute("data-perm-id");
       if (!id) return;
       const titleEl = card.querySelector(".perm-card-title");
@@ -2221,6 +2603,7 @@
       list.push({
         id,
         kind: "permanent",
+        isCustom: card.hasAttribute("data-custom-perm"),
         name: title,
         filename,
         tooltip: card.getAttribute("title") || title,
@@ -2238,6 +2621,7 @@
 
   function getControlPanelItems() {
     const permItems = getPermanentLinkEntries();
+    const customFileIds = new Set(customRecords.addedFiles.map((f) => f && f.id).filter(Boolean));
     const catNames = {};
     if (Array.isArray(config.categories)) {
       config.categories.forEach((cat) => {
@@ -2248,6 +2632,7 @@
       ? config.files.map((item) => ({
           id: item.id,
           kind: "file",
+          isCustom: customFileIds.has(item.id),
           name: item.name || item.filename || item.id,
           filename: item.filename || "",
           category: item.category || "other-tools",
@@ -2355,12 +2740,14 @@
           const pinStarSvg = item.pinned
             ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`
             : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+          const trashSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>`;
           return `
             <div class="cp-row ${item.disabled ? "is-disabled" : ""}" role="listitem" data-cp-kind="${escapeHtml(item.kind)}" data-cp-id="${escapeHtml(item.id)}">
               <div class="cp-row-main">
                 <div class="cp-row-title-line">
                   <span class="cp-row-title">${escapeHtml(item.name)}</span>
                   <span class="cp-row-badge ${kindClass}">${escapeHtml(kindLabel)}</span>
+                  ${item.isCustom ? `<span class="cp-row-badge kind-custom">${escapeHtml(t("cpKindCustom"))}</span>` : ""}
                   ${item.tag ? `<span class="cp-row-badge mono">${escapeHtml(item.tag)}</span>` : ""}
                   ${item.disabled ? `<span class="cp-row-badge status-off">${escapeHtml(t("cpBadgeDisabled"))}</span>` : ""}
                 </div>
@@ -2369,6 +2756,9 @@
               <div class="cp-row-actions">
                 <button type="button" class="cp-pin-btn ${item.pinned ? "is-pinned" : ""}" aria-pressed="${item.pinned ? "true" : "false"}" title="${escapeHtml(t("cpPinTitle")(item.pinned))}" aria-label="${escapeHtml(t("cpPinTitle")(item.pinned))}">
                   ${pinStarSvg}
+                </button>
+                <button type="button" class="cp-delete-btn" title="${escapeHtml(t("cpDeleteTitle"))}" aria-label="${escapeHtml(t("cpDeleteTitle"))}">
+                  ${trashSvg}
                 </button>
                 <label class="cp-switch" title="${escapeHtml(t("cpToggleTitle")(isEnabled))}">
                   <input type="checkbox" class="cp-row-toggle" ${isEnabled ? "checked" : ""} aria-label="${escapeHtml(item.name)}" />
@@ -2390,6 +2780,18 @@
           const name = titleEl ? titleEl.textContent : id;
           const currentlyPinned = pinBtn.classList.contains("is-pinned");
           toggleLinkPinned(kind, id, !currentlyPinned, name);
+        });
+      });
+
+      cpListEl.querySelectorAll(".cp-delete-btn").forEach((delBtn) => {
+        delBtn.addEventListener("click", () => {
+          const row = delBtn.closest(".cp-row");
+          if (!row) return;
+          const kind = row.getAttribute("data-cp-kind");
+          const id = row.getAttribute("data-cp-id");
+          const titleEl = row.querySelector(".cp-row-title");
+          const name = titleEl ? titleEl.textContent : id;
+          deleteRecordPermanently(kind, id, name);
         });
       });
 
@@ -2467,10 +2869,141 @@
     showToast(t("cpEnableAllToast"));
   }
 
+  function populateCpAddCategorySelect() {
+    if (!cpAddCategoryInput) return;
+    const prev = cpAddCategoryInput.value;
+    let html = `<option value="permanent">${escapeHtml(t("cpAddCategoryPerm"))}</option>`;
+    if (Array.isArray(config.categories)) {
+      config.categories.forEach((cat) => {
+        const label = getCategoryText(cat).name;
+        html += `<option value="${escapeHtml(cat.id)}">${escapeHtml(label)}</option>`;
+      });
+    }
+    cpAddCategoryInput.innerHTML = html;
+    if (prev && Array.from(cpAddCategoryInput.options).some((opt) => opt.value === prev)) {
+      cpAddCategoryInput.value = prev;
+    } else if (cpCategory && cpCategory !== "all" && Array.from(cpAddCategoryInput.options).some((opt) => opt.value === cpCategory)) {
+      cpAddCategoryInput.value = cpCategory;
+    }
+  }
+
+  function openCpAddPanel() {
+    if (!cpAddPanel) return;
+    populateCpAddCategorySelect();
+    cpAddPanel.hidden = false;
+    if (cpAddToggleBtn) cpAddToggleBtn.setAttribute("aria-expanded", "true");
+    if (cpAddNameInput) {
+      setTimeout(() => cpAddNameInput.focus(), 40);
+    }
+  }
+
+  function closeCpAddPanel(resetFields = false) {
+    if (cpAddPanel) cpAddPanel.hidden = true;
+    if (cpAddToggleBtn) cpAddToggleBtn.setAttribute("aria-expanded", "false");
+    if (resetFields && cpAddForm) cpAddForm.reset();
+  }
+
+  function handleAddRecordSubmit() {
+    const dest = cpAddCategoryInput ? cpAddCategoryInput.value : "other-tools";
+    const name = cpAddNameInput ? cpAddNameInput.value.trim() : "";
+    const url = cpAddUrlInput ? cpAddUrlInput.value.trim() : "";
+    const filename = cpAddFilenameInput ? cpAddFilenameInput.value.trim() : "";
+    const tag = cpAddTagInput ? cpAddTagInput.value.trim() : "";
+    const size = cpAddSizeInput ? cpAddSizeInput.value.trim() : "";
+    const password = cpAddPasswordInput ? cpAddPasswordInput.value.trim() : "";
+    const description = cpAddDescInput ? cpAddDescInput.value.trim() : "";
+
+    if (!name || !url) {
+      showToast(t("cpAddValidationRequired"));
+      if (!name && cpAddNameInput) cpAddNameInput.focus();
+      else if (cpAddUrlInput) cpAddUrlInput.focus();
+      return;
+    }
+    if (!isSafeDownloadUrl(url)) {
+      showToast(t("cpAddValidationUrl"));
+      if (cpAddUrlInput) {
+        cpAddUrlInput.focus();
+        cpAddUrlInput.select();
+      }
+      return;
+    }
+
+    const isPermanent = dest === "permanent";
+    const entry = normalizeCustomRecordEntry(
+      {
+        name,
+        url,
+        filename,
+        tag,
+        size,
+        password,
+        description,
+        category: dest,
+        createdAt: new Date().toISOString()
+      },
+      isPermanent
+    );
+    if (!entry) return;
+
+    if (isPermanent) {
+      customRecords.addedPermanent.unshift(entry);
+    } else {
+      customRecords.addedFiles.unshift(entry);
+    }
+
+    applyCustomRecordsToSite();
+    refreshSiteAfterDisableChange();
+    renderQuickAccessPanel();
+    renderControlPanel();
+    closeCpAddPanel(true);
+    scheduleSaveCustomRecords();
+    showToast(t("cpAddedToast")(entry.name));
+  }
+
+  function deleteRecordPermanently(kind, id, displayName) {
+    if (!id) return;
+    const label = displayName || id;
+    if (!confirm(t("cpDeleteConfirm")(label))) return;
+
+    let disabledChanged = false;
+    let pinnedChanged = false;
+
+    if (kind === "permanent") {
+      const prevLen = customRecords.addedPermanent.length;
+      customRecords.addedPermanent = customRecords.addedPermanent.filter((item) => item && item.id !== id);
+      if (customRecords.addedPermanent.length === prevLen && !customRecords.deletedPermanent.includes(id)) {
+        customRecords.deletedPermanent.push(id);
+      }
+      if (disabledPermanent.delete(id)) disabledChanged = true;
+      if (pinnedPermanent.delete(id)) pinnedChanged = true;
+    } else {
+      const prevLen = customRecords.addedFiles.length;
+      customRecords.addedFiles = customRecords.addedFiles.filter((item) => item && item.id !== id);
+      if (customRecords.addedFiles.length === prevLen && !customRecords.deletedFiles.includes(id)) {
+        customRecords.deletedFiles.push(id);
+      }
+      if (disabledFiles.delete(id)) disabledChanged = true;
+      if (pinnedFiles.delete(id)) pinnedChanged = true;
+    }
+
+    recentDownloads = recentDownloads.filter((r) => !(r && r.kind === kind && r.id === id));
+    saveRecentToLocal();
+    if (disabledChanged) scheduleSaveDisabledLinks();
+    if (pinnedChanged) scheduleSavePinnedLinks();
+
+    applyCustomRecordsToSite();
+    refreshSiteAfterDisableChange();
+    renderQuickAccessPanel();
+    renderControlPanel();
+    scheduleSaveCustomRecords();
+    showToast(t("cpDeletedToast")(label));
+  }
+
   function openControlPanel() {
     if (!cpModalBackdrop) return;
     cpModalBackdrop.hidden = false;
     updateCpUnlockBanner();
+    populateCpAddCategorySelect();
     renderControlPanel();
     fetchVisitStatsFromSupabase();
     if (cpSearchInput) {
@@ -2479,6 +3012,7 @@
   }
 
   function closeControlPanel() {
+    closeCpAddPanel(false);
     if (cpModalBackdrop) {
       cpModalBackdrop.hidden = true;
     }
@@ -2631,11 +3165,13 @@
     }
     loadDisabledFromLocal();
     loadPinnedFromLocal();
+    loadCustomRecordsFromLocal();
     loadRecentFromLocal();
     loadVisitStatsFromLocal();
     if (Array.isArray(config.files)) {
-      config.files = config.files.filter((f) => !isSkippedFile(f));
+      baseCatalogFiles = config.files.filter((f) => !isSkippedFile(f));
     }
+    applyCustomRecordsToSite();
 
     // 1. Auth Toggle Button in Topbar
     if (authToggleBtn) {
@@ -2716,7 +3252,8 @@
           updateCpUnlockBanner();
           const okDis = await saveDisabledLinksToSupabase(false);
           const okPin = await savePinnedLinksToSupabase(false);
-          showToast(okDis && okPin ? t("cpUnlockSuccess") : t("cpCloudSyncErrToast"));
+          const okCustom = await saveCustomRecordsToSupabase(false);
+          showToast(okDis && okPin && okCustom ? t("cpUnlockSuccess") : t("cpCloudSyncErrToast"));
         } else {
           showToast(t("cpUnlockInvalid"));
           cpPasscodeInput.select();
@@ -2762,11 +3299,30 @@
     if (cpEnableAllBtn) {
       cpEnableAllBtn.addEventListener("click", enableAllLinks);
     }
+    if (cpAddToggleBtn) {
+      cpAddToggleBtn.addEventListener("click", () => {
+        if (cpAddPanel && cpAddPanel.hidden) openCpAddPanel();
+        else closeCpAddPanel(false);
+      });
+    }
+    if (cpAddCancelBtn) {
+      cpAddCancelBtn.addEventListener("click", () => closeCpAddPanel(true));
+    }
+    if (cpAddCancelX) {
+      cpAddCancelX.addEventListener("click", () => closeCpAddPanel(false));
+    }
+    if (cpAddForm) {
+      cpAddForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        handleAddRecordSubmit();
+      });
+    }
     if (cpSyncNowBtn) {
       cpSyncNowBtn.addEventListener("click", async () => {
         const okDis = await saveDisabledLinksToSupabase(false);
         const okPin = await savePinnedLinksToSupabase(false);
-        showToast(okDis && okPin ? t("cpCloudSyncedToast") : t("cpCloudSyncErrToast"));
+        const okCustom = await saveCustomRecordsToSupabase(false);
+        showToast(okDis && okPin && okCustom ? t("cpCloudSyncedToast") : t("cpCloudSyncErrToast"));
       });
     }
 
@@ -3466,11 +4022,15 @@
             remoteConfig.site.title = "≡ EPLUS Software Center";
           }
           remoteConfig.files = remoteConfig.files.filter((f) => !isSkippedFile(f));
-          if (remoteConfig.files.length >= config.files.length) {
+          if (remoteConfig.files.length >= baseCatalogFiles.length) {
+            baseCatalogFiles = remoteConfig.files.slice();
             config = remoteConfig;
             window.SITE_CONFIG = remoteConfig;
+            applyCustomRecordsToSite();
             applyDisabledPermanentLinks();
+            applyPinnedPermanentIndicators();
             renderPermPrintersMenu();
+            renderQuickAccessPanel();
             if (isAuthenticated) {
               if (searchInputEl) {
                 const activeCount = config.files.filter((f) => !isFileDisabled(f)).length;
@@ -3490,9 +4050,10 @@
         // Offline or local fallback already rendered from data.js
       });
 
-    // Fetch live disabled, pinned & visit counter stats from Supabase
+    // Fetch live disabled, pinned, custom records & visit counter stats from Supabase
     fetchDisabledLinksFromSupabase();
     fetchPinnedLinksFromSupabase();
+    fetchCustomRecordsFromSupabase();
     recordSiteVisit();
   }
 

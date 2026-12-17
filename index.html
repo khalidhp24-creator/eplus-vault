@@ -1077,8 +1077,56 @@
             <button type="button" class="cp-bulk-btn cp-bulk-danger" id="cp-disable-filtered-btn" data-i18n="cpDisableShown">Disable Shown</button>
             <button type="button" class="cp-bulk-btn cp-bulk-safe" id="cp-enable-filtered-btn" data-i18n="cpEnableShown">Enable Shown</button>
             <button type="button" class="cp-bulk-btn" id="cp-enable-all-btn" data-i18n="cpEnableAll">Enable All</button>
+            <button type="button" class="cp-bulk-btn cp-bulk-add" id="cp-add-toggle-btn" data-i18n="cpAddRecordBtn">+ Add Record</button>
           </div>
         </div>
+      </div>
+
+      <div class="cp-add-panel" id="cp-add-panel" hidden>
+        <div class="cp-add-header">
+          <h3 class="cp-add-title" data-i18n="cpAddTitle">Add New Download Record</h3>
+          <button type="button" class="cp-add-close" id="cp-add-cancel-x" aria-label="Close form">&times;</button>
+        </div>
+        <form class="cp-add-form" id="cp-add-form" onsubmit="return false;" novalidate>
+          <div class="cp-add-grid">
+            <label class="cp-add-field">
+              <span class="cp-add-label" data-i18n="cpAddCategoryLabel">Destination / Category *</span>
+              <select id="cp-add-category" class="cp-add-input" required></select>
+            </label>
+            <label class="cp-add-field">
+              <span class="cp-add-label" data-i18n="cpAddNameLabel">Title / Name *</span>
+              <input type="text" id="cp-add-name" class="cp-add-input" placeholder="e.g. XPrinter XP-350B Driver" required />
+            </label>
+            <label class="cp-add-field cp-add-field-wide">
+              <span class="cp-add-label" data-i18n="cpAddUrlLabel">Download URL *</span>
+              <input type="text" inputmode="url" id="cp-add-url" class="cp-add-input mono" placeholder="https://www.mediafire.com/... or downloads/file.rar" required />
+            </label>
+            <label class="cp-add-field">
+              <span class="cp-add-label" data-i18n="cpAddFilenameLabel">Filename</span>
+              <input type="text" id="cp-add-filename" class="cp-add-input mono" placeholder="optional — auto-detected from URL" />
+            </label>
+            <label class="cp-add-field">
+              <span class="cp-add-label" data-i18n="cpAddTagLabel">Version / Badge Tag</span>
+              <input type="text" id="cp-add-tag" class="cp-add-input" placeholder="e.g. v2.5 · MediaFire" />
+            </label>
+            <label class="cp-add-field">
+              <span class="cp-add-label" data-i18n="cpAddSizeLabel">File Size</span>
+              <input type="text" id="cp-add-size" class="cp-add-input mono" placeholder="e.g. 14.5 MB" />
+            </label>
+            <label class="cp-add-field">
+              <span class="cp-add-label" data-i18n="cpAddPasswordLabel">Archive Password</span>
+              <input type="text" id="cp-add-password" class="cp-add-input mono" placeholder="optional" />
+            </label>
+            <label class="cp-add-field cp-add-field-wide">
+              <span class="cp-add-label" data-i18n="cpAddDescLabel">Description / Notes</span>
+              <input type="text" id="cp-add-desc" class="cp-add-input" placeholder="optional brief notes shown under this entry" />
+            </label>
+          </div>
+          <div class="cp-add-actions">
+            <button type="button" class="cp-btn-secondary" id="cp-add-cancel-btn" data-i18n="cpAddCancelBtn">Cancel</button>
+            <button type="submit" class="cp-btn-primary" id="cp-add-submit-btn" data-i18n="cpAddSaveBtn">Save &amp; Publish Record</button>
+          </div>
+        </form>
       </div>
 
       <div class="cp-list" id="cp-list" role="list">
