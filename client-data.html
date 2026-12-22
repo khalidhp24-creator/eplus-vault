@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="نموذج جمع بيانات العميل والمنشأة — EPLUS Software Center" />
+  <title>نموذج جمع بيانات العميل | EPLUS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #dbe3ef;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --warning: #d97706;
+      --radius: 14px;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Cairo", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at top right, rgba(29, 78, 216, 0.08), transparent 36%),
+        radial-gradient(circle at bottom left, rgba(5, 150, 105, 0.06), transparent 32%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      padding: 20px 14px 48px;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 60%, #2563eb 100%);
+      color: #fff;
+      border-radius: 18px;
+      padding: 24px 24px 22px;
+      box-shadow: 0 16px 34px rgba(29, 78, 216, 0.22);
+      margin-bottom: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      top: -60px;
+      left: -40px;
+      pointer-events: none;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .hero h1 {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .hero p {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 14px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+
+      .hero h1 {
+        font-size: 21px;
+      }
+
+      .card {
+        padding: 16px;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .req {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    input[type="text"],
+    input[type="tel"],
+    input[type="number"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--surface-soft);
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    input[readonly] {
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 600;
+    }
+
+    .inline-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      margin-top: 2px;
+    }
+
+    .inline-check input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.2s, box-shadow 0.2s;
+      text-decoration: none;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(29, 78, 216, 0.22);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-soft {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+    }
+
+    .btn-soft:hover {
+      background: #dbeafe;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1.5px solid var(--border);
+    }
+
+    .btn-danger-soft {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .gps-box {
+      background: var(--surface-soft);
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .gps-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .status-idle {
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .status-ok {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .status-err {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .upload-zone {
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      background: var(--surface-soft);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .upload-zone:hover,
+    .upload-zone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .upload-zone input[type="file"] {
+      display: none;
+    }
+
+    .upload-icon {
+      font-size: 28px;
+      margin-bottom: 4px;
+    }
+
+    .upload-hint {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .preview-wrap {
+      margin-top: 12px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .preview-wrap.show {
+      display: flex;
+    }
+
+    .preview-wrap img {
+      width: 96px;
+      height: 70px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .preview-meta {
+      flex: 1;
+      font-size: 13px;
+      word-break: break-all;
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fff;
+      width: fit-content;
+    }
+
+    .stepper button {
+      width: 42px;
+      height: 42px;
+      border: none;
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .stepper button:hover {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .stepper input {
+      width: 80px;
+      height: 42px;
+      text-align: center;
+      border: none !important;
+      border-radius: 0 !important;
+      background: #fff !important;
+      font-size: 16px;
+      font-weight: 800;
+      box-shadow: none !important;
+    }
+
+    .confirm-box {
+      background: var(--primary-soft);
+      border: 1.5px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .confirm-box input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 3px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .confirm-box strong {
+      display: block;
+      font-size: 14.5px;
+      color: #1e3a8a;
+    }
+
+    .confirm-box span {
+      font-size: 12.5px;
+      color: #334155;
+    }
+
+    .submit-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .submit-bar .btn-primary {
+      flex: 1;
+      min-width: 220px;
+      padding: 13px 20px;
+      font-size: 16px;
+    }
+
+    #receiptView {
+      display: none;
+    }
+
+    #receiptView.show {
+      display: block;
+    }
+
+    .receipt-banner {
+      background: var(--success-soft);
+      border: 1.5px solid #a7f3d0;
+      color: #065f46;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .receipt-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .receipt-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .receipt-item {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .receipt-item small {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .receipt-item div {
+      font-weight: 700;
+      font-size: 14px;
+      word-break: break-word;
+    }
+
+    .receipt-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      z-index: 99;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="brand-row">
+        <span class="brand-badge">≡ EPLUS • رابط جمع بيانات العميل</span>
+        <span class="brand-badge" id="savedCountBadge">السجل المحلي: 0</span>
+      </div>
+      <h1>نموذج تسجيل وتحديث بيانات العميل</h1>
+      <p>يرجى استيفاء جميع البيانات التالية بدقة، والتقاط إحداثيات الموقع وصورة كارت التعريف للمنشأة.</p>
+    </header>
+
+    <form id="clientForm">
+      <!-- 2 & 3 -->
+      <section class="card">
+        <div class="card-header">
+          <span class="step-num">١</span>
+          <h2 class="card-title">بيانات العميل والمنشأة</h2>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="clientName">اسم العميل <span class="req">*</span></label>
+            <input type="text" id="clientName" name="clientName" placeholder="الاسم الثلاثي أو الكامل" required />
+          </div>
+          <div class="field">
+            <label for="facilityName">اسم المنشأة <span class="req">*</span></label>
+            <input type="text" id="facilityName" name="facilityName" placeholder="مثال: صيدلية / شركة / مركز..." required />
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 & 5 -->
+      <section class="card">
+        <div class="card-header">
+          <span class="step-num">٢</span>
+          <h2 class="card-title">العنوان والمدينة والمحافظة</h2>
+        </div>
+        <div class="field" style="margin-bottom: 14px;">
+          <label for="address">العنوان بالتفصيل <span class="req">*</span></label>
+          <input type="text" id="address" name="address" placeholder="الشارع، رقم العقار، علامة مميزة" required />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="city">المدينة / المركز <span class="req">*</span></label>
+            <input type="text" id="city" name="city" placeholder="مثال: مدينة نصر / طنطا" required />
+          </div>
+          <div class="field">
+            <label for="governorate">المحافظة <span class="req">*</span></label>
+            <select id="governorate" name="governorate" required>
+              <option value="">اختر المحافظة...</option>
+              <option>القاهرة</option>
+              <option>الجيزة</option>
+              <option>الإسكندرية</option>
+              <option>الدقهلية</option>
+              <option>البحر الأحمر</option>
+              <option>البحيرة</option>
+              <option>الفيوم</option>
+              <option>الغربية</option>
+              <option>الإسماعيلية</option>
+              <option>المنوفية</option>
+              <option>المنيا</option>
+              <option>القليوبية</option>
+              <option>الوادي الجديد</option>
+              <option>السويس</option>
+              <option>أسوان</option>
+              <option>أسيوط</option>
+              <option>بني سويف</option>
+              <option>بورسعيد</option>
+              <option>دمياط</option>
+              <option>الشرقية</option>
+              <option>جنوب سيناء</option>
+              <option>كفر الشيخ</option>
+              <option>مطروح</option>
+              <option>الأقصر</option>
+              <option>قنا</option>
+              <option>شمال سيناء</option>
+              <option>سوهاج</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6 -->
+      <section class="card">
+        <div class="card-header">
+          <span class="step-num">٣</span>
+          <h2 class="card-title">أرقام التواصل والواتساب</h2>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="phone">رقم التواصل <span class="req">*</span></label>
+            <input type="tel" id="phone" name="phone" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:right;" required />
+          </div>
+          <div class="field">
+            <label for="whatsapp">رقم الواتساب <span class="req">*</span></label>
+            <input type="tel" id="whatsapp" name="whatsapp" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:right;" required />
+            <label class="inline-check">
+              <input type="checkbox" id="sameAsPhone" />
+              نفس رقم التواصل
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7 -->
+      <section class="card">
+        <div class="card-header">
+          <span class="step-num">٤</span>
+          <h2 class="card-title">استخراج / التقاط إحداثيات الموقع (GPS)</h2>
+        </div>
+        <div class="gps-box">
+          <div class="gps-actions">
+            <button type="button" class="btn btn-primary" id="captureGpsBtn">📍 التقاط إحداثي الموقع الحالي</button>
+            <a href="#" target="_blank" rel="noopener" class="btn btn-soft" id="openMapLink" style="display:none;">🗺️ فتح على خرائط جوجل</a>
+            <span class="status-pill status-idle" id="gpsStatus">لم يتم الالتقاط بعد</span>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="lat">خط العرض (Latitude)</label>
+              <input type="text" id="lat" name="lat" placeholder="مثال: 30.044420" dir="ltr" style="text-align:right;" />
+            </div>
+            <div class="field">
+              <label for="lng">خط الطول (Longitude)</label>
+              <input type="text" id="lng" name="lng" placeholder="مثال: 31.235712" dir="ltr" style="text-align:right;" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8 -->
+      <section class="card">
+        <div class="card-header">
+          <span class="step-num">٥</span>
+          <h2 class="card-title">صورة من كارت التعريف للمنشأة</h2>
+        </div>
+        <label class="upload-zone" id="uploadZone" for="idCardInput">
+          <input type="file" id="idCardInput" name="idCard" accept="image/*" capture="environment" />
+          <div class="upload-icon">🪪</div>
+          <div><strong>اضغط لالتقاط صورة أو اختيار ملف</strong></div>
+          <div class="upload-hint">يدعم صور JPG / PNG / WEBP (يمكن التصوير مباشرة من كاميرا الهاتف)</div>
+        </label>
+        <div class="preview-wrap" id="previewWrap">
+          <img id="previewImg" alt="معاينة كارت التعريف للمنشأة" />
+          <div class="preview-meta">
+            <strong id="previewName"></strong>
+            <div class="upload-hint" id="previewSize"></div>
+          </div>
+          <button type="button" class="btn btn-danger-soft" id="removeImgBtn">حذف</button>
+        </div>
+      </section>
+
+      <!-- 9 & 10 -->
+      <section class="card">
+        <div class="card-header">
+          <span class="step-num">٦</span>
+          <h2 class="card-title">تاريخ رفع البيان وعدد الأجهزة</h2>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="submitDate">تاريخ رفع البيان <span class="req">*</span></label>
+            <input type="date" id="submitDate" name="submitDate" required readonly />
+          </div>
+          <div class="field">
+            <label for="deviceCount">عدد الأجهزة في الموقع <span class="req">*</span></label>
+            <div class="stepper">
+              <button type="button" id="decDevices" aria-label="تقليل">−</button>
+              <input type="number" id="deviceCount" name="deviceCount" min="1" max="999" value="1" required />
+              <button type="button" id="incDevices" aria-label="زيادة">+</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 11: اقتراحات وشكاوى -->
+      <section class="card">
+        <div class="card-header">
+          <span class="step-num">٧</span>
+          <h2 class="card-title">اقتراحات وشكاوى</h2>
+        </div>
+        <div class="field">
+          <label for="feedback">اكتب أي اقتراحات أو شكاوى أو ملاحظات إضافية (اختياري)</label>
+          <textarea id="feedback" name="feedback" rows="5" placeholder="يسعدنا سماع اقتراحاتكم أو أي ملاحظات أو شكاوى بخصوص الخدمة أو الموقع..." style="resize: vertical; min-height: 120px;"></textarea>
+        </div>
+      </section>
+
+      <!-- 1 -->
+      <section class="card">
+        <div class="card-header">
+          <span class="step-num">٨</span>
+          <h2 class="card-title">تأكيد صحة البيانات المجموعة</h2>
+        </div>
+        <label class="confirm-box" for="confirmData">
+          <input type="checkbox" id="confirmData" name="confirmData" required />
+          <div>
+            <strong>أقرّ بصحة واكتمال جميع البيانات المرفوعة أعلاه</strong>
+            <span>أؤكد أن اسم العميل والمنشأة، العنوان، أرقام التواصل، إحداثيات الموقع، صورة كارت التعريف، وعدد الأجهزة صحيحة ومطابقة للواقع.</span>
+          </div>
+        </label>
+
+        <div class="submit-bar">
+          <button type="submit" class="btn btn-primary">✅ تأكيد وحفظ البيانات</button>
+          <button type="reset" class="btn btn-outline" id="resetBtn">مسح الحقول</button>
+        </div>
+      </section>
+    </form>
+
+    <!-- Receipt / Summary after submission -->
+    <section id="receiptView">
+      <div class="receipt-banner">
+        <h2 style="font-size:20px; margin-bottom:4px;">✅ تم تأكيد وتسجيل بيانات العميل بنجاح</h2>
+        <p style="font-size:13.5px;">يمكنك الآن نسخ الملخص أو إرساله عبر واتساب أو طباعة الإيصال.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="step-num">✓</span>
+          <h2 class="card-title">ملخص البيان المرفوع</h2>
+        </div>
+        <div class="receipt-grid" id="receiptGrid"></div>
+        <div id="receiptImgWrap" style="margin-top:12px; display:none;">
+          <small style="color:var(--muted); display:block; margin-bottom:6px;">صورة كارت التعريف للمنشأة:</small>
+          <img id="receiptImg" alt="كارت التعريف" style="max-width:260px; border-radius:10px; border:1px solid var(--border);" />
+        </div>
+
+        <div class="receipt-actions no-print">
+          <button type="button" class="btn btn-primary" id="copySummaryBtn">📋 نسخ البيانات</button>
+          <a href="#" target="_blank" rel="noopener" class="btn btn-success" id="shareWaBtn">💬 إرسال عبر واتساب</a>
+          <button type="button" class="btn btn-soft" id="downloadJsonBtn">⬇️ تنزيل JSON</button>
+          <button type="button" class="btn btn-outline" onclick="window.print()">🖨️ طباعة / PDF</button>
+          <button type="button" class="btn btn-outline" id="newEntryBtn">➕ تسجيل عميل جديد</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "eplus_client_submissions_v1";
+    const form = document.getElementById("clientForm");
+    const submitDate = document.getElementById("submitDate");
+    const phoneInput = document.getElementById("phone");
+    const waInput = document.getElementById("whatsapp");
+    const sameAsPhone = document.getElementById("sameAsPhone");
+    const latInput = document.getElementById("lat");
+    const lngInput = document.getElementById("lng");
+    const gpsStatus = document.getElementById("gpsStatus");
+    const openMapLink = document.getElementById("openMapLink");
+    const idCardInput = document.getElementById("idCardInput");
+    const uploadZone = document.getElementById("uploadZone");
+    const previewWrap = document.getElementById("previewWrap");
+    const previewImg = document.getElementById("previewImg");
+    const previewName = document.getElementById("previewName");
+    const previewSize = document.getElementById("previewSize");
+    const deviceCount = document.getElementById("deviceCount");
+    const receiptView = document.getElementById("receiptView");
+    const savedCountBadge = document.getElementById("savedCountBadge");
+
+    let idCardDataUrl = "";
+    let idCardFileName = "";
+    let lastRecord = null;
+
+    function setTodayDate() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      submitDate.value = `${yyyy}-${mm}-${dd}`;
+    }
+
+    function updateSavedCount() {
+      try {
+        const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        savedCountBadge.textContent = `السجل المحلي: ${list.length}`;
+      } catch {
+        savedCountBadge.textContent = "السجل المحلي: 0";
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function syncMapLink() {
+      const lat = latInput.value.trim();
+      const lng = lngInput.value.trim();
+      if (lat && lng) {
+        openMapLink.href = `https://www.google.com/maps?q=${encodeURIComponent(lat)},${encodeURIComponent(lng)}`;
+        openMapLink.style.display = "inline-flex";
+      } else {
+        openMapLink.style.display = "none";
+      }
+    }
+
+    setTodayDate();
+    updateSavedCount();
+
+    sameAsPhone.addEventListener("change", () => {
+      if (sameAsPhone.checked) {
+        waInput.value = phoneInput.value;
+        waInput.readOnly = true;
+      } else {
+        waInput.readOnly = false;
+      }
+    });
+
+    phoneInput.addEventListener("input", () => {
+      if (sameAsPhone.checked) waInput.value = phoneInput.value;
+    });
+
+    latInput.addEventListener("input", syncMapLink);
+    lngInput.addEventListener("input", syncMapLink);
+
+    document.getElementById("captureGpsBtn").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        gpsStatus.className = "status-pill status-err";
+        gpsStatus.textContent = "المتصفح لا يدعم تحديد الموقع";
+        return;
+      }
+      gpsStatus.className = "status-pill status-idle";
+      gpsStatus.textContent = "جاري التقاط الإحداثيات...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude, accuracy } = pos.coords;
+          latInput.value = latitude.toFixed(6);
+          lngInput.value = longitude.toFixed(6);
+          gpsStatus.className = "status-pill status-ok";
+          gpsStatus.textContent = `تم الالتقاط (دقة ±${Math.round(accuracy)} م)`;
+          syncMapLink();
+          showToast("تم التقاط إحداثيات الموقع بنجاح");
+        },
+        (err) => {
+          gpsStatus.className = "status-pill status-err";
+          gpsStatus.textContent = err.code === 1
+            ? "تم رفض إذن الموقع"
+            : "تعذر التقاط الإحداثيات";
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      );
+    });
+
+    function handleImageFile(file) {
+      if (!file || !file.type.startsWith("image/")) {
+        showToast("يرجى اختيار ملف صورة صالح");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        idCardDataUrl = e.target.result;
+        idCardFileName = file.name;
+        previewImg.src = idCardDataUrl;
+        previewName.textContent = file.name;
+        previewSize.textContent = `${(file.size / 1024).toFixed(1)} KB`;
+        previewWrap.classList.add("show");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    idCardInput.addEventListener("change", (e) => {
+      if (e.target.files[0]) handleImageFile(e.target.files[0]);
+    });
+
+    ["dragover", "dragenter"].forEach((ev) => {
+      uploadZone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        uploadZone.classList.add("dragover");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((ev) => {
+      uploadZone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        uploadZone.classList.remove("dragover");
+      });
+    });
+
+    uploadZone.addEventListener("drop", (e) => {
+      if (e.dataTransfer.files[0]) handleImageFile(e.dataTransfer.files[0]);
+    });
+
+    document.getElementById("removeImgBtn").addEventListener("click", () => {
+      idCardInput.value = "";
+      idCardDataUrl = "";
+      idCardFileName = "";
+      previewWrap.classList.remove("show");
+    });
+
+    document.getElementById("incDevices").addEventListener("click", () => {
+      deviceCount.value = Math.min(999, (parseInt(deviceCount.value, 10) || 0) + 1);
+    });
+
+    document.getElementById("decDevices").addEventListener("click", () => {
+      deviceCount.value = Math.max(1, (parseInt(deviceCount.value, 10) || 1) - 1);
+    });
+
+    function buildSummaryText(rec) {
+      const coords = rec.lat && rec.lng
+        ? `${rec.lat}, ${rec.lng} (https://www.google.com/maps?q=${rec.lat},${rec.lng})`
+        : "غير محدد";
+      return [
+        "بيانات عميل جديدة — EPLUS",
+        `1) تأكيد البيانات: ${rec.confirmed ? "نعم ✅" : "لا"}`,
+        `2) اسم العميل: ${rec.clientName}`,
+        `3) اسم المنشأة: ${rec.facilityName}`,
+        `4) العنوان: ${rec.address}`,
+        `5) المدينة والمحافظة: ${rec.city} - ${rec.governorate}`,
+        `6) رقم التواصل: ${rec.phone} | واتساب: ${rec.whatsapp}`,
+        `7) إحداثيات الموقع: ${coords}`,
+        `8) كارت التعريف: ${rec.idCardFileName || "غير مرفق"}`,
+        `9) تاريخ رفع البيان: ${rec.submitDate}`,
+        `10) عدد الأجهزة في الموقع: ${rec.deviceCount}`,
+        `11) اقتراحات وشكاوى: ${rec.feedback || "لا يوجد"}`
+      ].join("\n");
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+
+      const rec = {
+        id: "CL-" + Date.now(),
+        confirmed: document.getElementById("confirmData").checked,
+        clientName: document.getElementById("clientName").value.trim(),
+        facilityName: document.getElementById("facilityName").value.trim(),
+        address: document.getElementById("address").value.trim(),
+        city: document.getElementById("city").value.trim(),
+        governorate: document.getElementById("governorate").value,
+        phone: phoneInput.value.trim(),
+        whatsapp: waInput.value.trim(),
+        lat: latInput.value.trim(),
+        lng: lngInput.value.trim(),
+        idCardFileName,
+        idCardAttached: Boolean(idCardDataUrl),
+        submitDate: submitDate.value,
+        deviceCount: parseInt(deviceCount.value, 10) || 1,
+        feedback: document.getElementById("feedback").value.trim()
+      };
+
+      lastRecord = rec;
+
+      try {
+        const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        list.unshift(rec);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 100)));
+        updateSavedCount();
+      } catch {
+        // Ignore storage quota errors
+      }
+
+      const items = [
+        ["تأكيد البيانات", rec.confirmed ? "تم الإقرار بصحة البيانات ✅" : "—"],
+        ["اسم العميل", rec.clientName],
+        ["اسم المنشأة", rec.facilityName],
+        ["العنوان", rec.address],
+        ["المدينة والمحافظة", `${rec.city} - ${rec.governorate}`],
+        ["رقم التواصل / واتساب", `${rec.phone} / ${rec.whatsapp}`],
+        ["إحداثيات الموقع", rec.lat && rec.lng ? `${rec.lat}, ${rec.lng}` : "غير محدد"],
+        ["كارت التعريف", rec.idCardFileName || "لم يتم الإرفاق"],
+        ["تاريخ رفع البيان", rec.submitDate],
+        ["عدد الأجهزة في الموقع", String(rec.deviceCount)],
+        ["اقتراحات وشكاوى", rec.feedback || "لا يوجد"]
+      ];
+
+      document.getElementById("receiptGrid").innerHTML = items
+        .map(([k, v]) => `<div class="receipt-item"><small>${k}</small><div>${v}</div></div>`)
+        .join("");
+
+      const rImgWrap = document.getElementById("receiptImgWrap");
+      if (idCardDataUrl) {
+        document.getElementById("receiptImg").src = idCardDataUrl;
+        rImgWrap.style.display = "block";
+      } else {
+        rImgWrap.style.display = "none";
+      }
+
+      const text = buildSummaryText(rec);
+      document.getElementById("shareWaBtn").href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+
+      form.style.display = "none";
+      receiptView.classList.add("show");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      showToast("تم حفظ البيانات بنجاح");
+    });
+
+    document.getElementById("copySummaryBtn").addEventListener("click", async () => {
+      if (!lastRecord) return;
+      try {
+        await navigator.clipboard.writeText(buildSummaryText(lastRecord));
+        showToast("تم نسخ ملخص البيانات");
+      } catch {
+        showToast("تعذر النسخ التلقائي");
+      }
+    });
+
+    document.getElementById("downloadJsonBtn").addEventListener("click", () => {
+      if (!lastRecord) return;
+      const blob = new Blob([JSON.stringify(lastRecord, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `client-${lastRecord.id}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("newEntryBtn").addEventListener("click", () => {
+      form.reset();
+      setTodayDate();
+      waInput.readOnly = false;
+      idCardDataUrl = "";
+      idCardFileName = "";
+      previewWrap.classList.remove("show");
+      gpsStatus.className = "status-pill status-idle";
+      gpsStatus.textContent = "لم يتم الالتقاط بعد";
+      openMapLink.style.display = "none";
+      receiptView.classList.remove("show");
+      form.style.display = "block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      setTimeout(() => {
+        setTodayDate();
+        waInput.readOnly = false;
+        idCardDataUrl = "";
+        idCardFileName = "";
+        previewWrap.classList.remove("show");
+        gpsStatus.className = "status-pill status-idle";
+        gpsStatus.textContent = "لم يتم الالتقاط بعد";
+        openMapLink.style.display = "none";
+      }, 0);
+    });
+  </script>
+</body>
+
+</html>
