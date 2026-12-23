@@ -64,28 +64,28 @@ namespace TotalSolutionsSuite
             Label lPass = new Label { Text = "Pass:", Location = new Point(526, 18), AutoSize = true };
             txtPass = new TextBox { Location = new Point(578, 15), Size = new Size(125, 24), BorderStyle = BorderStyle.FixedSingle, UseSystemPasswordChar = true };
 
-            btnDiscover = new Button { Text = "Discover", Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Location = new Point(718, 13), Size = new Size(110, 28), Cursor = Cursors.Hand };
+            btnDiscover = new Button { Text = "Discover", Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Location = new Point(792, 13), Size = new Size(110, 28), Anchor = AnchorStyles.Top | AnchorStyles.Right, Cursor = Cursors.Hand };
             btnDiscover.FlatAppearance.BorderSize = 0;
             btnDiscover.Click += async (s, e) => await DiscoverPrintersAsync();
 
             chkSaveCreds = new CheckBox { Text = "Save host credentials in Windows Credential Manager (persists after reboot)", Checked = true, AutoSize = true, Font = new Font("Segoe UI", 8.5f), Location = new Point(18, 46) };
 
-            lstPrinters = new ListBox { Location = new Point(18, 70), Size = new Size(560, 92), BorderStyle = BorderStyle.FixedSingle, Font = new Font("Consolas", 9.5f), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
+            lstPrinters = new ListBox { Location = new Point(18, 70), Size = new Size(636, 92), BorderStyle = BorderStyle.FixedSingle, Font = new Font("Consolas", 9.5f), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
             lstPrinters.SelectedIndexChanged += (s, e) => { if (lstPrinters.SelectedItem != null) txtUnc.Text = lstPrinters.SelectedItem.ToString(); };
 
-            btnConnect = new Button { Text = "Connect Selected Printer", Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Location = new Point(594, 70), Size = new Size(234, 32), Anchor = AnchorStyles.Top | AnchorStyles.Right, Cursor = Cursors.Hand };
+            btnConnect = new Button { Text = "Connect Selected Printer", Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Location = new Point(668, 70), Size = new Size(234, 32), Anchor = AnchorStyles.Top | AnchorStyles.Right, Cursor = Cursors.Hand };
             btnConnect.FlatAppearance.BorderSize = 0;
             btnConnect.Click += async (s, e) => await ConnectPrinterAsync(false);
 
-            btnSetDefault = new Button { Text = "Connect && Set as Default", Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Location = new Point(594, 106), Size = new Size(234, 30), Anchor = AnchorStyles.Top | AnchorStyles.Right, Cursor = Cursors.Hand };
+            btnSetDefault = new Button { Text = "Connect && Set as Default", Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Location = new Point(668, 106), Size = new Size(234, 30), Anchor = AnchorStyles.Top | AnchorStyles.Right, Cursor = Cursors.Hand };
             btnSetDefault.FlatAppearance.BorderSize = 0;
             btnSetDefault.Click += async (s, e) => await ConnectPrinterAsync(true);
 
-            btnOpenPrinters = new Button { Text = "Open Devices && Printers", Font = new Font("Segoe UI Semibold", 8.5f, FontStyle.Bold), FlatStyle = FlatStyle.Flat, Location = new Point(594, 140), Size = new Size(234, 26), Anchor = AnchorStyles.Top | AnchorStyles.Right, Cursor = Cursors.Hand };
+            btnOpenPrinters = new Button { Text = "Open Devices && Printers", Font = new Font("Segoe UI Semibold", 8.5f, FontStyle.Bold), FlatStyle = FlatStyle.Flat, Location = new Point(668, 140), Size = new Size(234, 26), Anchor = AnchorStyles.Top | AnchorStyles.Right, Cursor = Cursors.Hand };
             btnOpenPrinters.Click += (s, e) => { try { Process.Start("control", "printers"); } catch { } };
 
             Label lUnc = new Label { Text = "UNC Path:", Font = new Font("Segoe UI Semibold", 8.75f, FontStyle.Bold), Location = new Point(18, 174), AutoSize = true };
-            txtUnc = new TextBox { Location = new Point(102, 171), Size = new Size(476, 24), BorderStyle = BorderStyle.FixedSingle, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Text = @"\\192.168.1.10\PrinterShareName" };
+            txtUnc = new TextBox { Location = new Point(102, 171), Size = new Size(552, 24), BorderStyle = BorderStyle.FixedSingle, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Text = @"\\192.168.1.10\PrinterShareName" };
 
             grpConnect.Controls.AddRange(new Control[] { lHost, txtHost, lUser, txtUser, lPass, txtPass, btnDiscover, chkSaveCreds, lstPrinters, btnConnect, btnSetDefault, btnOpenPrinters, lUnc, txtUnc });
 

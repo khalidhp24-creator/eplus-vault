@@ -70,11 +70,15 @@ $cscCandidates = @(
 $csc = $cscCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 
 $ManifestPath = Join-Path $OutDir "app.manifest"
+$ProgramCs = Get-Content (Join-Path $OutDir "Program.cs") -Raw
+$VerMatch = [regex]::Match($ProgramCs, 'AssemblyVersion\("(\d+)\.(\d+)\.(\d+)\.\d+"\)')
+$VersionTag = if ($VerMatch.Success) { "v$($VerMatch.Groups[1].Value).$($VerMatch.Groups[2].Value).$($VerMatch.Groups[3].Value)" } else { "v1.0.0" }
+$VersionedExePath = Join-Path $OutDir "TotalSolutions_${VersionTag}.exe"
 $ExePath = Join-Path $OutDir "TotalSolutions.exe"
 $CsFiles = Get-ChildItem -Path $OutDir -Filter "*.cs" | ForEach-Object { $_.FullName }
 
 & $csc /nologo /target:winexe /platform:anycpu /optimize+ `
-    "/out:$ExePath" `
+    "/out:$VersionedExePath" `
     "/win32icon:$IconPath" `
     "/win32manifest:$ManifestPath" `
     "/r:System.dll,System.Core.dll,System.Drawing.dll,System.Windows.Forms.dll" `
@@ -84,5 +88,6 @@ if ($LASTEXITCODE -ne 0) {
     throw "csc.exe failed with exit code $LASTEXITCODE"
 }
 
-Copy-Item $ExePath (Join-Path $RootDir "TotalSolutions.exe") -Force
-Write-Host "Build succeeded: $ExePath"
+Copy-Item $VersionedExePath $ExePath -Force
+Copy-Item $VersionedExePath (Join-Path $RootDir "TotalSolutions.exe") -Force
+Write-Host "Build succeeded: $VersionedExePath"

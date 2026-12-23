@@ -102,6 +102,8 @@ namespace TotalSolutionsSuite
 
             allActions.Add(new ToolkitActionItem(18, "Maintenance & Repair", "[18] Enable / Restore Microsoft Store (Win 10 & 11)", "Unblocks Store policies, starts required AppX/Store services, re-registers Microsoft Store, and triggers wsreset -i if missing.", ExecuteEnableMicrosoftStoreAsync));
             allActions.Add(new ToolkitActionItem(19, "Maintenance & Repair", "[19] Enable / Restore Microsoft Defender & Security UI (Win 10 & 11)", "Clears Defender disable policies, restores Windows-Defender feature & services, enables Real-Time Protection, and repairs Windows Security (SecHealthUI).", ExecuteEnableMicrosoftDefenderAsync));
+            allActions.Add(new ToolkitActionItem(20, "System & Users", "[20] Create Windows Local User", "Creates a new local Windows user account with optional Administrators group membership and Password Never Expires.", ExecuteCreateWindowsUserAsync, false));
+            allActions.Add(new ToolkitActionItem(21, "Network & Firewall", "[21] Reset Radmin VPN ID", "Stops Radmin VPN, backs up and clears RID/IPv4/IPv6 under HKLM\\SOFTWARE\\WOW6432Node\\Famatech\\RadminVPN\\1.0, and restarts the service to generate a new ID.", ExecuteResetRadminVpnIdAsync, false));
         }
 
         private void InitializeUi()
@@ -831,6 +833,151 @@ namespace TotalSolutionsSuite
                 host.AppendLog("[OK] Microsoft Defender & Windows Security UI restore completed.\n", Color.FromArgb(134, 239, 172));
             else
                 host.AppendLog(string.Format("[Warning] Defender restore script exited with code {0}. Review log above (restart may be required).\n", code), Color.FromArgb(253, 224, 71));
+        }
+
+        private async Task ExecuteCreateWindowsUserAsync()
+        {
+            using (Form dlg = new Form())
+            {
+                dlg.Text = "Create Windows Local User";
+                dlg.StartPosition = FormStartPosition.CenterParent;
+                dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
+                dlg.MaximizeBox = false;
+                dlg.MinimizeBox = false;
+                dlg.Size = new Size(410, 290);
+
+                Label lUser = new Label { Text = "Username:", Location = new Point(18, 18), AutoSize = true };
+                TextBox txtUser = new TextBox { Location = new Point(140, 15), Size = new Size(234, 24) };
+
+                Label lFull = new Label { Text = "Full Name (opt):", Location = new Point(18, 52), AutoSize = true };
+                TextBox txtFull = new TextBox { Location = new Point(140, 49), Size = new Size(234, 24) };
+
+                Label lPass = new Label { Text = "Password:", Location = new Point(18, 86), AutoSize = true };
+                TextBox txtPass = new TextBox { Location = new Point(140, 83), Size = new Size(234, 24), UseSystemPasswordChar = true };
+
+                CheckBox chkShow = new CheckBox { Text = "Show password", Location = new Point(140, 112), AutoSize = true };
+                chkShow.CheckedChanged += (s, e) => txtPass.UseSystemPasswordChar = !chkShow.Checked;
+
+                CheckBox chkAdmin = new CheckBox { Text = "Add to Administrators group", Location = new Point(18, 144), Checked = true, AutoSize = true };
+                CheckBox chkNeverExpire = new CheckBox { Text = "Password never expires", Location = new Point(18, 170), Checked = true, AutoSize = true };
+
+                Button btnOk = new Button { Text = "Create User", DialogResult = DialogResult.OK, Location = new Point(196, 206), Size = new Size(92, 30) };
+                Button btnCancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, Location = new Point(296, 206), Size = new Size(78, 30) };
+
+                dlg.Controls.AddRange(new Control[] { lUser, txtUser, lFull, txtFull, lPass, txtPass, chkShow, chkAdmin, chkNeverExpire, btnOk, btnCancel });
+                dlg.AcceptButton = btnOk;
+                dlg.CancelButton = btnCancel;
+
+                if (dlg.ShowDialog(this.FindForm()) != DialogResult.OK)
+                    return;
+
+                string user = txtUser.Text.Trim();
+                string fullName = txtFull.Text.Trim();
+                string pass = txtPass.Text;
+
+                if (string.IsNullOrEmpty(user))
+                {
+                    MessageBox.Show("Username is required.", "Create Windows User", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                host.AppendLog(string.Format("Creating Windows local user '{0}'...\n", user), Color.FromArgb(125, 211, 252));
+                string addArgs = string.Format("user \"{0}\" \"{1}\" /add /y", user, pass);
+                if (!string.IsNullOrEmpty(fullName))
+                    addArgs += string.Format(" /fullname:\"{0}\"", fullName);
+
+                int code = await host.RunProcessAsync("net.exe", addArgs);
+                if (code != 0)
+                {
+                    host.AppendLog(string.Format("[Error] Failed to create user '{0}' (exit code {1}).\n", user, code), Color.FromArgb(248, 113, 113));
+                    return;
+                }
+
+                if (chkAdmin.Checked)
+                {
+                    host.AppendLog(string.Format("Adding '{0}' to Administrators group...\n", user), Color.FromArgb(125, 211, 252));
+                    await host.RunProcessAsync("net.exe", string.Format("localgroup Administrators \"{0}\" /add", user));
+                }
+
+                if (chkNeverExpire.Checked)
+                {
+                    string safeUser = user.Replace("'", "''");
+                    string ps = string.Format("try {{ Set-LocalUser -Name '{0}' -PasswordNeverExpires $true -ErrorAction Stop; Write-Output 'PasswordNeverExpires enabled.' }} catch {{ Write-Output ('Note: ' + $_.Exception.Message) }}", safeUser);
+                    await host.RunProcessAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -EncodedCommand " + EncodePsCommand(ps), true);
+                }
+
+                host.AppendLog(string.Format("[OK] Windows local user '{0}' created successfully.\n", user), Color.FromArgb(134, 239, 172));
+            }
+        }
+
+        private async Task ExecuteResetRadminVpnIdAsync()
+        {
+            DialogResult confirm = MessageBox.Show(
+                "This will stop Radmin VPN, remove RID / IPv4 / IPv6 from:\n" +
+                "HKLM\\SOFTWARE\\WOW6432Node\\Famatech\\RadminVPN\\1.0\n" +
+                "and restart Radmin VPN so it generates a new ID.\n\n" +
+                "Your previous values will be logged before deletion.\nContinue?",
+                "Reset Radmin VPN ID",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning);
+
+            if (confirm != DialogResult.Yes)
+                return;
+
+            const string radminRegPath = @"SOFTWARE\WOW6432Node\Famatech\RadminVPN\1.0";
+            host.AppendLog("Stopping Radmin VPN service and GUI...\n", Color.FromArgb(125, 211, 252));
+            await host.RunProcessAsync("taskkill.exe", "/F /IM RvRvpnGui.exe", true);
+            await host.RunProcessAsync("net.exe", "stop RvControlSvc", true);
+
+            try
+            {
+                using (RegistryKey key = Registry.LocalMachine.OpenSubKey(radminRegPath, true))
+                {
+                    if (key == null)
+                    {
+                        host.AppendLog("[Error] Radmin VPN registry key not found: HKLM\\" + radminRegPath + "\n", Color.FromArgb(248, 113, 113));
+                        return;
+                    }
+
+                    string[] backupNames = new[] { "Alias", "RID", "IPv4", "IPv6" };
+                    foreach (string name in backupNames)
+                    {
+                        object val = key.GetValue(name);
+                        if (val != null)
+                        {
+                            byte[] bytes = val as byte[];
+                            string valStr = bytes != null ? BitConverter.ToString(bytes) : val.ToString();
+                            host.AppendLog(string.Format("Backup {0} = {1}\n", name, valStr), Color.FromArgb(203, 213, 225));
+                        }
+                    }
+
+                    string[] deleteNames = new[] { "RID", "IPv4", "IPv6" };
+                    foreach (string name in deleteNames)
+                    {
+                        if (key.GetValue(name) != null)
+                        {
+                            key.DeleteValue(name, false);
+                            host.AppendLog("Deleted registry value: " + name + "\n", Color.FromArgb(253, 224, 71));
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                host.AppendLog("[Error] Failed to update Radmin VPN registry: " + ex.Message + "\n", Color.FromArgb(248, 113, 113));
+                return;
+            }
+
+            host.AppendLog("Restarting Radmin VPN service (RvControlSvc)...\n", Color.FromArgb(125, 211, 252));
+            await host.RunProcessAsync("net.exe", "start RvControlSvc", true);
+
+            string guiPath = @"C:\Program Files (x86)\Radmin VPN\RvRvpnGui.exe";
+            if (File.Exists(guiPath))
+            {
+                try { Process.Start(guiPath); } catch { }
+            }
+
+            host.AppendLog("[OK] Radmin VPN ID reset complete. Open Radmin VPN to obtain the new ID.\n", Color.FromArgb(134, 239, 172));
         }
     }
 }

@@ -13,8 +13,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("All-in-One Windows Administration, Remote Viewers Manager, and Shared Printer / SMB2 Network Utility.")]
 [assembly: AssemblyCompany("System Utilities")]
 [assembly: AssemblyProduct("TotalSolutions")]
-[assembly: AssemblyVersion("1.5.0.0")]
-[assembly: AssemblyFileVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyFileVersion("1.6.0.0")]
 
 namespace TotalSolutionsSuite
 {
