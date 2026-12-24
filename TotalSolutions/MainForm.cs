@@ -21,6 +21,9 @@ namespace TotalSolutionsSuite
         private Label lblSubtitle;
         private Label lblTheme;
         private ComboBox cmbTheme;
+        private Label lblResolution;
+        private ComboBox cmbResolution;
+        private bool isApplyingResolution;
 
         private Panel navBar;
         private Button btnTabSystem;
@@ -67,7 +70,7 @@ namespace TotalSolutionsSuite
                     MessageBox.Show("An operation is currently running. Please wait for it to finish before closing.", "Operation In Progress", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             };
-            AppendLog("Total Solutions Suite v1.5 ready. Auto-export timestamped .log is enabled.\n", Color.FromArgb(125, 211, 252));
+            AppendLog("Total Solutions Suite v1.7.0 ready. Auto-export timestamped .log is enabled.\n", Color.FromArgb(125, 211, 252));
         }
 
         private void SetShellBusyState(bool busy)
@@ -79,6 +82,7 @@ namespace TotalSolutionsSuite
                 return;
             }
             if (cmbTheme != null) cmbTheme.Enabled = !busy;
+            if (cmbResolution != null) cmbResolution.Enabled = !busy;
             if (chkAutoExport != null) chkAutoExport.Enabled = !busy;
             if (btnClearLog != null) btnClearLog.Enabled = !busy;
             if (btnExportLog != null) btnExportLog.Enabled = !busy;
@@ -90,9 +94,10 @@ namespace TotalSolutionsSuite
 
         private void InitializeUi()
         {
-            Text = string.Format("Total Solutions Suite v1.5 ({0}-bit Mode)", IntPtr.Size == 8 ? "64" : "32");
-            Size = new Size(1240, 840);
-            MinimumSize = new Size(1020, 700);
+            Text = string.Format("Total Solutions Suite v1.7.0 ({0}-bit Mode)", IntPtr.Size == 8 ? "64" : "32");
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
+            Size = new Size(1340, 728);
             StartPosition = FormStartPosition.CenterScreen;
             Font = new Font("Segoe UI", 9.25f, FontStyle.Regular);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
@@ -102,16 +107,25 @@ namespace TotalSolutionsSuite
             headerAccent = new Panel { Dock = DockStyle.Top, Height = 4 };
             headerPanel.Controls.Add(headerAccent);
 
-            Panel themeBox = new Panel { Dock = DockStyle.Right, Width = 230, BackColor = Color.Transparent };
-            lblTheme = new Label { Text = "Theme:", Font = new Font("Segoe UI Semibold", 8.75f, FontStyle.Bold), Location = new Point(4, 24), AutoSize = true };
-            cmbTheme = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = new Font("Segoe UI", 8.75f), Location = new Point(60, 20), Size = new Size(158, 24) };
+            Panel themeBox = new Panel { Dock = DockStyle.Right, Width = 408, BackColor = Color.Transparent };
+            lblResolution = new Label { Text = "Size:", Font = new Font("Segoe UI Semibold", 8.75f, FontStyle.Bold), Location = new Point(2, 24), AutoSize = true };
+            cmbResolution = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = new Font("Segoe UI", 8.75f), Location = new Point(40, 20), Size = new Size(134, 24) };
+            cmbResolution.Items.AddRange(new object[] { "1024 (Compact)", "1366 (Standard)", "1900 (Large)" });
+            int workW = Screen.PrimaryScreen != null ? Screen.PrimaryScreen.WorkingArea.Width : 1366;
+            cmbResolution.SelectedIndex = workW < 1280 ? 0 : (workW < 1700 ? 1 : 2);
+            cmbResolution.SelectedIndexChanged += (s, e) => ApplyResolutionPreset(cmbResolution.SelectedIndex, true);
+
+            lblTheme = new Label { Text = "Theme:", Font = new Font("Segoe UI Semibold", 8.75f, FontStyle.Bold), Location = new Point(186, 24), AutoSize = true };
+            cmbTheme = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = new Font("Segoe UI", 8.75f), Location = new Point(242, 20), Size = new Size(156, 24) };
             cmbTheme.Items.AddRange(new object[] { "Warm Paper & Sage", "Nord Frost Dark", "Soft Slate Mist" });
             cmbTheme.SelectedIndex = 0;
             cmbTheme.SelectedIndexChanged += (s, e) => ApplyTheme(cmbTheme.SelectedIndex);
+            themeBox.Controls.Add(lblResolution);
+            themeBox.Controls.Add(cmbResolution);
             themeBox.Controls.Add(lblTheme);
             themeBox.Controls.Add(cmbTheme);
 
-            lblTitle = new Label { Text = "Total Solutions Suite v1.5", Font = new Font("Segoe UI Semibold", 15f, FontStyle.Bold), Location = new Point(18, 12), AutoSize = true };
+            lblTitle = new Label { Text = "Total Solutions Suite v1.7.0", Font = new Font("Segoe UI Semibold", 15f, FontStyle.Bold), Location = new Point(18, 12), AutoSize = true };
             string admin = Program.IsAdministrator() ? "Administrator Mode" : "Standard User (Run as Admin Recommended)";
             lblSubtitle = new Label { Text = "System Toolkit & Queue  |  Remote Viewers Pro  |  Shared Printers & SMB/SMB2   •   " + admin, Font = new Font("Segoe UI Semibold", 8.75f, FontStyle.Bold), Location = new Point(20, 42), AutoSize = true };
 
@@ -193,6 +207,54 @@ namespace TotalSolutionsSuite
             Controls.Add(bottomLogPanel);
             Controls.Add(navBar);
             Controls.Add(headerPanel);
+            ApplyResolutionPreset(cmbResolution.SelectedIndex, true);
+        }
+
+        private void ApplyResolutionPreset(int index, bool center)
+        {
+            if (isApplyingResolution) return;
+            isApplyingResolution = true;
+            try
+            {
+                Rectangle wa = Screen.FromControl(this).WorkingArea;
+                int targetW, targetH, logH;
+                if (index == 0)
+                {
+                    targetW = 1024;
+                    targetH = 700;
+                    logH = 160;
+                }
+                else if (index == 2)
+                {
+                    targetW = 1860;
+                    targetH = 960;
+                    logH = 250;
+                }
+                else
+                {
+                    targetW = 1340;
+                    targetH = 728;
+                    logH = 200;
+                }
+
+                targetW = Math.Min(targetW, Math.Max(980, wa.Width - 16));
+                targetH = Math.Min(targetH, Math.Max(660, wa.Height - 16));
+
+                SuspendLayout();
+                if (bottomLogPanel != null) bottomLogPanel.Height = logH;
+                Size = new Size(targetW, targetH);
+                if (center)
+                {
+                    Location = new Point(
+                        wa.Left + Math.Max(0, (wa.Width - Width) / 2),
+                        wa.Top + Math.Max(0, (wa.Height - Height) / 2));
+                }
+                ResumeLayout(true);
+                if (modNetwork != null) modNetwork.PerformLayout();
+                if (modRemote != null) modRemote.PerformLayout();
+                if (modSystem != null) modSystem.PerformLayout();
+            }
+            finally { isApplyingResolution = false; }
         }
 
         private Button CreateNavButton(string text, Point loc, int width, int tabIndex)
@@ -243,6 +305,9 @@ namespace TotalSolutionsSuite
             headerAccent.BackColor = t.Btn1;
             lblTitle.ForeColor = t.Text;
             lblSubtitle.ForeColor = Program.IsAdministrator() ? t.Btn1 : t.Danger;
+            lblResolution.ForeColor = t.SubText;
+            cmbResolution.BackColor = t.Input;
+            cmbResolution.ForeColor = t.Text;
             lblTheme.ForeColor = t.SubText;
             cmbTheme.BackColor = t.Input;
             cmbTheme.ForeColor = t.Text;
@@ -310,7 +375,7 @@ namespace TotalSolutionsSuite
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 string file = Path.Combine(dir, string.Format("TotalSolutions_{0}_{1}.log", opTag, DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss")));
                 StringBuilder sb = new StringBuilder();
-                sb.AppendLine("Total Solutions Suite v1.5 — Run Log");
+                sb.AppendLine("Total Solutions Suite v1.7.0 — Run Log");
                 sb.AppendLine("Timestamp : " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
                 sb.AppendLine("Operation : " + opTag);
                 sb.AppendLine("Computer  : " + Environment.MachineName + " | User: " + Environment.UserName);

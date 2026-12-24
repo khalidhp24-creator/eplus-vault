@@ -37,15 +37,35 @@ namespace TotalSolutionsSuite
         private CheckBox chkWinsock;
         private CheckBox chkTcpIp;
         private CheckBox chkDns;
+        private CheckBox chkRestart;
+        private NumericUpDown numRestartSeconds;
+        private Button btnOnlyWinsock;
+        private Button btnOnlyTcpIp;
+        private Button btnOnlyDns;
         private Button btnRunNetReset;
+        private Button btnAbortCountdown;
+        private Timer countdownTimer;
+        private int remainingRestartSeconds;
 
         public ModuleNetworkPrinters(ISuiteHost suiteHost)
         {
             host = suiteHost;
+            Size = new Size(948, 560); // Match initial card width (14 + 920 + 14) so right-anchored buttons don't shift off-screen on Dock.Fill
             Dock = DockStyle.Fill;
             AutoScroll = true;
             Padding = new Padding(14, 10, 14, 10);
             InitializeUi();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && countdownTimer != null)
+            {
+                countdownTimer.Stop();
+                countdownTimer.Dispose();
+                countdownTimer = null;
+            }
+            base.Dispose(disposing);
         }
 
         private void InitializeUi()
@@ -109,29 +129,69 @@ namespace TotalSolutionsSuite
 
             grpFixes.Controls.AddRange(new Control[] { lFixTitle, btnFixClient, btnFixHost, btnRestartSpooler });
 
-            // Card 3: Quick Network Reset (Winsock / TCP-IP / DNS)
-            grpReset = new Panel { Location = new Point(14, 326), Size = new Size(920, 74), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, BorderStyle = BorderStyle.FixedSingle };
+            // Card 3: Quick Network Reset (Winsock / TCP-IP / DNS / Auto-Restart)
+            grpReset = new Panel { Location = new Point(14, 326), Size = new Size(920, 198), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, BorderStyle = BorderStyle.FixedSingle };
             grpResetBar = new Panel { Dock = DockStyle.Left, Width = 5 };
             grpReset.Controls.Add(grpResetBar);
 
-            Label lNetTitle = new Label { Text = "Quick Network Stack Reset:", Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold), Location = new Point(18, 10), AutoSize = true };
-            chkWinsock = new CheckBox { Text = "Winsock Reset", Checked = true, AutoSize = true, Location = new Point(18, 38) };
-            chkTcpIp = new CheckBox { Text = "TCP/IP Reset", Checked = true, AutoSize = true, Location = new Point(150, 38) };
-            chkDns = new CheckBox { Text = "Flush DNS", Checked = true, AutoSize = true, Location = new Point(275, 38) };
+            Label lNetTitle = new Label { Text = "Network Reset Operations (Winsock / TCP-IP / DNS / Auto-Restart):", Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold), Location = new Point(18, 10), AutoSize = true };
+
+            chkWinsock = new CheckBox { Text = "1. Reset Winsock Catalog  (netsh winsock reset)", Checked = true, AutoSize = true, Location = new Point(18, 36) };
+            btnOnlyWinsock = CreateSmallStepButton("Run Step 1", new Point(776, 33));
+            btnOnlyWinsock.Click += async (s, e) => await RunSingleResetStepAsync("Resetting Winsock Catalog", "netsh.exe", "winsock reset");
+
+            chkTcpIp = new CheckBox { Text = "2. Reset TCP/IP Stack  (netsh int ip reset)", Checked = true, AutoSize = true, Location = new Point(18, 66) };
+            btnOnlyTcpIp = CreateSmallStepButton("Run Step 2", new Point(776, 63));
+            btnOnlyTcpIp.Click += async (s, e) => await RunSingleResetStepAsync("Resetting TCP/IP Stack", "netsh.exe", "int ip reset");
+
+            chkDns = new CheckBox { Text = "3. Flush DNS Resolver Cache  (ipconfig /flushdns)", Checked = true, AutoSize = true, Location = new Point(18, 96) };
+            btnOnlyDns = CreateSmallStepButton("Run Step 3", new Point(776, 93));
+            btnOnlyDns.Click += async (s, e) => await RunSingleResetStepAsync("Flushing DNS Cache", "ipconfig.exe", "/flushdns");
+
+            chkRestart = new CheckBox { Text = "4. Automatically restart computer after full reset", Checked = false, AutoSize = true, Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold), Location = new Point(18, 126) };
+
+            Label lDelay = new Label { Text = "Delay (sec):", Font = new Font("Segoe UI Semibold", 8.75f, FontStyle.Bold), AutoSize = true, Location = new Point(410, 128) };
+            numRestartSeconds = new NumericUpDown { Minimum = 5, Maximum = 3600, Value = 15, Location = new Point(498, 125), Size = new Size(72, 24) };
+
             chkWinsock.CheckedChanged += (s, e) => UpdateResetStartButtonLabel();
             chkTcpIp.CheckedChanged += (s, e) => UpdateResetStartButtonLabel();
             chkDns.CheckedChanged += (s, e) => UpdateResetStartButtonLabel();
+            chkRestart.CheckedChanged += (s, e) => UpdateResetStartButtonLabel();
 
-            btnRunNetReset = new Button { Text = "\u25B6 Start Selected Reset (3)", Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Location = new Point(566, 20), Size = new Size(260, 36), Cursor = Cursors.Hand };
+            btnRunNetReset = new Button { Text = "\u25B6 Start Selected Reset Steps (3)", Font = new Font("Segoe UI Semibold", 9.0f, FontStyle.Bold), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Location = new Point(18, 154), Size = new Size(290, 34), Cursor = Cursors.Hand };
             btnRunNetReset.FlatAppearance.BorderSize = 0;
             btnRunNetReset.Click += async (s, e) => await RunNetworkResetAsync();
 
-            grpReset.Controls.AddRange(new Control[] { lNetTitle, chkWinsock, chkTcpIp, chkDns, btnRunNetReset });
+            btnAbortCountdown = new Button { Text = "Abort Pending Restart (shutdown /a)", Font = new Font("Segoe UI Semibold", 8.75f, FontStyle.Bold), BackColor = Color.FromArgb(185, 28, 28), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Location = new Point(320, 154), Size = new Size(250, 34), Enabled = false, Cursor = Cursors.Hand };
+            btnAbortCountdown.FlatAppearance.BorderSize = 0;
+            btnAbortCountdown.Click += async (s, e) => await AbortCountdownAsync();
+
+            countdownTimer = new Timer { Interval = 1000 };
+            countdownTimer.Tick += CountdownTimer_Tick;
+
+            grpReset.Controls.AddRange(new Control[] { lNetTitle, chkWinsock, btnOnlyWinsock, chkTcpIp, btnOnlyTcpIp, chkDns, btnOnlyDns, chkRestart, lDelay, numRestartSeconds, btnRunNetReset, btnAbortCountdown });
 
             Controls.Add(grpConnect);
             Controls.Add(grpFixes);
             Controls.Add(grpReset);
             UpdateResetStartButtonLabel();
+        }
+
+        private static Button CreateSmallStepButton(string text, Point location)
+        {
+            Button btn = new Button
+            {
+                Text = text,
+                Location = location,
+                Size = new Size(126, 26),
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI Semibold", 8.5f, FontStyle.Bold),
+                ForeColor = Color.White,
+                Cursor = Cursors.Hand,
+                Anchor = AnchorStyles.Top | AnchorStyles.Right
+            };
+            btn.FlatAppearance.BorderSize = 0;
+            return btn;
         }
 
         private void UpdateResetStartButtonLabel()
@@ -140,8 +200,9 @@ namespace TotalSolutionsSuite
             if (chkWinsock != null && chkWinsock.Checked) count++;
             if (chkTcpIp != null && chkTcpIp.Checked) count++;
             if (chkDns != null && chkDns.Checked) count++;
+            if (chkRestart != null && chkRestart.Checked) count++;
             if (btnRunNetReset != null)
-                btnRunNetReset.Text = string.Format("\u25B6 Start Selected Reset ({0})", count);
+                btnRunNetReset.Text = string.Format("\u25B6 Start Selected Reset Steps ({0})", count);
         }
 
         public void SetControlsEnabled(bool enabled)
@@ -162,6 +223,11 @@ namespace TotalSolutionsSuite
             if (chkWinsock != null) chkWinsock.Enabled = enabled;
             if (chkTcpIp != null) chkTcpIp.Enabled = enabled;
             if (chkDns != null) chkDns.Enabled = enabled;
+            if (chkRestart != null) chkRestart.Enabled = enabled;
+            if (numRestartSeconds != null) numRestartSeconds.Enabled = enabled;
+            if (btnOnlyWinsock != null) btnOnlyWinsock.Enabled = enabled;
+            if (btnOnlyTcpIp != null) btnOnlyTcpIp.Enabled = enabled;
+            if (btnOnlyDns != null) btnOnlyDns.Enabled = enabled;
             if (btnRunNetReset != null) btnRunNetReset.Enabled = enabled;
         }
 
@@ -182,15 +248,22 @@ namespace TotalSolutionsSuite
             string p = txtPass.Text ?? "";
             if (string.IsNullOrEmpty(targetHost) || string.IsNullOrEmpty(u)) return false;
             if (chkSaveCreds.Checked)
-                await host.RunProcessAsync("cmdkey.exe", string.Format("/add:{0} /user:{1} /pass:{2}", QuoteCliArg(targetHost), QuoteCliArg(u), QuoteCliArg(p)), true);
-            await host.RunProcessAsync("net.exe", string.Format("use \"\\\\{0}\\IPC$\" {1} /user:{2}", targetHost, QuoteCliArg(p), QuoteCliArg(u)), true);
+            {
+                host.AppendLog(string.Format("Saving credentials for {0} (user: {1}) in Windows Credential Manager...\n", targetHost, u), Color.FromArgb(148, 163, 184));
+                int cmdCode = await host.RunProcessAsync("cmdkey.exe", string.Format("/add:{0} /user:{1} /pass:{2}", QuoteCliArg(targetHost), QuoteCliArg(u), QuoteCliArg(p)), true);
+                if (cmdCode != 0)
+                    host.AppendLog(string.Format("[WARN] cmdkey exited with code {0}.\n", cmdCode), Color.FromArgb(251, 191, 36));
+            }
+            int netCode = await host.RunProcessAsync("net.exe", string.Format("use {0} {1} /user:{2}", QuoteCliArg("\\\\" + targetHost + "\\IPC$"), QuoteCliArg(p), QuoteCliArg(u)), true);
+            if (netCode != 0)
+                host.AppendLog(string.Format("[WARN] net use IPC$ returned exit code {0}.\n", netCode), Color.FromArgb(251, 191, 36));
             return !chkSaveCreds.Checked;
         }
 
         private async Task CleanupTempIpcAsync(string targetHost, bool shouldClean)
         {
             if (shouldClean && !string.IsNullOrEmpty(targetHost))
-                await host.RunProcessAsync("net.exe", string.Format("use \"\\\\{0}\\IPC$\" /delete /y", targetHost), true);
+                await host.RunProcessAsync("net.exe", string.Format("use {0} /delete /y", QuoteCliArg("\\\\" + targetHost + "\\IPC$")), true);
         }
 
         public void ApplyTheme(ThemePalette t)
@@ -202,7 +275,7 @@ namespace TotalSolutionsSuite
                 foreach (Control c in p.Controls)
                 {
                     if (c is Label || c is CheckBox) c.ForeColor = t.Text;
-                    else if (c is TextBox || c is ListBox) { c.BackColor = t.Input; c.ForeColor = t.Text; }
+                    else if (c is TextBox || c is ListBox || c is NumericUpDown) { c.BackColor = t.Input; c.ForeColor = t.Text; }
                 }
             }
             grpConnectBar.BackColor = t.Btn1;
@@ -215,7 +288,11 @@ namespace TotalSolutionsSuite
             btnFixClient.BackColor = t.Btn3;
             btnFixHost.BackColor = t.Btn2;
             btnRestartSpooler.BackColor = t.Btn1;
+            if (btnOnlyWinsock != null) btnOnlyWinsock.BackColor = Color.FromArgb(51, 65, 85);
+            if (btnOnlyTcpIp != null) btnOnlyTcpIp.BackColor = Color.FromArgb(51, 65, 85);
+            if (btnOnlyDns != null) btnOnlyDns.BackColor = Color.FromArgb(51, 65, 85);
             btnRunNetReset.BackColor = t.Btn2;
+            if (chkRestart != null) chkRestart.ForeColor = t.IsDark ? Color.FromArgb(235, 203, 139) : Color.FromArgb(156, 107, 59);
         }
 
         private async Task DiscoverPrintersAsync()
@@ -264,7 +341,7 @@ namespace TotalSolutionsSuite
                         foreach (string line in wmiOut.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
                         {
                             string t = line.Trim();
-                            if (string.IsNullOrEmpty(t) || t.StartsWith("[")) continue;
+                            if (string.IsNullOrEmpty(t) || t.StartsWith("[") || t.StartsWith("Get-", StringComparison.OrdinalIgnoreCase)) continue;
                             string uncPath = "\\\\" + h + "\\" + t;
                             if (!discovered.Contains(uncPath)) discovered.Add(uncPath);
                         }
@@ -279,8 +356,9 @@ namespace TotalSolutionsSuite
                     }
                     else
                     {
-                        host.AppendLog("No shared printers found. Try 'Fix Client PC + SMB/SMB2 Sharing' first.\n", Color.FromArgb(253, 224, 71));
-                        host.SetStatus("No shared printers found.");
+                        host.AppendLog("No shared printers returned by 'net view' or WMI. Raw output:\n" + output + "\n", Color.FromArgb(253, 224, 71));
+                        host.AppendLog("Tip: If you see Access Denied / System Error 5 or 53, click 'Fix Client PC + SMB/SMB2 Sharing' first.\n", Color.FromArgb(125, 211, 252));
+                        host.SetStatus("No shared printers found (check SMB/SMB2 fixes or credentials).");
                     }
                 }
                 catch (Exception ex)
@@ -446,38 +524,120 @@ namespace TotalSolutionsSuite
             finally { host.SetProgress(100, false); host.FinishRunLog("RestartSpooler"); host.IsBusy = false; }
         }
 
+        private async Task RunSingleResetStepAsync(string title, string fileName, string arguments)
+        {
+            if (host.IsBusy) return;
+            if (countdownTimer != null) countdownTimer.Stop();
+            try
+            {
+                host.IsBusy = true; host.BeginRunLog(); host.SetProgress(25, false);
+                host.SetStatus(title + "...");
+                host.AppendLog(string.Format("\n>>> {0} ({1} {2})\n", title, fileName, arguments), Color.FromArgb(125, 211, 252));
+                int code = await host.RunProcessAsync(fileName, arguments);
+                host.AppendLog(string.Format("[Exit Code: {0}]\n", code), code == 0 ? Color.FromArgb(134, 239, 172) : Color.FromArgb(253, 224, 71));
+                host.SetProgress(100, false);
+                host.SetStatus(string.Format("{0} completed (Exit Code: {1}).", title, code));
+            }
+            catch (Exception ex)
+            {
+                host.AppendLog("[Reset Error] " + ex.Message + "\n", Color.FromArgb(248, 113, 113));
+                host.SetStatus(title + " failed.");
+            }
+            finally { host.FinishRunLog("NetworkResetStep"); host.IsBusy = false; }
+        }
+
         private async Task RunNetworkResetAsync()
         {
             if (host.IsBusy) return;
-            if (!chkWinsock.Checked && !chkTcpIp.Checked && !chkDns.Checked)
+            var steps = new List<Tuple<string, string, string>>();
+            if (chkWinsock.Checked) steps.Add(Tuple.Create("1. Resetting Winsock...", "netsh.exe", "winsock reset"));
+            if (chkTcpIp.Checked) steps.Add(Tuple.Create("2. Resetting TCP/IP Stack...", "netsh.exe", "int ip reset"));
+            if (chkDns.Checked) steps.Add(Tuple.Create("3. Flushing DNS Cache...", "ipconfig.exe", "/flushdns"));
+
+            if (steps.Count == 0 && !chkRestart.Checked)
             {
                 MessageBox.Show("Please check at least one Network Reset step before starting.", "No Steps Selected", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
+            if (countdownTimer != null) countdownTimer.Stop();
             try
             {
-                host.IsBusy = true; host.BeginRunLog(); host.SetProgress(0, true);
-                int stepsRun = 0, stepFail = 0;
-                if (chkWinsock.Checked) { stepsRun++; if (await host.RunProcessAsync("netsh.exe", "winsock reset") != 0) stepFail++; }
-                if (chkTcpIp.Checked) { stepsRun++; if (await host.RunProcessAsync("netsh.exe", "int ip reset") != 0) stepFail++; }
-                if (chkDns.Checked) { stepsRun++; if (await host.RunProcessAsync("ipconfig.exe", "/flushdns") != 0) stepFail++; }
+                host.IsBusy = true; host.BeginRunLog(); host.SetProgress(0, false);
+                host.AppendLog("\n=== Resetting Network Configuration ===\n", Color.FromArgb(125, 211, 252));
+                int stepFail = 0;
+                for (int i = 0; i < steps.Count; i++)
+                {
+                    var step = steps[i];
+                    host.SetStatus(step.Item1);
+                    host.AppendLog(step.Item1 + "\n", Color.FromArgb(253, 224, 71));
+                    int code = await host.RunProcessAsync(step.Item2, step.Item3);
+                    if (code != 0) stepFail++;
+                    host.SetProgress((int)(((i + 1) / (double)Math.Max(1, steps.Count)) * 100), false);
+                }
+                if (steps.Count == 0) host.SetProgress(100, false);
+
                 if (stepFail == 0)
-                {
-                    host.AppendLog(string.Format("[OK] Completed {0} Network Reset step(s).\n", stepsRun), Color.FromArgb(134, 239, 172));
-                    host.SetStatus("Network Reset completed.");
-                }
+                    host.AppendLog(string.Format("[OK] Completed {0} Network Reset step(s).\n", steps.Count), Color.FromArgb(134, 239, 172));
                 else
+                    host.AppendLog(string.Format("[Warning] {0} of {1} Network Reset step(s) returned non-zero.\n", stepFail, steps.Count), Color.FromArgb(253, 224, 71));
+
+                if (chkRestart.Checked)
                 {
-                    host.AppendLog(string.Format("[Warning] {0} of {1} Network Reset step(s) returned non-zero.\n", stepFail, stepsRun), Color.FromArgb(253, 224, 71));
-                    host.SetStatus("Network Reset completed with warnings.");
+                    int delaySeconds = (int)numRestartSeconds.Value;
+                    DialogResult confirm = MessageBox.Show(
+                        string.Format("Network reset steps finished.\n\nSchedule computer restart in {0} seconds?", delaySeconds),
+                        "Confirm System Restart", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                    if (confirm == DialogResult.Yes)
+                    {
+                        string shutdownArgs = string.Format("/r /t {0} /c \"Restarting to complete network reset...\"", delaySeconds);
+                        int shutCode = await host.RunProcessAsync("shutdown.exe", shutdownArgs);
+                        if (shutCode == 0)
+                        {
+                            remainingRestartSeconds = delaySeconds;
+                            if (btnAbortCountdown != null) btnAbortCountdown.Enabled = true;
+                            if (countdownTimer != null) countdownTimer.Start();
+                            host.SetStatus(string.Format("Restart scheduled! Rebooting in {0} seconds...", remainingRestartSeconds));
+                            return;
+                        }
+                    }
+                    else
+                    {
+                        host.AppendLog("[Info] System restart skipped by user. Please restart manually later.\n", Color.FromArgb(251, 191, 36));
+                    }
                 }
+                host.SetStatus(stepFail == 0 ? "Network Reset completed." : "Network Reset completed with warnings.");
             }
             catch (Exception ex)
             {
                 host.AppendLog("[Reset Error] " + ex.Message + "\n", Color.FromArgb(248, 113, 113));
                 host.SetStatus("Network Reset error.");
             }
-            finally { host.SetProgress(100, false); host.FinishRunLog("NetworkReset"); host.IsBusy = false; }
+            finally { host.FinishRunLog("NetworkReset"); host.IsBusy = false; }
+        }
+
+        private async Task AbortCountdownAsync()
+        {
+            if (btnAbortCountdown == null || !btnAbortCountdown.Enabled) return;
+            btnAbortCountdown.Enabled = false;
+            if (countdownTimer != null) countdownTimer.Stop();
+            await host.RunProcessAsync("shutdown.exe", "/a");
+            host.SetStatus("Scheduled system restart aborted.");
+            host.AppendLog("[Aborted] Scheduled system restart was cancelled (shutdown /a).\n", Color.FromArgb(251, 191, 36));
+        }
+
+        private void CountdownTimer_Tick(object sender, EventArgs e)
+        {
+            remainingRestartSeconds--;
+            if (remainingRestartSeconds <= 0)
+            {
+                countdownTimer.Stop();
+                if (btnAbortCountdown != null) btnAbortCountdown.Enabled = false;
+                host.SetStatus("Restarting computer now...");
+            }
+            else
+            {
+                host.SetStatus(string.Format("Restarting computer in {0} seconds... (Click 'Abort Pending Restart' to cancel)", remainingRestartSeconds));
+            }
         }
     }
 }
