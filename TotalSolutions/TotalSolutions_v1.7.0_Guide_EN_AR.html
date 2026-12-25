@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Total Solutions Suite v1.7.0 — Bilingual Guide (EN / AR)</title>
+  <style>
+    :root {
+      --bg: #efece6;
+      --card: #f8f6f2;
+      --white: #ffffff;
+      --selected: #e8eeeb;
+      --border: #d6d1c7;
+      --text: #2c2a26;
+      --muted: #6b665e;
+      --sage: #4a6b62;
+      --sage-soft: #e6efec;
+      --slate: #5c6f82;
+      --slate-soft: #eaeff4;
+      --bronze: #9c6b3b;
+      --bronze-soft: #f5ece3;
+      --danger: #b4443c;
+      --danger-soft: #f8eae9;
+      --code-bg: #ebe7df;
+      --shadow: 0 6px 22px rgba(44, 42, 38, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Arial, system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 0 0 40px;
+    }
+
+    /* Sticky Toolbar */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(248, 246, 242, 0.96);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+    }
+    .toolbar-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      color: var(--sage);
+      font-size: 15px;
+    }
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--sage);
+      display: inline-block;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .seg {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px;
+    }
+    .seg button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12.5px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .seg button.active {
+      background: var(--sage);
+      color: #fff;
+    }
+    .btn-print {
+      border: none;
+      background: var(--bronze);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-print:hover { opacity: 0.92; }
+
+    /* Document Container */
+    .doc-wrap {
+      max-width: 1040px;
+      margin: 22px auto 0;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
+    }
+
+    .lang-section {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 30px 34px;
+    }
+    .lang-section[dir="rtl"] {
+      font-family: "Segoe UI", "Dubai", Tahoma, Arial, sans-serif;
+      line-height: 1.72;
+    }
+    .lang-section.hidden { display: none; }
+
+    /* Hero Header */
+    .hero {
+      border-top: 5px solid var(--sage);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top-width: 5px;
+      border-top-color: var(--sage);
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-bottom: 22px;
+    }
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .hero h1 {
+      font-size: 23px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .hero p {
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .version-badge {
+      display: inline-block;
+      background: var(--sage);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .meta-chip {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 11px;
+      font-size: 12px;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Headings & Sections */
+    h2 {
+      font-size: 16.5px;
+      font-weight: 800;
+      color: var(--sage);
+      border-bottom: 2px solid var(--sage-soft);
+      padding-bottom: 5px;
+      margin: 22px 0 11px;
+    }
+    h3 {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--slate);
+      margin: 14px 0 7px;
+    }
+    p.lead {
+      font-size: 13.5px;
+      margin-bottom: 10px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 10px 0 14px;
+    }
+    .mini-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-inline-start: 4px solid var(--sage);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+    }
+    .mini-card.slate { border-inline-start-color: var(--slate); }
+    .mini-card.bronze { border-inline-start-color: var(--bronze); }
+    .mini-card strong {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px;
+      font-size: 12.2px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 6.5px 9px;
+      text-align: start;
+      vertical-align: top;
+    }
+    th {
+      background: var(--card);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 11.8px;
+    }
+    tbody tr:nth-child(even) td { background: #fcfbf9; }
+
+    .id-col { width: 42px; text-align: center; font-weight: 700; color: var(--sage); white-space: nowrap; }
+    .q-col { width: 68px; text-align: center; white-space: nowrap; }
+
+    .pill {
+      display: inline-block;
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .pill-yes { background: var(--sage-soft); color: var(--sage); }
+    .pill-no { background: var(--bronze-soft); color: var(--bronze); }
+
+    code {
+      font-family: Consolas, "Cascadia Mono", ui-monospace, monospace;
+      font-size: 11.3px;
+      background: var(--code-bg);
+      padding: 1px 5px;
+      border-radius: 4px;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    ul.clean {
+      margin: 6px 0 12px;
+      padding-inline-start: 20px;
+      font-size: 12.8px;
+    }
+    ul.clean li { margin-bottom: 5px; }
+
+    .callout {
+      background: var(--bronze-soft);
+      border: 1px solid #e2cbb3;
+      border-inline-start: 4px solid var(--bronze);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 12.3px;
+      margin: 12px 0;
+    }
+    .callout.sage {
+      background: var(--sage-soft);
+      border-color: #c2d6cf;
+      border-inline-start-color: var(--sage);
+    }
+
+    .footer-note {
+      margin-top: 20px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    @media (max-width: 760px) {
+      .lang-section { padding: 20px 16px; }
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    /* Print Styling (A4 Bilingual PDF) */
+    @page {
+      size: A4 portrait;
+      margin: 12mm 11mm;
+    }
+    @media print {
+      body { background: #fff; padding: 0; font-size: 11pt; }
+      .toolbar { display: none !important; }
+      .doc-wrap { max-width: 100%; margin: 0; padding: 0; gap: 0; }
+      .lang-section {
+        border: none;
+        box-shadow: none;
+        border-radius: 0;
+        padding: 0;
+      }
+      .page-break {
+        break-before: page;
+        page-break-before: always;
+      }
+      .hero, .mini-card, .callout, tr, h2, h3 {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      h2, h3 { break-after: avoid; page-break-after: avoid; }
+      table { font-size: 9.2pt; }
+      th, td { padding: 4.5px 6.5px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="toolbar-inner">
+      <div class="brand"><span class="brand-dot"></span> Total Solutions Suite v1.7.0 — Documentation Guide</div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Language view">
+          <button type="button" data-mode="both" class="active">Both / كلاهما</button>
+          <button type="button" data-mode="en">English</button>
+          <button type="button" data-mode="ar">العربية</button>
+        </div>
+        <button type="button" class="btn-print" onclick="window.print()">Print / Save PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="doc-wrap">
+    <!-- ==================== ENGLISH SECTION ==================== -->
+    <section class="lang-section" id="sec-en" lang="en" dir="ltr">
+      <header class="hero">
+        <div class="hero-top">
+          <div>
+            <h1>Total Solutions Suite — Complete User &amp; Technical Guide</h1>
+            <p>All-in-One Windows Administration, Remote Viewers Manager &amp; Shared Printer / SMB2 Network Utility</p>
+          </div>
+          <span class="version-badge">v1.7.0 • 2026-12-24</span>
+        </div>
+        <div class="meta-strip">
+          <span class="meta-chip">Windows 10 / 11</span>
+          <span class="meta-chip">.NET Framework 4.x (AnyCPU)</span>
+          <span class="meta-chip">Requires Administrator</span>
+          <span class="meta-chip">21 System Tools • 8 Remote Apps</span>
+          <span class="meta-chip">Auto-Export .log</span>
+        </div>
+      </header>
+
+      <h2>1. Overview &amp; Package Layout</h2>
+      <p class="lead"><strong>Total Solutions Suite v1.7.0</strong> is a portable C# WinForms utility (zero external NuGet dependencies) combining three operational modules inside a single themed shell with a shared console and timestamped UTF-8 log export.</p>
+      <div class="grid-3">
+        <div class="mini-card"><strong>1. System Toolkit &amp; Queue</strong>21 admin, security, power, firewall, repair, region, local user &amp; Radmin VPN tools with drag-and-drop batch execution.</div>
+        <div class="mini-card slate"><strong>2. Remote Viewers Pro</strong>Detects, uninstalls (winget + registry silent sweep + deep clean), installs (fallback setups) &amp; sets VNC passwords across 8 tools.</div>
+        <div class="mini-card bronze"><strong>3. Shared Printers &amp; Network</strong>Printer discovery (<code>net view</code> + CIM/WMI), credential caching, SMB/SMB2 fixes (<code>0x011b/0x0709/0x0bcb</code>) &amp; full Network Reset.</div>
+      </div>
+      <table>
+        <thead><tr><th>Item</th><th>Details</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Executable</strong></td><td><code>TotalSolutions/TotalSolutions_v1.7.0.exe</code> (~186.5 KB), copied to <code>TotalSolutions.exe</code></td></tr>
+          <tr><td><strong>Distribution Archive</strong></td><td><code>downloads/TotalSolutions_v1.7.0.7z</code> (~59.5 KB, password-protected package)</td></tr>
+          <tr><td><strong>Elevation &amp; Safety</strong></td><td><code>requireAdministrator</code> manifest + auto UAC <code>runas</code> relaunch; global UI/fatal error handlers; busy lockout across all tabs</td></tr>
+          <tr><td><strong>Log Output</strong></td><td><code>&lt;exeDir&gt;\Logs\TotalSolutions_{OperationTag}_{yyyy-MM-dd_HH-mm-ss}.log</code> (UTF-8)</td></tr>
+        </tbody>
+      </table>
+
+      <h2>2. Unified Shell Interface</h2>
+      <ul class="clean">
+        <li><strong>Fixed-Size Resolution Presets (<code>Size:</code>):</strong> <code>1024 (Compact)</code> (1024×700, log 160 px), <code>1366 (Standard)</code> (1340×728, log 200 px), and <code>1900 (Large)</code> (1860×960, log 250 px) — auto-selected from screen working area with <code>FixedSingle</code> frame for reliable button alignment.</li>
+        <li><strong>3 Live Themes (<code>Theme:</code>):</strong> <em>Warm Paper &amp; Sage</em> (default), <em>Nord Frost Dark</em>, and <em>Soft Slate Mist</em>.</li>
+        <li><strong>Docked Bottom Console:</strong> Status indicator, progress bar, <code>Auto-export .log</code> (default ON), <code>Export Log</code>, <code>Abort Restart</code> (<code>shutdown.exe /a</code>), <code>Clear Log</code>, and color-coded <code>Consolas 9.25pt</code> live output.</li>
+      </ul>
+
+      <h2>3. Module 1 — System Toolkit &amp; Queue (21 Actions)</h2>
+      <p class="lead">Filter by 6 categories (<code>All</code>, <code>System &amp; Users</code>, <code>Power &amp; Sleep</code>, <code>Network &amp; Firewall</code>, <code>Maintenance &amp; Repair</code>, <code>Region &amp; Language</code>) or live search. Checked actions enter the right-hand drag-and-drop <strong>Execution Queue</strong> (<code>▲ Up</code>, <code>▼ Down</code>, <code>✕ Remove</code>, <code>Clear</code>, <code>▶ Start Queue</code>).</p>
+      <table>
+        <thead><tr><th class="id-col">ID</th><th>Action</th><th>Category</th><th class="q-col">Queue</th><th>Technical Behavior</th></tr></thead>
+        <tbody>
+          <tr><td class="id-col">[1]</td><td><strong>System Info</strong></td><td>System &amp; Users</td><td class="q-col"><span class="pill pill-no">Run Only</span></td><td>Logs machine name, user, OS version (64/32-bit) &amp; active IPv4 adapters.</td></tr>
+          <tr><td class="id-col">[2]</td><td><strong>Add Known Exclusions</strong></td><td>System &amp; Users</td><td class="q-col"><span class="pill pill-yes">Yes</span></td><td>Adds <code>Downloads</code> &amp; <code>B.Connect</code> / <code>Bconnect</code> / <code>B-connect</code> paths to Windows Defender &amp; Symantec SEP registry exclusions.</td></tr>
+          <tr><td class="id-col">[3]</td><td><strong>Create 'backup' Folders</strong></td><td>System &amp; Users</td><td class="q-col"><span class="pill pill-yes">Yes</span></td><td>Creates <code>D:\backup\</code> through <code>H:\backup\</code> on existing drives if missing.</td></tr>
+          <tr><td class="id-col">[4]</td><td><strong>Disable UAC</strong></td><td>System &amp; Users</td><td class="q-col"><span class="pill pill-yes">Yes</span></td><td>Sets <code>EnableLUA = 0</code> under HKLM Policies\System (restart required).</td></tr>
+          <tr><td class="id-col">[5]</td><td><strong>Disable Windows Update</strong></td><td>System &amp; Users</td><td class="q-col"><span class="pill pill-yes">Yes</span></td><td>Stops <code>wuauserv</code> and sets startup to <code>disabled</code>.</td></tr>
+          <tr><td class="id-col">[6]</td><td><strong>Enable Windows Update</strong></td><td>System &amp; Users</td><td class="q-col"><span class="pill pill-yes">Yes</span></td><td>Sets <code>wuauserv</code> startup to <code>auto</code> and starts service.</td></tr>
+          <tr><td class="id-col">[7]</td><td><strong>Disable Hibernation &amp; AC Sleep</strong></td><td>Power &amp; Sleep</td><td class="q-col"><span class="pill pill-yes">Yes</span></td><td>Runs <code>powercfg /h off</code> and <code>/change standby-timeout-ac 0</code>.</td></tr>
+          <tr><td class="id-col">[8]</td><td><strong>High Perf + Disable USB Suspend</strong></td><td>Power &amp; Sleep</td><td class="q-col"><span class="pill pill-yes">Yes</span></td><td>Activates High Performance scheme; disables USB suspend on both AC &amp; DC.</td></tr>
+          <tr><td class="id-col">[9]</td><td><strong>Disable Fast Startup</strong></td><td>Power &amp; Sleep</td><td class="q-col"><span class="pill pill-yes">Yes</span></td><td>Sets <code>HiberbootEnabled = 0</code> for clean full shutdowns.</td></tr>
+          <tr><td class="id-col">[10]</td><td><strong>Firewall ON + SQL 1433–1434</strong></td><td>Network &amp; FW</td><td class="q-col"><span class="pill pill-yes">Yes</span></td><td>Enables all firewall profiles and allows inbound TCP &amp; UDP <code>1433-1434</code>.</td></tr>
+          <tr><td class="id-col">[11]</td><td><strong>Disable Windows Firewall</strong></td><td>Network &amp; FW</td><td class="q-col"><span class="pill pill-yes">Yes</span></td><td>Turns off firewall on Domain, Private &amp; Public profiles.</td></tr>
+          <tr><td class="id-col">[12]</td><td><strong>Clear Temp, Recent &amp; Prefetch</strong></td><td>Maintenance</td><td class="q-col"><span class="pill pill-yes">Yes</span></td><td>Cleans files &amp; subfolders in <code>%TEMP%</code>, <code>Windows\Temp</code>, <code>Recent</code>, <code>Prefetch</code>.</td></tr>
+          <tr><td class="id-col">[13]</td><td><strong>System Restore Point Now</strong></td><td>Maintenance</td><td class="q-col"><span class="pill pill-yes">Yes</span></td><td>Enables protection on <code>C:\</code> and creates <code>TotalSolutions_RestorePoint</code>.</td></tr>
+          <tr><td class="id-col">[14]</td><td><strong>SFC Scan</strong></td><td>Maintenance</td><td class="q-col"><span class="pill pill-yes">Yes</span></td><td>Runs <code>sfc.exe /scannow</code> to repair Windows system files.</td></tr>
+          <tr><td class="id-col">[15]</td><td><strong>DISM Scan (/RestoreHealth)</strong></td><td>Maintenance</td><td class="q-col"><span class="pill pill-yes">Yes</span></td><td>Runs <code>dism.exe /Online /Cleanup-Image /RestoreHealth</code>.</td></tr>
+          <tr><td class="id-col">[16]</td><td><strong>Regional Settings</strong></td><td>Region &amp; Lang</td><td class="q-col"><span class="pill pill-yes">Yes</span></td><td>Sets <code>dd/MM/yyyy</code>, <code>hh:mm:ss tt</code>, <code>en-US</code> in HKCU International.</td></tr>
+          <tr><td class="id-col">[17]</td><td><strong>Keyboard EN-US &amp; AR-EG</strong></td><td>Region &amp; Lang</td><td class="q-col"><span class="pill pill-yes">Yes</span></td><td>Resets Preload to <code>1=00000409</code> (EN-US) &amp; <code>2=00000c01</code> (AR-EG).</td></tr>
+          <tr><td class="id-col">[18]</td><td><strong>Enable / Restore MS Store</strong></td><td>Maintenance</td><td class="q-col"><span class="pill pill-yes">Yes</span></td><td>Clears Store policies, starts AppX/Store services, re-registers packages, runs <code>wsreset.exe -i</code> if missing.</td></tr>
+          <tr><td class="id-col">[19]</td><td><strong>Enable / Restore Defender UI</strong></td><td>Maintenance</td><td class="q-col"><span class="pill pill-yes">Yes</span></td><td>Clears disable policies, restores Defender feature if missing, enables 5 services &amp; Real-Time Protection, repairs <code>SecHealthUI</code>.</td></tr>
+          <tr><td class="id-col">[20]</td><td><strong>Create Windows Local User</strong></td><td>System &amp; Users</td><td class="q-col"><span class="pill pill-no">Run Only</span></td><td>Dialog for Username, Full Name, Password (show/hide), Administrators group &amp; Password never expires (<em>v1.6.0</em>).</td></tr>
+          <tr><td class="id-col">[21]</td><td><strong>Reset Radmin VPN ID</strong></td><td>Network &amp; FW</td><td class="q-col"><span class="pill pill-no">Run Only</span></td><td>Stops Radmin VPN, logs backup of <code>Alias/RID/IPv4/IPv6</code>, deletes <code>RID/IPv4/IPv6</code>, restarts <code>RvControlSvc</code> &amp; GUI (<em>v1.6.0</em>).</td></tr>
+        </tbody>
+      </table>
+
+      <h2>4. Module 2 — Remote Viewers Pro (8 Tools)</h2>
+      <table>
+        <thead><tr><th>Tool</th><th>Default</th><th><code>winget</code> ID</th><th>Direct Fallback</th><th>Pre-Set VNC Password</th></tr></thead>
+        <tbody>
+          <tr><td><strong>AnyDesk</strong></td><td>Checked</td><td><code>AnyDesk.AnyDesk</code></td><td><code>AnyDesk.exe</code></td><td>—</td></tr>
+          <tr><td><strong>RustDesk</strong></td><td>Checked</td><td><code>RustDesk.RustDesk</code></td><td>GitHub latest <code>x86_64.exe</code></td><td>—</td></tr>
+          <tr><td><strong>TeamViewer</strong></td><td>—</td><td><code>TeamViewer.TeamViewer</code></td><td><code>TeamViewer_Setup_x64.exe</code></td><td>—</td></tr>
+          <tr><td><strong>UltraViewer</strong></td><td>—</td><td><code>UltraViewer.UltraViewer</code></td><td>Latest EN setup</td><td>—</td></tr>
+          <tr><td><strong>TightVNC</strong></td><td>—</td><td><code>GlavSoft.TightVNC</code></td><td>2.8.84 MSI</td><td>Yes (MSI properties)</td></tr>
+          <tr><td><strong>UltraVNC</strong></td><td>—</td><td><code>uvncbvba.UltraVNC</code></td><td>1.4.3.6 <code>X64/X86</code></td><td>Yes (<code>setpasswd.exe</code> / DES-ECB <code>ultravnc.ini</code>)</td></tr>
+          <tr><td><strong>RealVNC Viewer</strong></td><td>—</td><td><code>RealVNC.VNCViewer</code></td><td><code>winget</code> only</td><td>—</td></tr>
+          <tr><td><strong>Chrome Remote Desktop</strong></td><td>—</td><td><code>Google.ChromeRemoteDesktopHost</code></td><td><code>winget</code> only</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <ul class="clean">
+        <li><strong>Uninstall All &amp; Install Chosen:</strong> Stops services/processes → runs <code>winget uninstall</code> → performs silent registry uninstaller sweep (MSI <code>/X</code>, AnyDesk, Inno, NSIS) → optional deep clean of leftover folders/services → installs selected tools with fallback scripts.</li>
+        <li><strong>Clear AnyDesk Config:</strong> Removes <code>AnyDesk</code> config/profile folders across ProgramData and user profiles without uninstalling, then restarts the service.</li>
+        <li><strong>Quick Presets:</strong> <code>Recommended</code> (AnyDesk + RustDesk), <code>Select All</code>, <code>Clear</code>, <code>Refresh</code>, plus masked VNC password dialog (max 8 chars).</li>
+      </ul>
+
+      <h2>5. Module 3 — Shared Printers &amp; Network</h2>
+      <ul class="clean">
+        <li><strong>Connect Network Shared Printer:</strong> Enter Host IP/name (default <code>192.168.1.</code>) and optional credentials (saved via quoted <code>cmdkey.exe</code> when checked). <code>Discover</code> checks <code>net view \\host /all</code> and falls back to CIM/WMI <code>Win32_Share (Type=1)</code>. Connect or set default using <code>printui.dll,PrintUIEntry</code>.</li>
+        <li><strong>Fix Client PC + SMB/SMB2 Sharing:</strong> Writes 9 registry keys for <code>0x0000011b</code>, <code>0x00000709</code>, <code>0x00000bcb</code>, Point &amp; Print, Named Pipes RPC, insecure guest auth, signatures &amp; <code>SMB2=1</code>; configures SMB client/server via PowerShell; enables firewall groups; sets <code>FDResPub</code>, <code>fdPHost</code>, <code>SSDPSRV</code>, <code>upnphost</code>, <code>LanmanWorkstation</code>, <code>LanmanServer</code> to <code>auto</code>; restarts <code>spooler</code>.</li>
+        <li><strong>Fix Host / Server PC + SMB2:</strong> Configures server RPC/SMB2 keys, firewall groups, all 6 services, and restarts <code>spooler</code>. <strong>Restart Spooler &amp; Clear Queue</strong> purges stuck files in <code>System32\spool\PRINTERS</code>.</li>
+        <li><strong>Network Reset Operations (<em>v1.7.0 Parity</em>):</strong> Individual checkboxes &amp; <code>Run Step 1/2/3</code> buttons for Winsock (<code>netsh winsock reset</code>), TCP/IP (<code>netsh int ip reset</code>), DNS flush (<code>ipconfig /flushdns</code>), optional auto-restart delay (5–3600s, default 15s), live countdown, and <code>Abort Pending Restart (shutdown /a)</code>.</li>
+      </ul>
+
+      <h2>6. Build &amp; Release History</h2>
+      <div class="callout sage"><strong>Build from source:</strong> Run <code>.\build.ps1</code> inside <code>TotalSolutions\</code>. It generates <code>app.ico</code> (16–256px), compiles with .NET Framework <code>csc.exe</code>, outputs <code>TotalSolutions_v1.7.0.exe</code>, and copies it to both <code>TotalSolutions\TotalSolutions.exe</code> and <code>..\TotalSolutions.exe</code>.</div>
+      <ul class="clean">
+        <li><strong>v1.7.0 (2026-12-24):</strong> Full Network Reset parity (individual step buttons, auto-restart countdown &amp; abort), Connect Printer button layout fix, fixed-size Resolution Presets (<code>1024/1366/1900</code>), password-protected <code>.7z</code> package.</li>
+        <li><strong>v1.6.0 (2026-12-23):</strong> Added <code>[20] Create Windows Local User</code> &amp; <code>[21] Reset Radmin VPN ID</code>; Connect Printer layout polish.</li>
+        <li><strong>v1.5.0 (2026-12-14):</strong> Added <code>[18] Enable / Restore Microsoft Store</code> &amp; <code>[19] Enable / Restore Microsoft Defender &amp; Security UI</code>.</li>
+      </ul>
+      <div class="callout"><strong>Developer note:</strong> <code>app.manifest</code> still declares <code>assemblyIdentity version="1.0.0.0"</code> while <code>Program.cs</code> sets <code>1.7.0.0</code>. Older <code>FEATURES_TECH.md</code> covers <code>v1.2</code> only; this guide reflects the current <code>v1.7.0</code> source.</div>
+      <div class="footer-note"><span>Total Solutions Suite v1.7.0 — English Reference</span><span>MediaFireSite / TotalSolutions</span></div>
+    </section>
+
+    <!-- ==================== ARABIC SECTION ==================== -->
+    <section class="lang-section page-break" id="sec-ar" lang="ar" dir="rtl">
+      <header class="hero">
+        <div class="hero-top">
+          <div>
+            <h1>حزمة الحلول الشاملة — الدليل الشامل للمستخدم والمطور</h1>
+            <p>أداة موحّدة لإدارة أنظمة Windows وبرامج التحكم عن بُعد ومشاركة الطابعات وإصلاح الشبكة</p>
+          </div>
+          <span class="version-badge">v1.7.0 • 2026-12-24</span>
+        </div>
+        <div class="meta-strip">
+          <span class="meta-chip">Windows 10 / 11</span>
+          <span class="meta-chip">.NET Framework 4.x (AnyCPU)</span>
+          <span class="meta-chip">يتطلب صلاحيات المسؤول</span>
+          <span class="meta-chip">21 أداة نظام • 8 برامج تحكم</span>
+          <span class="meta-chip">تصدير تلقائي للسجل .log</span>
+        </div>
+      </header>
+
+      <h2>1. نظرة عامة ومحتويات الحزمة</h2>
+      <p class="lead"><strong>Total Solutions Suite v1.7.0</strong> تطبيق مكتبي محمول بلغة C# WinForms (بدون أي مكتبات خارجية) يجمع ثلاث وحدات تشغيل رئيسية في واجهة موحّدة تدعم السمات اللونية ولوحة سجل فورية مع حفظ تلقائي بترميز UTF-8.</p>
+      <div class="grid-3">
+        <div class="mini-card"><strong>1. أدوات النظام وقائمة الانتظار</strong>21 أداة لإدارة النظام والحماية والطاقة وجدار الحماية والإصلاح وإنشاء المستخدمين وRadmin VPN مع تشغيل متتابع بالسحب والإفلات.</div>
+        <div class="mini-card slate"><strong>2. برامج التحكم عن بُعد</strong>اكتشاف وإلغاء تثبيت شامل (winget + مسح السجل الصامت + تنظيف البقايا) وتثبيت احتياطي وكلمة مرور VNC لـ 8 برامج.</div>
+        <div class="mini-card bronze"><strong>3. الطابعات المشتركة والشبكة</strong>اكتشاف الطابعات (<code>net view</code> + WMI/CIM)، حفظ بيانات الدخول، إصلاحات SMB/SMB2 (<code>0x011b/0x0709/0x0bcb</code>)، وإعادة ضبط الشبكة بالكامل.</div>
+      </div>
+      <table>
+        <thead><tr><th>البند</th><th>التفاصيل</th></tr></thead>
+        <tbody>
+          <tr><td><strong>الملف التنفيذي</strong></td><td><code>TotalSolutions/TotalSolutions_v1.7.0.exe</code> (~186.5 KB)، ومنسوخ إلى <code>TotalSolutions.exe</code></td></tr>
+          <tr><td><strong>أرشيف التوزيع</strong></td><td><code>downloads/TotalSolutions_v1.7.0.7z</code> (~59.5 KB، حزمة مضغوطة محمية بكلمة مرور)</td></tr>
+          <tr><td><strong>الصلاحيات والأمان</strong></td><td>يفرض <code>requireAdministrator</code> ويعيد التشغيل عبر UAC تلقائياً؛ معالجات عامة للأخطاء وتعطيل التبويبات أثناء التنفيذ</td></tr>
+          <tr><td><strong>مسار السجلات</strong></td><td><code>&lt;exeDir&gt;\Logs\TotalSolutions_{OperationTag}_{yyyy-MM-dd_HH-mm-ss}.log</code> (UTF-8)</td></tr>
+        </tbody>
+      </table>
+
+      <h2>2. واجهة البرنامج الموحّدة</h2>
+      <ul class="clean">
+        <li><strong>مقاسات النافذة الثابتة (<code>Size:</code>):</strong> <code>1024 (Compact)</code> (1024×700)، و<code>1366 (Standard)</code> (1340×728)، و<code>1900 (Large)</code> (1860×960) — يُختار الأنسب تلقائياً حسب الشاشة بإطار ثابت للحفاظ على محاذاة الأزرار.</li>
+        <li><strong>3 سمات لونية (<code>Theme:</code>):</strong> <em>Warm Paper &amp; Sage</em> (الافتراضي)، و<em>Nord Frost Dark</em>، و<em>Soft Slate Mist</em>.</li>
+        <li><strong>لوحة السجل السفلية:</strong> مؤشر الحالة، شريط التقدم، <code>Auto-export .log</code> (مفعّل افتراضياً)، <code>Export Log</code>، <code>Abort Restart</code> (<code>shutdown.exe /a</code>)، <code>Clear Log</code>، ومخرجات ملوّنة فورية.</li>
+      </ul>
+
+      <h2>3. الوحدة الأولى — أدوات النظام وقائمة الانتظار (21 أداة)</h2>
+      <p class="lead">يمكن التصفية حسب 6 تصنيفات أو بالبحث الفوري. المهام القابلة للجدولة تُضاف إلى قائمة <strong>Execution Queue</strong> بالسحب والإفلات (<code>▲ Up</code>، <code>▼ Down</code>، <code>✕ Remove</code>، <code>Clear</code>، <code>▶ Start Queue</code>).</p>
+      <table>
+        <thead><tr><th class="id-col">الرقم</th><th>الأداة</th><th>التصنيف</th><th class="q-col">الجدولة</th><th>التفاصيل التقنية</th></tr></thead>
+        <tbody>
+          <tr><td class="id-col">[1]</td><td><strong>معلومات النظام</strong></td><td>النظام والمستخدمون</td><td class="q-col"><span class="pill pill-no">مباشر</span></td><td>يعرض اسم الجهاز والمستخدم وإصدار Windows (64/32-bit) وعناوين IPv4 النشطة.</td></tr>
+          <tr><td class="id-col">[2]</td><td><strong>إضافة استثناءات الحماية</strong></td><td>النظام والمستخدمون</td><td class="q-col"><span class="pill pill-yes">نعم</span></td><td>يضيف <code>Downloads</code> ومجلدات <code>B.Connect</code> / <code>Bconnect</code> / <code>B-connect</code> إلى استثناءات Defender وSymantec SEP.</td></tr>
+          <tr><td class="id-col">[3]</td><td><strong>إنشاء مجلدات backup</strong></td><td>النظام والمستخدمون</td><td class="q-col"><span class="pill pill-yes">نعم</span></td><td>ينشئ مجلد <code>backup</code> على الأقراص المتاحة من <code>D:</code> إلى <code>H:</code>.</td></tr>
+          <tr><td class="id-col">[4]</td><td><strong>تعطيل UAC</strong></td><td>النظام والمستخدمون</td><td class="q-col"><span class="pill pill-yes">نعم</span></td><td>يضبط <code>EnableLUA = 0</code> في سجل Windows (يتطلب إعادة تشغيل).</td></tr>
+          <tr><td class="id-col">[5]</td><td><strong>تعطيل Windows Update</strong></td><td>النظام والمستخدمون</td><td class="q-col"><span class="pill pill-yes">نعم</span></td><td>يوقف خدمة <code>wuauserv</code> ويضبطها على <code>disabled</code>.</td></tr>
+          <tr><td class="id-col">[6]</td><td><strong>تفعيل Windows Update</strong></td><td>النظام والمستخدمون</td><td class="q-col"><span class="pill pill-yes">نعم</span></td><td>يضبط <code>wuauserv</code> على <code>auto</code> ويشغّل الخدمة.</td></tr>
+          <tr><td class="id-col">[7]</td><td><strong>تعطيل الإسبات والسكون</strong></td><td>الطاقة والسكون</td><td class="q-col"><span class="pill pill-yes">نعم</span></td><td>ينفّذ <code>powercfg /h off</code> ومنع السكون على الكهرباء.</td></tr>
+          <tr><td class="id-col">[8]</td><td><strong>الأداء العالي + USB</strong></td><td>الطاقة والسكون</td><td class="q-col"><span class="pill pill-yes">نعم</span></td><td>يفعّل خطة High Performance ويعطّل إيقاف USB على AC وDC.</td></tr>
+          <tr><td class="id-col">[9]</td><td><strong>تعطيل Fast Startup</strong></td><td>الطاقة والسكون</td><td class="q-col"><span class="pill pill-yes">نعم</span></td><td>يضبط <code>HiberbootEnabled = 0</code> لإغلاق نظيف وتفادي مشاكل المشاركة.</td></tr>
+          <tr><td class="id-col">[10]</td><td><strong>الجدار الناري + منافذ SQL</strong></td><td>الشبكة والحماية</td><td class="q-col"><span class="pill pill-yes">نعم</span></td><td>يفعّل جدار الحماية ويفتح منافذ SQL الواردة TCP وUDP <code>1433-1434</code>.</td></tr>
+          <tr><td class="id-col">[11]</td><td><strong>تعطيل جدار الحماية</strong></td><td>الشبكة والحماية</td><td class="q-col"><span class="pill pill-yes">نعم</span></td><td>يعطّل جدار الحماية على جميع الملفات (Domain / Private / Public).</td></tr>
+          <tr><td class="id-col">[12]</td><td><strong>تنظيف Temp وRecent</strong></td><td>الصيانة والإصلاح</td><td class="q-col"><span class="pill pill-yes">نعم</span></td><td>يحذف الملفات والمجلدات الفرعية في <code>%TEMP%</code> و<code>Windows\Temp</code> و<code>Recent</code> و<code>Prefetch</code>.</td></tr>
+          <tr><td class="id-col">[13]</td><td><strong>نقطة استعادة الآن</strong></td><td>الصيانة والإصلاح</td><td class="q-col"><span class="pill pill-yes">نعم</span></td><td>يفعّل الحماية على <code>C:\</code> وينشئ <code>TotalSolutions_RestorePoint</code>.</td></tr>
+          <tr><td class="id-col">[14]</td><td><strong>فحص SFC</strong></td><td>الصيانة والإصلاح</td><td class="q-col"><span class="pill pill-yes">نعم</span></td><td>يشغّل <code>sfc.exe /scannow</code> لإصلاح ملفات النظام التالفة.</td></tr>
+          <tr><td class="id-col">[15]</td><td><strong>فحص DISM</strong></td><td>الصيانة والإصلاح</td><td class="q-col"><span class="pill pill-yes">نعم</span></td><td>يشغّل <code>dism.exe /Online /Cleanup-Image /RestoreHealth</code>.</td></tr>
+          <tr><td class="id-col">[16]</td><td><strong>الإعدادات الإقليمية</strong></td><td>المنطقة واللغة</td><td class="q-col"><span class="pill pill-yes">نعم</span></td><td>يضبط التاريخ <code>dd/MM/yyyy</code> والوقت <code>hh:mm:ss tt</code> واللغة <code>en-US</code>.</td></tr>
+          <tr><td class="id-col">[17]</td><td><strong>لوحة المفاتيح EN/AR</strong></td><td>المنطقة واللغة</td><td class="q-col"><span class="pill pill-yes">نعم</span></td><td>يعيد ضبط التخطيط إلى <code>1=00000409</code> (EN-US) و<code>2=00000c01</code> (AR-EG).</td></tr>
+          <tr><td class="id-col">[18]</td><td><strong>استعادة متجر Microsoft</strong></td><td>الصيانة والإصلاح</td><td class="q-col"><span class="pill pill-yes">نعم</span></td><td>يزيل سياسات المنع، يشغّل خدمات المتجر، يعيد تسجيل الحزم ويشغّل <code>wsreset.exe -i</code> عند الحاجة.</td></tr>
+          <tr><td class="id-col">[19]</td><td><strong>استعادة Defender والأمان</strong></td><td>الصيانة والإصلاح</td><td class="q-col"><span class="pill pill-yes">نعم</span></td><td>يزيل سياسات التعطيل، يحاول استعادة الميزة عبر DISM، يفعّل 5 خدمات والحماية الفورية، ويصلح <code>SecHealthUI</code>.</td></tr>
+          <tr><td class="id-col">[20]</td><td><strong>إنشاء مستخدم محلي</strong></td><td>النظام والمستخدمون</td><td class="q-col"><span class="pill pill-no">مباشر</span></td><td>نافذة إنشاء مستخدم مع خيارات مجموعة Administrators وعدم انتهاء صلاحية كلمة المرور (<em>v1.6.0</em>).</td></tr>
+          <tr><td class="id-col">[21]</td><td><strong>إعادة ضبط Radmin VPN ID</strong></td><td>الشبكة والحماية</td><td class="q-col"><span class="pill pill-no">مباشر</span></td><td>يوقف Radmin VPN، ينسخ القيم احتياطياً، يحذف <code>RID/IPv4/IPv6</code>، ويعيد تشغيل الخدمة والواجهة (<em>v1.6.0</em>).</td></tr>
+        </tbody>
+      </table>
+
+      <h2>4. الوحدة الثانية — برامج التحكم عن بُعد (8 برامج)</h2>
+      <table>
+        <thead><tr><th>البرنامج</th><th>افتراضي</th><th>معرّف <code>winget</code></th><th>مثبّت احتياطي</th><th>كلمة مرور VNC</th></tr></thead>
+        <tbody>
+          <tr><td><strong>AnyDesk</strong></td><td>نعم</td><td><code>AnyDesk.AnyDesk</code></td><td><code>AnyDesk.exe</code></td><td>—</td></tr>
+          <tr><td><strong>RustDesk</strong></td><td>نعم</td><td><code>RustDesk.RustDesk</code></td><td>GitHub latest <code>x86_64.exe</code></td><td>—</td></tr>
+          <tr><td><strong>TeamViewer</strong></td><td>—</td><td><code>TeamViewer.TeamViewer</code></td><td><code>TeamViewer_Setup_x64.exe</code></td><td>—</td></tr>
+          <tr><td><strong>UltraViewer</strong></td><td>—</td><td><code>UltraViewer.UltraViewer</code></td><td>أحدث نسخة EN</td><td>—</td></tr>
+          <tr><td><strong>TightVNC</strong></td><td>—</td><td><code>GlavSoft.TightVNC</code></td><td>2.8.84 MSI</td><td>نعم (MSI)</td></tr>
+          <tr><td><strong>UltraVNC</strong></td><td>—</td><td><code>uvncbvba.UltraVNC</code></td><td>1.4.3.6 <code>X64/X86</code></td><td>نعم (<code>setpasswd.exe</code> / DES-ECB)</td></tr>
+          <tr><td><strong>RealVNC Viewer</strong></td><td>—</td><td><code>RealVNC.VNCViewer</code></td><td><code>winget</code> فقط</td><td>—</td></tr>
+          <tr><td><strong>Chrome Remote Desktop</strong></td><td>—</td><td><code>Google.ChromeRemoteDesktopHost</code></td><td><code>winget</code> فقط</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <ul class="clean">
+        <li><strong>Uninstall All &amp; Install Chosen:</strong> إيقاف الخدمات والعمليات ← إزالة عبر <code>winget</code> ← مسح إلغاء التثبيت الصامت من السجل (MSI وAnyDesk وInno وNSIS) ← تنظيف عميق للمجلدات والخدمات المتبقية ← تثبيت البرامج المحددة مع بديل PowerShell.</li>
+        <li><strong>Clear AnyDesk Config:</strong> يمسح إعدادات AnyDesk (لتصفير المعرّف) دون إلغاء التثبيت ويعيد تشغيل الخدمة.</li>
+        <li><strong>اختيارات سريعة:</strong> <code>Recommended</code> (AnyDesk + RustDesk)، <code>Select All</code>، <code>Clear</code>، <code>Refresh</code>، ونافذة كلمة مرور VNC (حتى 8 أحرف).</li>
+      </ul>
+
+      <h2>5. الوحدة الثالثة — الطابعات المشتركة والشبكة</h2>
+      <ul class="clean">
+        <li><strong>الاتصال بطابعة شبكة مشتركة:</strong> أدخل عنوان الجهاز أو IP (افتراضي <code>192.168.1.</code>) وبيانات الدخول الاختيارية (تُحفظ عبر <code>cmdkey.exe</code>). زر <code>Discover</code> يفحص <code>net view \\host /all</code> ثم CIM/WMI <code>Win32_Share</code> كبديل.</li>
+        <li><strong>إصلاح جهاز العميل (Client PC + SMB/SMB2):</strong> يعدّل 9 مفاتيح سجل لأخطاء <code>0x0000011b</code> / <code>0x00000709</code> / <code>0x00000bcb</code> وPoint &amp; Print وNamed Pipes RPC والوصول كضيف و<code>SMB2=1</code>، ويفعّل قواعد الجدار الناري والخدمات الست (<code>FDResPub</code>، <code>fdPHost</code>، <code>SSDPSRV</code>، <code>upnphost</code>، <code>LanmanWorkstation</code>، <code>LanmanServer</code>)، ويعيد تشغيل <code>spooler</code>.</li>
+        <li><strong>إصلاح الجهاز المضيف (Host / Server + SMB2):</strong> يضبط إعدادات السيرفر والجدار الناري والخدمات الست ويعيد تشغيل <code>spooler</code>. ويمسح زر <strong>Restart Spooler &amp; Clear Queue</strong> ملفات الطباعة العالقة.</li>
+        <li><strong>إعادة ضبط الشبكة (<em>مكتملة في v1.7.0</em>):</strong> أزرار تشغيل فردية <code>Run Step 1/2/3</code> لـ Winsock وTCP/IP وDNS، مع خيار إعادة تشغيل تلقائي بعد مهلة (5–3600 ثانية، الافتراضي 15 ثانية) وعدّاد تنازلي وزر إلغاء <code>shutdown /a</code>.</li>
+      </ul>
+
+      <h2>6. البناء وسجل التحديثات</h2>
+      <div class="callout sage"><strong>البناء من المصدر:</strong> نفّذ <code>.\build.ps1</code> داخل مجلد <code>TotalSolutions\</code> لتوليد <code>app.ico</code> وتجميع الملف عبر <code>csc.exe</code> وإخراج <code>TotalSolutions_v1.7.0.exe</code> ونسخه تلقائياً.</div>
+      <ul class="clean">
+        <li><strong>v1.7.0 (2026-12-24):</strong> تكافؤ كامل لأداة Network Reset (أزرار الخطوات الفردية، العدّاد التنازلي لإعادة التشغيل وزر الإلغاء)، إصلاح تخطيط زر الاتصال بالطابعة، مقاسات نافذة ثابتة (<code>1024/1366/1900</code>)، وحزمة <code>.7z</code> محمية بكلمة مرور.</li>
+        <li><strong>v1.6.0 (2026-12-23):</strong> إضافة <code>[20] Create Windows Local User</code> و<code>[21] Reset Radmin VPN ID</code>، وتحسين محاذاة زر الطابعة.</li>
+        <li><strong>v1.5.0 (2026-12-14):</strong> إضافة <code>[18] Enable / Restore Microsoft Store</code> و<code>[19] Enable / Restore Microsoft Defender &amp; Security UI</code>.</li>
+      </ul>
+      <div class="callout"><strong>ملاحظة للمطور:</strong> لا يزال ملف <code>app.manifest</code> يحمل <code>version="1.0.0.0"</code> بينما يضبط <code>Program.cs</code> الإصدار على <code>1.7.0.0</code>. كما يعكس <code>FEATURES_TECH.md</code> الإصدار <code>v1.2</code> فقط.</div>
+      <div class="footer-note"><span>Total Solutions Suite v1.7.0 — المرجع العربي</span><span>MediaFireSite / TotalSolutions</span></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const secEn = document.getElementById('sec-en');
+      const secAr = document.getElementById('sec-ar');
+      const btns = document.querySelectorAll('.seg button[data-mode]');
+      btns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.getAttribute('data-mode');
+          btns.forEach((b) => b.classList.toggle('active', b === btn));
+          if (mode === 'en') {
+            secEn.classList.remove('hidden');
+            secAr.classList.add('hidden');
+            secAr.classList.remove('page-break');
+          } else if (mode === 'ar') {
+            secEn.classList.add('hidden');
+            secAr.classList.remove('hidden');
+            secAr.classList.remove('page-break');
+          } else {
+            secEn.classList.remove('hidden');
+            secAr.classList.remove('hidden');
+            secAr.classList.add('page-break');
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
